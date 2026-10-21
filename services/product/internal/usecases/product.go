@@ -22,6 +22,7 @@ type ProductUsecase interface {
 	CreateProduct(ctx context.Context, req *models.CreateProductReq) (p *models.Product, err *ce.Error)
 	GetProductByID(ctx context.Context, productID uuid.UUID) (p *models.Product, err *ce.Error)
 	UpdateProduct(ctx context.Context, req *models.UpdateProductReq) (p *models.Product, err *ce.Error)
+	DeleteProduct(ctx context.Context, productID uuid.UUID) (err *ce.Error)
 }
 
 type productUsecase struct {
@@ -515,4 +516,76 @@ func (u *productUsecase) UpdateProduct(ctx context.Context, req *models.UpdatePr
 
 	p.Images = pis
 	return p, nil
+}
+
+func (u *productUsecase) DeleteProduct(ctx context.Context, productID uuid.UUID) *ce.Error {
+	ctx, span := otel.Tracer(u.appName).Start(ctx, "product.usecase.DeleteProduct")
+	defer span.End()
+
+	authCtx := utils.CtxAuth(ctx)
+	if authCtx == nil {
+		return ce.NewError(
+			ce.CodeMissingContextValue,
+			ce.MsgInternalServer,
+			errors.New("auth missing from context"),
+		)
+	}
+	if authCtx.PharmacyID == nil {
+		return ce.NewError(
+			ce.CodeMissingContextValue,
+			ce.MsgInternalServer,
+			errors.New("pharmacy_id missing from auth context"),
+		)
+	}
+
+	authFields := []logger.Field{
+		logger.NewField("auth_id", authCtx.AuthID),
+		logger.NewField("pharmacy_id", authCtx.PharmacyID.String()),
+	}
+
+	// Pharmacy Status Fetching
+	status, err := u.pc.GetStatus(ctx, authCtx.AuthID)
+	if err != nil && err.Code() == ce.CodeNotFound {
+		return ce.NewError(
+			ce.CodeRoleMismatch,
+			ce.MsgInternalServer,
+			err.Unwrap(),
+			err.Append(
+				authFields...,
+			).Fields()...,
+		)
+	}
+	if err != nil {
+		return err.Append(authFields...)
+	}
+	if status != constants.PharmacyStatusActive {
+		return ce.NewError(
+			ce.CodePharmacyNotActive,
+			"Pharmacy account is "+status,
+			nil,
+			authFields...,
+		)
+	}
+
+	err = u.transactor.WithTx(ctx, func(ctx context.Context) *ce.Error {
+		// Product Deletion
+		err := u.pr.Delete(
+			ctx,
+			&models.DeleteProduct{
+				ProductID:  productID,
+				PharmacyID: *authCtx.PharmacyID,
+			},
+		)
+		if err != nil {
+			return err
+		}
+
+		// All Product Images Deletion
+		return u.piu.DeleteAllProductImages(ctx, productID)
+	})
+	if err != nil {
+		return err.Append(authFields...)
+	}
+
+	return nil
 }

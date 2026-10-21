@@ -8,15 +8,20 @@ import (
 	"strings"
 
 	"github.com/cloudinary/cloudinary-go/v2"
+	"github.com/cloudinary/cloudinary-go/v2/api"
+	"github.com/cloudinary/cloudinary-go/v2/api/admin"
 	"github.com/cloudinary/cloudinary-go/v2/api/uploader"
+	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
+	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
 )
 
 type Storage struct {
 	cloudinary *cloudinary.Cloudinary
+	logger     *logger.Logger
 }
 
-func NewStorage(c *cloudinary.Cloudinary) *Storage {
-	return &Storage{cloudinary: c}
+func NewStorage(c *cloudinary.Cloudinary, l *logger.Logger) *Storage {
+	return &Storage{cloudinary: c, logger: l}
 }
 
 // NOTE: Old and new names must include the file's location. Ex: temp/images/filename
@@ -24,8 +29,8 @@ func (s *Storage) Rename(ctx context.Context, oldName, newName string, overwrite
 	return s.cloudinary.Upload.Rename(
 		ctx,
 		uploader.RenameParams{
-			FromPublicID: oldName,
-			ToPublicID:   newName,
+			FromPublicID: strings.TrimPrefix(oldName, "/"),
+			ToPublicID:   strings.TrimPrefix(newName, "/"),
 			Overwrite:    &overwrite,
 			Invalidate:   &invalidate,
 		},
@@ -36,10 +41,50 @@ func (s *Storage) Delete(ctx context.Context, publicID string, invalidate bool) 
 	return s.cloudinary.Upload.Destroy(
 		ctx,
 		uploader.DestroyParams{
-			PublicID:   publicID,
+			PublicID:   strings.TrimPrefix(publicID, "/"),
 			Invalidate: &invalidate,
 		},
 	)
+}
+
+func (s *Storage) DeleteAll(ctx context.Context, path string, invalidate bool) error {
+	// Make sure the path ends with "/"
+	if !strings.HasSuffix(path, "/") {
+		path += "/"
+	}
+
+	// Delete all assets inside the path folder
+	p := strings.TrimPrefix(path, "/")
+	_, err := s.cloudinary.Admin.DeleteAssetsByPrefix(
+		ctx,
+		admin.DeleteAssetsByPrefixParams{
+			Prefix:     api.CldAPIArray{p},
+			Invalidate: &invalidate,
+		},
+	)
+	if err != nil {
+		return err
+	}
+
+	// Delete the path folder
+	p = strings.TrimSuffix(p, "/")
+	_, err = s.cloudinary.Admin.DeleteFolder(
+		ctx,
+		admin.DeleteFolderParams{
+			Folder: p,
+		},
+	)
+	if err != nil {
+		s.logger.Warn(
+			ctx,
+			"deleted all assets. failed to delete folder",
+			logger.NewField("folder", p),
+			logger.NewField("error_code", ce.CodeStorageFolderDeletionFailed),
+			logger.NewField("error", err),
+		)
+	}
+
+	return nil
 }
 
 func (s *Storage) ExtractPublicID(rawURL, expectedPrefix string) (string, error) {

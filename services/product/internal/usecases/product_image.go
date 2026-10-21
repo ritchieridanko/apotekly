@@ -25,6 +25,7 @@ type ProductImageUsecase interface {
 	GetAllProductImages(ctx context.Context, productID uuid.UUID) (pis []models.ProductImage, err *ce.Error)
 	UpdateProductImage(ctx context.Context, req *models.UpdateProductImageReq) (pi *models.ProductImage, err *ce.Error)
 	DeleteProductImage(ctx context.Context, req *models.DeleteProductImageReq) (err *ce.Error)
+	DeleteAllProductImages(ctx context.Context, productID uuid.UUID) (err *ce.Error)
 	ReorderProductImage(ctx context.Context, req *models.ReorderProductImageReq) (pi *models.ProductImage, err *ce.Error)
 }
 
@@ -499,6 +500,19 @@ func (u *productImageUsecase) DeleteProductImage(ctx context.Context, req *model
 		return err.Append(authFields...)
 	}
 
+	return nil
+}
+
+func (u *productImageUsecase) DeleteAllProductImages(ctx context.Context, productID uuid.UUID) *ce.Error {
+	// All Product Images Deletion
+	if err := u.pir.DeleteAll(ctx, productID); err != nil {
+		return err
+	}
+
+	// Image Files Deletion
+	if err := u.storage.DeleteAll(ctx, "products/"+productID.String()+"/", true); err != nil {
+		return ce.NewError(ce.CodeStorageFileDeletionFailed, ce.MsgInternalServer, err)
+	}
 	return nil
 }
 

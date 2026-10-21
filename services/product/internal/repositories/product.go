@@ -15,6 +15,7 @@ type ProductRepository interface {
 	GetCurrency(ctx context.Context, productID uuid.UUID) (currency string, err *ce.Error)
 	GetByID(ctx context.Context, productID uuid.UUID) (p *models.Product, err *ce.Error)
 	Update(ctx context.Context, params *models.UpdateProductP, data *models.UpdateProductD) (p *models.Product, err *ce.Error)
+	Delete(ctx context.Context, params *models.DeleteProduct) (err *ce.Error)
 }
 
 type productRepository struct {
@@ -43,4 +44,8 @@ func (r *productRepository) GetByID(ctx context.Context, productID uuid.UUID) (*
 
 func (r *productRepository) Update(ctx context.Context, params *models.UpdateProductP, data *models.UpdateProductD) (*models.Product, *ce.Error) {
 	return r.database.Update(ctx, params, data)
+}
+
+func (r *productRepository) Delete(ctx context.Context, params *models.DeleteProduct) *ce.Error {
+	return r.database.Delete(ctx, params)
 }

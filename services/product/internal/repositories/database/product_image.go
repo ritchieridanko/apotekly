@@ -17,6 +17,7 @@ type ProductImageDatabase interface {
 	CreateMany(ctx context.Context, data *models.CreateProductImages) (pis []models.ProductImage, err *ce.Error)
 	GetAll(ctx context.Context, productID uuid.UUID) (pis []models.ProductImage, err *ce.Error)
 	Update(ctx context.Context, params *models.UpdateProductImageP, data *models.UpdateProductImageD) (pi *models.ProductImage, err *ce.Error)
+	DeleteAll(ctx context.Context, productID uuid.UUID) (err *ce.Error)
 	CountAll(ctx context.Context, productID uuid.UUID) (total int64, highestSortOrder int16, err *ce.Error)
 
 	// NOTE: Shall be placed WITHIN a transaction
@@ -295,6 +296,24 @@ func (d *productImageDatabase) Delete(ctx context.Context, params *models.Delete
 	}
 
 	return image, nil
+}
+
+func (d *productImageDatabase) DeleteAll(ctx context.Context, productID uuid.UUID) *ce.Error {
+	query := "DELETE FROM product_images WHERE product_id = $1"
+
+	err := d.database.Execute(
+		ctx, query,
+		productID,
+	)
+	if err != nil && !errors.Is(err, ce.ErrDBAffectNoRows) {
+		return ce.NewError(
+			ce.CodeDBQueryExec,
+			ce.MsgInternalServer,
+			fmt.Errorf("failed to delete all product images: %w", err),
+		)
+	}
+
+	return nil
 }
 
 func (d *productImageDatabase) CountAll(ctx context.Context, productID uuid.UUID) (int64, int16, *ce.Error) {

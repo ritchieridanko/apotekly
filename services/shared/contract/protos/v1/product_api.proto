@@ -3,6 +3,7 @@ syntax = "proto3";
 package product.v1;
 
 import "v1/product_image_api.proto";
+import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/ritchieridanko/apotekly/services/shared/contract/apis/v1;apis";
@@ -11,6 +12,7 @@ service ProductService {
   rpc CreateProduct (CreateProductRequest) returns (CreateProductResponse);
   rpc GetProductByID (GetProductByIDRequest) returns (GetProductByIDResponse);
   rpc UpdateProduct (UpdateProductRequest) returns (UpdateProductResponse);
+  rpc DeleteProduct (DeleteProductRequest) returns (google.protobuf.Empty);
 }
 
 message Product {
@@ -105,4 +107,8 @@ message UpdateProductRequest {
 
 message UpdateProductResponse {
   Product product = 1;
+}
+
+message DeleteProductRequest {
+  string product_id = 1;
 }

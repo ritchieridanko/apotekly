@@ -46,7 +46,7 @@ func Init(cfg *configs.Config, inf *infra.Infra) *Container {
 	db := infdb.NewDatabase(inf.Database())
 	tx := infdb.NewTransactor(inf.Database())
 	l := logger.NewLogger(inf.Logger())
-	s := storage.NewStorage(inf.Storage())
+	s := storage.NewStorage(inf.Storage(), l)
 
 	// Clients
 	pc := clients.NewPharmacyClient(inf.PharmacyService().PharmacyClient())

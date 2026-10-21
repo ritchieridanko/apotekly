@@ -140,6 +140,7 @@ func (e *Error) ToGRPCErr() error {
 		CodeRoleMismatch,
 		CodeStorageFileDeletionFailed,
 		CodeStorageFileRenamingFailed,
+		CodeStorageFolderDeletionFailed,
 		CodeTypeAssertionFailed,
 		CodeTypeConversionFailed,
 		CodeURLGenerationFailed,

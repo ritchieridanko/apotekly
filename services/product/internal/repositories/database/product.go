@@ -19,6 +19,7 @@ type ProductDatabase interface {
 	GetCurrency(ctx context.Context, productID uuid.UUID) (currency string, err *ce.Error)
 	GetByID(ctx context.Context, productID uuid.UUID) (p *models.Product, err *ce.Error)
 	Update(ctx context.Context, params *models.UpdateProductP, data *models.UpdateProductD) (p *models.Product, err *ce.Error)
+	Delete(ctx context.Context, params *models.DeleteProduct) (err *ce.Error)
 }
 
 type productDatabase struct {
@@ -412,4 +413,39 @@ func (d *productDatabase) Update(ctx context.Context, params *models.UpdateProdu
 	}
 
 	return &p, nil
+}
+
+func (d *productDatabase) Delete(ctx context.Context, params *models.DeleteProduct) *ce.Error {
+	query := `
+		UPDATE
+			products
+		SET
+			deleted_at = NOW()
+		WHERE
+			id = $1
+			AND pharmacy_id = $2
+	`
+
+	err := d.database.Execute(
+		ctx, query,
+		params.ProductID,
+		params.PharmacyID,
+	)
+	if err != nil {
+		wrappedErr := fmt.Errorf("failed to delete product: %w", err)
+		if errors.Is(err, ce.ErrDBAffectNoRows) {
+			return ce.NewError(
+				ce.CodeProductNotFound,
+				ce.MsgProductNotFound,
+				wrappedErr,
+			)
+		}
+		return ce.NewError(
+			ce.CodeDBQueryExec,
+			ce.MsgInternalServer,
+			wrappedErr,
+		)
+	}
+
+	return nil
 }

@@ -13,6 +13,7 @@ type ProductImageRepository interface {
 	CreateMany(ctx context.Context, data *models.CreateProductImages) (pis []models.ProductImage, err *ce.Error)
 	GetAll(ctx context.Context, productID uuid.UUID) (pis []models.ProductImage, err *ce.Error)
 	Update(ctx context.Context, params *models.UpdateProductImageP, data *models.UpdateProductImageD) (pi *models.ProductImage, err *ce.Error)
+	DeleteAll(ctx context.Context, productID uuid.UUID) (err *ce.Error)
 	CountAll(ctx context.Context, productID uuid.UUID) (total int64, highestSortOrder int16, err *ce.Error)
 
 	// NOTE: Shall be placed WITHIN a transaction
@@ -42,6 +43,10 @@ func (r *productImageRepository) Update(ctx context.Context, params *models.Upda
 
 func (r *productImageRepository) Delete(ctx context.Context, params *models.DeleteProductImage) (string, *ce.Error) {
 	return r.database.Delete(ctx, params)
+}
+
+func (r *productImageRepository) DeleteAll(ctx context.Context, productID uuid.UUID) *ce.Error {
+	return r.database.DeleteAll(ctx, productID)
 }
 
 func (r *productImageRepository) CountAll(ctx context.Context, productID uuid.UUID) (int64, int16, *ce.Error) {

@@ -86,4 +86,9 @@ type (
 		RegAuthority   *string
 		RegIdentifier  *string
 	}
+
+	DeleteProduct struct {
+		ProductID  uuid.UUID
+		PharmacyID uuid.UUID
+	}
 )

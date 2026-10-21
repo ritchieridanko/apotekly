@@ -8,6 +8,7 @@ import (
 	"github.com/ritchieridanko/apotekly/services/product/internal/usecases"
 	"github.com/ritchieridanko/apotekly/services/shared/contract/apis/v1"
 	"github.com/ritchieridanko/apotekly/services/shared/utils"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 type ProductHandler struct {
@@ -99,6 +100,13 @@ func (h *ProductHandler) UpdateProduct(ctx context.Context, req *apis.UpdateProd
 		return nil, err
 	}
 	return &apis.UpdateProductResponse{Product: h.toProduct(p)}, nil
+}
+
+func (h *ProductHandler) DeleteProduct(ctx context.Context, req *apis.DeleteProductRequest) (*emptypb.Empty, error) {
+	if err := h.pu.DeleteProduct(ctx, utils.ToUUID(req.GetProductId())); err != nil {
+		return nil, err
+	}
+	return &emptypb.Empty{}, nil
 }
 
 func (h *ProductHandler) toProduct(p *models.Product) *apis.Product {
