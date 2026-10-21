@@ -16,6 +16,7 @@ type ProductClient interface {
 	CreateProduct(ctx context.Context, req *models.CreateProductReq) (p *models.Product, err *ce.Error)
 	GetProductByID(ctx context.Context, productID string) (p *models.Product, err *ce.Error)
 	UpdateProduct(ctx context.Context, req *models.UpdateProductReq) (p *models.Product, err *ce.Error)
+	DeleteProduct(ctx context.Context, productID string) (err *ce.Error)
 }
 
 type productClient struct {
@@ -120,6 +121,23 @@ func (c *productClient) UpdateProduct(ctx context.Context, req *models.UpdatePro
 		)
 	}
 	return c.toProduct(resp.GetProduct()), nil
+}
+
+func (c *productClient) DeleteProduct(ctx context.Context, productID string) *ce.Error {
+	_, err := c.client.DeleteProduct(
+		ctx,
+		&apis.DeleteProductRequest{
+			ProductId: productID,
+		},
+	)
+	if err != nil {
+		return ce.ToError(
+			err,
+		).Append(
+			productServiceField,
+		)
+	}
+	return nil
 }
 
 func (c *productClient) toProduct(p *apis.Product) *models.Product {

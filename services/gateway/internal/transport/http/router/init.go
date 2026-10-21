@@ -178,6 +178,9 @@ func Init(
 			// Update
 			productID.PATCH("", middlewares.Auth(j), rlm.LimitByAuthID("prod:pu", 1*time.Minute, 20), prh.UpdateProduct)
 
+			// Delete
+			productID.DELETE("", middlewares.Auth(j), rlm.LimitByAuthID("prod:pd", 1*time.Minute, 20), prh.DeleteProduct)
+
 			// Path: /v1/products/:product_id/images
 			image := productID.Group("/images")
 			{
