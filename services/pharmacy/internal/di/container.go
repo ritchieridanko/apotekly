@@ -23,6 +23,7 @@ type Container struct {
 	storage    *storage.Storage
 
 	ac  clients.AuthClient
+	pc  clients.ProductClient
 	uc  clients.UserClient
 	uac clients.AddressClient
 
@@ -48,6 +49,7 @@ func Init(cfg *configs.Config, inf *infra.Infra) *Container {
 
 	// Clients
 	ac := clients.NewAuthClient(inf.AuthService().AuthClient())
+	pc := clients.NewProductClient(inf.ProductService().ProductClient())
 	uc := clients.NewUserClient(inf.UserService().UserClient())
 	uac := clients.NewAddressClient(inf.UserService().AddressClient())
 
@@ -61,7 +63,7 @@ func Init(cfg *configs.Config, inf *infra.Infra) *Container {
 	v := validator.Init()
 
 	// Usecases
-	pu := usecases.NewPharmacyUsecase(cfg.App.Name, pr, ac, uc, uac, tx, s, v, l)
+	pu := usecases.NewPharmacyUsecase(cfg.App.Name, pr, ac, pc, uc, uac, tx, s, v, l)
 
 	// Handlers
 	ph := handlers.NewPharmacyHandler(pu)
@@ -76,6 +78,7 @@ func Init(cfg *configs.Config, inf *infra.Infra) *Container {
 		logger:     l,
 		storage:    s,
 		ac:         ac,
+		pc:         pc,
 		uc:         uc,
 		uac:        uac,
 		pdb:        pdb,

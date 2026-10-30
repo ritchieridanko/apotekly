@@ -102,6 +102,22 @@ func (h *ProductHandler) UpdateProduct(ctx context.Context, req *apis.UpdateProd
 	return &apis.UpdateProductResponse{Product: h.toProduct(p)}, nil
 }
 
+func (h *ProductHandler) UpdateLocations(ctx context.Context, req *apis.ProductUpdateLocationsRequest) (*emptypb.Empty, error) {
+	err := h.pu.UpdateLocations(
+		ctx,
+		&models.UpdateLocationsReq{
+			PharmacyID: utils.ToUUID(req.GetPharmacyId()),
+
+			Latitude:  req.GetLatitude(),
+			Longitude: req.GetLongitude(),
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &emptypb.Empty{}, nil
+}
+
 func (h *ProductHandler) DeleteProduct(ctx context.Context, req *apis.DeleteProductRequest) (*emptypb.Empty, error) {
 	if err := h.pu.DeleteProduct(ctx, utils.ToUUID(req.GetProductId())); err != nil {
 		return nil, err

@@ -19,6 +19,7 @@ type ProductDatabase interface {
 	GetCurrency(ctx context.Context, productID uuid.UUID) (currency string, err *ce.Error)
 	GetByID(ctx context.Context, productID uuid.UUID) (p *models.Product, err *ce.Error)
 	Update(ctx context.Context, params *models.UpdateProductP, data *models.UpdateProductD) (p *models.Product, err *ce.Error)
+	UpdateLocations(ctx context.Context, pharmacyID uuid.UUID, data *models.UpdateLocations) (err *ce.Error)
 	Delete(ctx context.Context, params *models.DeleteProduct) (err *ce.Error)
 }
 
@@ -414,6 +415,35 @@ func (d *productDatabase) Update(ctx context.Context, params *models.UpdateProdu
 	}
 
 	return &p, nil
+}
+
+func (d *productDatabase) UpdateLocations(ctx context.Context, pharmacyID uuid.UUID, data *models.UpdateLocations) *ce.Error {
+	query := `
+		UPDATE
+			products
+		SET
+			location = ST_SetSRID(ST_MakePoint($3, $2), 4326),
+			updated_at = NOW()
+		WHERE
+			pharmacy_id = $1
+			AND deleted_at IS NULL
+	`
+
+	err := d.database.Execute(
+		ctx, query,
+		pharmacyID,
+		data.Latitude,
+		data.Longitude,
+	)
+	if err != nil && !errors.Is(err, ce.ErrDBAffectNoRows) {
+		return ce.NewError(
+			ce.CodeDBQueryExec,
+			ce.MsgInternalServer,
+			fmt.Errorf("failed to update product locations: %w", err),
+		)
+	}
+
+	return nil
 }
 
 func (d *productDatabase) Delete(ctx context.Context, params *models.DeleteProduct) *ce.Error {

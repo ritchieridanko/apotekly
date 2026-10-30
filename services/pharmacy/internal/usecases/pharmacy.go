@@ -38,6 +38,7 @@ type pharmacyUsecase struct {
 	appName    string
 	pr         repositories.PharmacyRepository
 	ac         clients.AuthClient
+	pc         clients.ProductClient
 	uc         clients.UserClient
 	uac        clients.AddressClient
 	transactor *database.Transactor
@@ -50,6 +51,7 @@ func NewPharmacyUsecase(
 	appName string,
 	pr repositories.PharmacyRepository,
 	ac clients.AuthClient,
+	pc clients.ProductClient,
 	uc clients.UserClient,
 	uac clients.AddressClient,
 	tx *database.Transactor,
@@ -61,6 +63,7 @@ func NewPharmacyUsecase(
 		appName:    appName,
 		pr:         pr,
 		ac:         ac,
+		pc:         pc,
 		uc:         uc,
 		uac:        uac,
 		transactor: tx,
@@ -490,30 +493,55 @@ func (u *pharmacyUsecase) UpdatePharmacy(ctx context.Context, req *models.Update
 		}
 	}
 
-	// Pharmacy Update
-	p, err := u.pr.Update(
-		ctx,
-		authCtx.AuthID,
-		&models.UpdatePharmacy{
-			Name:         name,
-			LegalName:    legalName,
-			Description:  description,
-			OnlineHours:  req.OnlineHours,
-			Country:      country,
-			Subdivision1: subdivision1,
-			Subdivision2: subdivision2,
-			Subdivision3: subdivision3,
-			Subdivision4: subdivision4,
-			Street:       street,
-			PostalCode:   postalCode,
-			Latitude:     req.Latitude,
-			Longitude:    req.Longitude,
-			Email:        email,
-			Phone:        phone,
-			Website:      website,
-			Whatsapp:     whatsapp,
-		},
-	)
+	var p *models.Pharmacy
+	err := u.transactor.WithTx(ctx, func(ctx context.Context) *ce.Error {
+		// Pharmacy Update
+		pharmacy, err := u.pr.Update(
+			ctx,
+			authCtx.AuthID,
+			&models.UpdatePharmacy{
+				Name:         name,
+				LegalName:    legalName,
+				Description:  description,
+				OnlineHours:  req.OnlineHours,
+				Country:      country,
+				Subdivision1: subdivision1,
+				Subdivision2: subdivision2,
+				Subdivision3: subdivision3,
+				Subdivision4: subdivision4,
+				Street:       street,
+				PostalCode:   postalCode,
+				Latitude:     req.Latitude,
+				Longitude:    req.Longitude,
+				Email:        email,
+				Phone:        phone,
+				Website:      website,
+				Whatsapp:     whatsapp,
+			},
+		)
+		if err != nil {
+			return err
+		}
+
+		if req.Latitude != nil && req.Longitude != nil {
+			// Product Locations Update
+			err := u.pc.UpdateLocations(
+				ctx,
+				&models.UpdateLocationsReq{
+					PharmacyID: pharmacy.ID,
+
+					Latitude:  *req.Latitude,
+					Longitude: *req.Longitude,
+				},
+			)
+			if err != nil {
+				return err
+			}
+		}
+
+		p = pharmacy
+		return nil
+	})
 	if err != nil {
 		return nil, err.Append(authIDField)
 	}

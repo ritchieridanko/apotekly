@@ -837,6 +837,68 @@ func (x *UpdateProductResponse) GetProduct() *Product {
 	return nil
 }
 
+type ProductUpdateLocationsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Params
+	PharmacyId string `protobuf:"bytes,1,opt,name=pharmacy_id,json=pharmacyId,proto3" json:"pharmacy_id,omitempty"`
+	// Data
+	Latitude      float64 `protobuf:"fixed64,2,opt,name=latitude,proto3" json:"latitude,omitempty"`
+	Longitude     float64 `protobuf:"fixed64,3,opt,name=longitude,proto3" json:"longitude,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProductUpdateLocationsRequest) Reset() {
+	*x = ProductUpdateLocationsRequest{}
+	mi := &file_v1_product_api_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProductUpdateLocationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProductUpdateLocationsRequest) ProtoMessage() {}
+
+func (x *ProductUpdateLocationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_product_api_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProductUpdateLocationsRequest.ProtoReflect.Descriptor instead.
+func (*ProductUpdateLocationsRequest) Descriptor() ([]byte, []int) {
+	return file_v1_product_api_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ProductUpdateLocationsRequest) GetPharmacyId() string {
+	if x != nil {
+		return x.PharmacyId
+	}
+	return ""
+}
+
+func (x *ProductUpdateLocationsRequest) GetLatitude() float64 {
+	if x != nil {
+		return x.Latitude
+	}
+	return 0
+}
+
+func (x *ProductUpdateLocationsRequest) GetLongitude() float64 {
+	if x != nil {
+		return x.Longitude
+	}
+	return 0
+}
+
 type DeleteProductRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
@@ -846,7 +908,7 @@ type DeleteProductRequest struct {
 
 func (x *DeleteProductRequest) Reset() {
 	*x = DeleteProductRequest{}
-	mi := &file_v1_product_api_proto_msgTypes[7]
+	mi := &file_v1_product_api_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -858,7 +920,7 @@ func (x *DeleteProductRequest) String() string {
 func (*DeleteProductRequest) ProtoMessage() {}
 
 func (x *DeleteProductRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_product_api_proto_msgTypes[7]
+	mi := &file_v1_product_api_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -871,7 +933,7 @@ func (x *DeleteProductRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteProductRequest.ProtoReflect.Descriptor instead.
 func (*DeleteProductRequest) Descriptor() ([]byte, []int) {
-	return file_v1_product_api_proto_rawDescGZIP(), []int{7}
+	return file_v1_product_api_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *DeleteProductRequest) GetProductId() string {
@@ -1008,14 +1070,20 @@ const file_v1_product_api_proto_rawDesc = "" +
 	"\x0e_reg_authorityB\x11\n" +
 	"\x0f_reg_identifier\"F\n" +
 	"\x15UpdateProductResponse\x12-\n" +
-	"\aproduct\x18\x01 \x01(\v2\x13.product.v1.ProductR\aproduct\"5\n" +
+	"\aproduct\x18\x01 \x01(\v2\x13.product.v1.ProductR\aproduct\"z\n" +
+	"\x1dProductUpdateLocationsRequest\x12\x1f\n" +
+	"\vpharmacy_id\x18\x01 \x01(\tR\n" +
+	"pharmacyId\x12\x1a\n" +
+	"\blatitude\x18\x02 \x01(\x01R\blatitude\x12\x1c\n" +
+	"\tlongitude\x18\x03 \x01(\x01R\tlongitude\"5\n" +
 	"\x14DeleteProductRequest\x12\x1d\n" +
 	"\n" +
-	"product_id\x18\x01 \x01(\tR\tproductId2\xe0\x02\n" +
+	"product_id\x18\x01 \x01(\tR\tproductId2\xb6\x03\n" +
 	"\x0eProductService\x12T\n" +
 	"\rCreateProduct\x12 .product.v1.CreateProductRequest\x1a!.product.v1.CreateProductResponse\x12W\n" +
 	"\x0eGetProductByID\x12!.product.v1.GetProductByIDRequest\x1a\".product.v1.GetProductByIDResponse\x12T\n" +
-	"\rUpdateProduct\x12 .product.v1.UpdateProductRequest\x1a!.product.v1.UpdateProductResponse\x12I\n" +
+	"\rUpdateProduct\x12 .product.v1.UpdateProductRequest\x1a!.product.v1.UpdateProductResponse\x12T\n" +
+	"\x0fUpdateLocations\x12).product.v1.ProductUpdateLocationsRequest\x1a\x16.google.protobuf.Empty\x12I\n" +
 	"\rDeleteProduct\x12 .product.v1.DeleteProductRequest\x1a\x16.google.protobuf.EmptyBJZHgithub.com/ritchieridanko/apotekly/services/shared/contract/apis/v1;apisb\x06proto3"
 
 var (
@@ -1030,39 +1098,42 @@ func file_v1_product_api_proto_rawDescGZIP() []byte {
 	return file_v1_product_api_proto_rawDescData
 }
 
-var file_v1_product_api_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_v1_product_api_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_v1_product_api_proto_goTypes = []any{
-	(*Product)(nil),                // 0: product.v1.Product
-	(*CreateProductRequest)(nil),   // 1: product.v1.CreateProductRequest
-	(*CreateProductResponse)(nil),  // 2: product.v1.CreateProductResponse
-	(*GetProductByIDRequest)(nil),  // 3: product.v1.GetProductByIDRequest
-	(*GetProductByIDResponse)(nil), // 4: product.v1.GetProductByIDResponse
-	(*UpdateProductRequest)(nil),   // 5: product.v1.UpdateProductRequest
-	(*UpdateProductResponse)(nil),  // 6: product.v1.UpdateProductResponse
-	(*DeleteProductRequest)(nil),   // 7: product.v1.DeleteProductRequest
-	(*ProductImage)(nil),           // 8: product.v1.ProductImage
-	(*timestamppb.Timestamp)(nil),  // 9: google.protobuf.Timestamp
-	(*ProductImageRequest)(nil),    // 10: product.v1.ProductImageRequest
-	(*emptypb.Empty)(nil),          // 11: google.protobuf.Empty
+	(*Product)(nil),                       // 0: product.v1.Product
+	(*CreateProductRequest)(nil),          // 1: product.v1.CreateProductRequest
+	(*CreateProductResponse)(nil),         // 2: product.v1.CreateProductResponse
+	(*GetProductByIDRequest)(nil),         // 3: product.v1.GetProductByIDRequest
+	(*GetProductByIDResponse)(nil),        // 4: product.v1.GetProductByIDResponse
+	(*UpdateProductRequest)(nil),          // 5: product.v1.UpdateProductRequest
+	(*UpdateProductResponse)(nil),         // 6: product.v1.UpdateProductResponse
+	(*ProductUpdateLocationsRequest)(nil), // 7: product.v1.ProductUpdateLocationsRequest
+	(*DeleteProductRequest)(nil),          // 8: product.v1.DeleteProductRequest
+	(*ProductImage)(nil),                  // 9: product.v1.ProductImage
+	(*timestamppb.Timestamp)(nil),         // 10: google.protobuf.Timestamp
+	(*ProductImageRequest)(nil),           // 11: product.v1.ProductImageRequest
+	(*emptypb.Empty)(nil),                 // 12: google.protobuf.Empty
 }
 var file_v1_product_api_proto_depIdxs = []int32{
-	8,  // 0: product.v1.Product.images:type_name -> product.v1.ProductImage
-	9,  // 1: product.v1.Product.created_at:type_name -> google.protobuf.Timestamp
-	9,  // 2: product.v1.Product.updated_at:type_name -> google.protobuf.Timestamp
-	10, // 3: product.v1.CreateProductRequest.images:type_name -> product.v1.ProductImageRequest
+	9,  // 0: product.v1.Product.images:type_name -> product.v1.ProductImage
+	10, // 1: product.v1.Product.created_at:type_name -> google.protobuf.Timestamp
+	10, // 2: product.v1.Product.updated_at:type_name -> google.protobuf.Timestamp
+	11, // 3: product.v1.CreateProductRequest.images:type_name -> product.v1.ProductImageRequest
 	0,  // 4: product.v1.CreateProductResponse.product:type_name -> product.v1.Product
 	0,  // 5: product.v1.GetProductByIDResponse.product:type_name -> product.v1.Product
 	0,  // 6: product.v1.UpdateProductResponse.product:type_name -> product.v1.Product
 	1,  // 7: product.v1.ProductService.CreateProduct:input_type -> product.v1.CreateProductRequest
 	3,  // 8: product.v1.ProductService.GetProductByID:input_type -> product.v1.GetProductByIDRequest
 	5,  // 9: product.v1.ProductService.UpdateProduct:input_type -> product.v1.UpdateProductRequest
-	7,  // 10: product.v1.ProductService.DeleteProduct:input_type -> product.v1.DeleteProductRequest
-	2,  // 11: product.v1.ProductService.CreateProduct:output_type -> product.v1.CreateProductResponse
-	4,  // 12: product.v1.ProductService.GetProductByID:output_type -> product.v1.GetProductByIDResponse
-	6,  // 13: product.v1.ProductService.UpdateProduct:output_type -> product.v1.UpdateProductResponse
-	11, // 14: product.v1.ProductService.DeleteProduct:output_type -> google.protobuf.Empty
-	11, // [11:15] is the sub-list for method output_type
-	7,  // [7:11] is the sub-list for method input_type
+	7,  // 10: product.v1.ProductService.UpdateLocations:input_type -> product.v1.ProductUpdateLocationsRequest
+	8,  // 11: product.v1.ProductService.DeleteProduct:input_type -> product.v1.DeleteProductRequest
+	2,  // 12: product.v1.ProductService.CreateProduct:output_type -> product.v1.CreateProductResponse
+	4,  // 13: product.v1.ProductService.GetProductByID:output_type -> product.v1.GetProductByIDResponse
+	6,  // 14: product.v1.ProductService.UpdateProduct:output_type -> product.v1.UpdateProductResponse
+	12, // 15: product.v1.ProductService.UpdateLocations:output_type -> google.protobuf.Empty
+	12, // 16: product.v1.ProductService.DeleteProduct:output_type -> google.protobuf.Empty
+	12, // [12:17] is the sub-list for method output_type
+	7,  // [7:12] is the sub-list for method input_type
 	7,  // [7:7] is the sub-list for extension type_name
 	7,  // [7:7] is the sub-list for extension extendee
 	0,  // [0:7] is the sub-list for field type_name
@@ -1083,7 +1154,7 @@ func file_v1_product_api_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_v1_product_api_proto_rawDesc), len(file_v1_product_api_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

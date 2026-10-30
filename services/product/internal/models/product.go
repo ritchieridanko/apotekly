@@ -88,6 +88,11 @@ type (
 		RegIdentifier  *string
 	}
 
+	UpdateLocations struct {
+		Latitude  float64
+		Longitude float64
+	}
+
 	DeleteProduct struct {
 		ProductID  uuid.UUID
 		PharmacyID uuid.UUID

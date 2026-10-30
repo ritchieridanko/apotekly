@@ -53,6 +53,15 @@ type (
 		RegAuthority   *string
 		RegIdentifier  *string
 	}
+
+	UpdateLocationsReq struct {
+		// Params
+		PharmacyID uuid.UUID
+
+		// Data
+		Latitude  float64
+		Longitude float64
+	}
 )
 
 // Product Image

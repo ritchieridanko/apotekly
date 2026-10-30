@@ -21,6 +21,7 @@ type Infra struct {
 	storage  *cloudinary.Cloudinary
 	tracer   *tracer.Tracer
 	as       *services.AuthService
+	ps       *services.ProductService
 	us       *services.UserService
 }
 
@@ -50,6 +51,10 @@ func Init(cfg *configs.Config) (*Infra, error) {
 	if err != nil {
 		return nil, err
 	}
+	ps, err := services.NewProductService(&cfg.Service.Product, l)
+	if err != nil {
+		return nil, err
+	}
 	us, err := services.NewUserService(&cfg.Service.User, l)
 	if err != nil {
 		return nil, err
@@ -62,6 +67,7 @@ func Init(cfg *configs.Config) (*Infra, error) {
 		storage:  s,
 		tracer:   t,
 		as:       as,
+		ps:       ps,
 		us:       us,
 	}, nil
 }
@@ -82,6 +88,10 @@ func (i *Infra) AuthService() *services.AuthService {
 	return i.as
 }
 
+func (i *Infra) ProductService() *services.ProductService {
+	return i.ps
+}
+
 func (i *Infra) UserService() *services.UserService {
 	return i.us
 }
@@ -95,6 +105,9 @@ func (i *Infra) Close() error {
 	}
 	if err := i.as.Close(); err != nil {
 		return fmt.Errorf("failed to close auth service connection: %w", err)
+	}
+	if err := i.ps.Close(); err != nil {
+		return fmt.Errorf("failed to close product service connection: %w", err)
 	}
 	if err := i.us.Close(); err != nil {
 		return fmt.Errorf("failed to close user service connection: %w", err)

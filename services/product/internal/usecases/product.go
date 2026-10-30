@@ -22,6 +22,7 @@ type ProductUsecase interface {
 	CreateProduct(ctx context.Context, req *models.CreateProductReq) (p *models.Product, err *ce.Error)
 	GetProductByID(ctx context.Context, productID uuid.UUID) (p *models.Product, err *ce.Error)
 	UpdateProduct(ctx context.Context, req *models.UpdateProductReq) (p *models.Product, err *ce.Error)
+	UpdateLocations(ctx context.Context, req *models.UpdateLocationsReq) (err *ce.Error)
 	DeleteProduct(ctx context.Context, productID uuid.UUID) (err *ce.Error)
 }
 
@@ -517,6 +518,17 @@ func (u *productUsecase) UpdateProduct(ctx context.Context, req *models.UpdatePr
 
 	p.Images = pis
 	return p, nil
+}
+
+func (u *productUsecase) UpdateLocations(ctx context.Context, req *models.UpdateLocationsReq) *ce.Error {
+	return u.pr.UpdateLocations(
+		ctx,
+		req.PharmacyID,
+		&models.UpdateLocations{
+			Latitude:  req.Latitude,
+			Longitude: req.Longitude,
+		},
+	)
 }
 
 func (u *productUsecase) DeleteProduct(ctx context.Context, productID uuid.UUID) *ce.Error {

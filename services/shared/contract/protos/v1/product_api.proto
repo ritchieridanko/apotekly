@@ -12,6 +12,7 @@ service ProductService {
   rpc CreateProduct (CreateProductRequest) returns (CreateProductResponse);
   rpc GetProductByID (GetProductByIDRequest) returns (GetProductByIDResponse);
   rpc UpdateProduct (UpdateProductRequest) returns (UpdateProductResponse);
+  rpc UpdateLocations (ProductUpdateLocationsRequest) returns (google.protobuf.Empty);
   rpc DeleteProduct (DeleteProductRequest) returns (google.protobuf.Empty);
 }
 
@@ -107,6 +108,15 @@ message UpdateProductRequest {
 
 message UpdateProductResponse {
   Product product = 1;
+}
+
+message ProductUpdateLocationsRequest {
+  // Params
+  string pharmacy_id = 1;
+
+  // Data
+  double latitude = 2;
+  double longitude = 3;
 }
 
 message DeleteProductRequest {
