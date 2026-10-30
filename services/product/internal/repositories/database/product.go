@@ -35,12 +35,12 @@ func (d *productDatabase) Create(ctx context.Context, data *models.CreateProduct
 		INSERT INTO products (
 			id, pharmacy_id, brand_name, generic_name, description, requires_rx,
 			dosage_form, strength, pack_unit, pack_size, height_cm, length_cm,
-			width_cm, weight_g, price, currency, quantity, is_active,
+			width_cm, weight_g, price, currency, quantity, is_active, location,
 			manufactured_by, manufactured_in, reg_authority, reg_identifier
 		)
 		VALUES (
-			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-			$13, $14, $15, $16, $17, $18, $19, $20, $21, $22
+			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+			$15, $16, $17, $18, ST_GeogFromText($19), $20, $21, $22, $23
 		)
 		RETURNING
 			id, pharmacy_id, brand_name, generic_name, description, requires_rx,
@@ -70,6 +70,7 @@ func (d *productDatabase) Create(ctx context.Context, data *models.CreateProduct
 		data.Currency,
 		data.Quantity,
 		data.IsActive,
+		data.Location,
 		data.ManufacturedBy,
 		data.ManufacturedIn,
 		data.RegAuthority,

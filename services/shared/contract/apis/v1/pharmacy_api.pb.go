@@ -787,6 +787,102 @@ func (x *PharmacyGetStatusResponse) GetStatus() string {
 	return ""
 }
 
+type PharmacyGetStatusAndLocationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AuthId        uint64                 `protobuf:"varint,1,opt,name=auth_id,json=authId,proto3" json:"auth_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PharmacyGetStatusAndLocationRequest) Reset() {
+	*x = PharmacyGetStatusAndLocationRequest{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PharmacyGetStatusAndLocationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PharmacyGetStatusAndLocationRequest) ProtoMessage() {}
+
+func (x *PharmacyGetStatusAndLocationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PharmacyGetStatusAndLocationRequest.ProtoReflect.Descriptor instead.
+func (*PharmacyGetStatusAndLocationRequest) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *PharmacyGetStatusAndLocationRequest) GetAuthId() uint64 {
+	if x != nil {
+		return x.AuthId
+	}
+	return 0
+}
+
+type PharmacyGetStatusAndLocationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	Location      string                 `protobuf:"bytes,2,opt,name=location,proto3" json:"location,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PharmacyGetStatusAndLocationResponse) Reset() {
+	*x = PharmacyGetStatusAndLocationResponse{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PharmacyGetStatusAndLocationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PharmacyGetStatusAndLocationResponse) ProtoMessage() {}
+
+func (x *PharmacyGetStatusAndLocationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PharmacyGetStatusAndLocationResponse.ProtoReflect.Descriptor instead.
+func (*PharmacyGetStatusAndLocationResponse) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *PharmacyGetStatusAndLocationResponse) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *PharmacyGetStatusAndLocationResponse) GetLocation() string {
+	if x != nil {
+		return x.Location
+	}
+	return ""
+}
+
 type PharmacyGetActiveStatusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AuthId        uint64                 `protobuf:"varint,1,opt,name=auth_id,json=authId,proto3" json:"auth_id,omitempty"`
@@ -796,7 +892,7 @@ type PharmacyGetActiveStatusRequest struct {
 
 func (x *PharmacyGetActiveStatusRequest) Reset() {
 	*x = PharmacyGetActiveStatusRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[9]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -808,7 +904,7 @@ func (x *PharmacyGetActiveStatusRequest) String() string {
 func (*PharmacyGetActiveStatusRequest) ProtoMessage() {}
 
 func (x *PharmacyGetActiveStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[9]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -821,7 +917,7 @@ func (x *PharmacyGetActiveStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PharmacyGetActiveStatusRequest.ProtoReflect.Descriptor instead.
 func (*PharmacyGetActiveStatusRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{9}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *PharmacyGetActiveStatusRequest) GetAuthId() uint64 {
@@ -840,7 +936,7 @@ type PharmacyGetActiveStatusResponse struct {
 
 func (x *PharmacyGetActiveStatusResponse) Reset() {
 	*x = PharmacyGetActiveStatusResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[10]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -852,7 +948,7 @@ func (x *PharmacyGetActiveStatusResponse) String() string {
 func (*PharmacyGetActiveStatusResponse) ProtoMessage() {}
 
 func (x *PharmacyGetActiveStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[10]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -865,7 +961,7 @@ func (x *PharmacyGetActiveStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PharmacyGetActiveStatusResponse.ProtoReflect.Descriptor instead.
 func (*PharmacyGetActiveStatusResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{10}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *PharmacyGetActiveStatusResponse) GetIsActive() bool {
@@ -884,7 +980,7 @@ type GetPharmacyByIDRequest struct {
 
 func (x *GetPharmacyByIDRequest) Reset() {
 	*x = GetPharmacyByIDRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[11]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -896,7 +992,7 @@ func (x *GetPharmacyByIDRequest) String() string {
 func (*GetPharmacyByIDRequest) ProtoMessage() {}
 
 func (x *GetPharmacyByIDRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[11]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -909,7 +1005,7 @@ func (x *GetPharmacyByIDRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPharmacyByIDRequest.ProtoReflect.Descriptor instead.
 func (*GetPharmacyByIDRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{11}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetPharmacyByIDRequest) GetPharmacyId() string {
@@ -928,7 +1024,7 @@ type GetPharmacyByIDResponse struct {
 
 func (x *GetPharmacyByIDResponse) Reset() {
 	*x = GetPharmacyByIDResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[12]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -940,7 +1036,7 @@ func (x *GetPharmacyByIDResponse) String() string {
 func (*GetPharmacyByIDResponse) ProtoMessage() {}
 
 func (x *GetPharmacyByIDResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[12]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -953,7 +1049,7 @@ func (x *GetPharmacyByIDResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPharmacyByIDResponse.ProtoReflect.Descriptor instead.
 func (*GetPharmacyByIDResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{12}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetPharmacyByIDResponse) GetPharmacy() *Pharmacy {
@@ -983,7 +1079,7 @@ type GetAllPharmaciesRequest struct {
 
 func (x *GetAllPharmaciesRequest) Reset() {
 	*x = GetAllPharmaciesRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[13]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -995,7 +1091,7 @@ func (x *GetAllPharmaciesRequest) String() string {
 func (*GetAllPharmaciesRequest) ProtoMessage() {}
 
 func (x *GetAllPharmaciesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[13]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1008,7 +1104,7 @@ func (x *GetAllPharmaciesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAllPharmaciesRequest.ProtoReflect.Descriptor instead.
 func (*GetAllPharmaciesRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{13}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetAllPharmaciesRequest) GetSearch() string {
@@ -1084,7 +1180,7 @@ type GetAllPharmaciesResponse struct {
 
 func (x *GetAllPharmaciesResponse) Reset() {
 	*x = GetAllPharmaciesResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[14]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1096,7 +1192,7 @@ func (x *GetAllPharmaciesResponse) String() string {
 func (*GetAllPharmaciesResponse) ProtoMessage() {}
 
 func (x *GetAllPharmaciesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[14]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1109,7 +1205,7 @@ func (x *GetAllPharmaciesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAllPharmaciesResponse.ProtoReflect.Descriptor instead.
 func (*GetAllPharmaciesResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{14}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetAllPharmaciesResponse) GetPharmacies() []*PharmacySummary {
@@ -1151,7 +1247,7 @@ type UpdatePharmacyRequest struct {
 
 func (x *UpdatePharmacyRequest) Reset() {
 	*x = UpdatePharmacyRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[15]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1163,7 +1259,7 @@ func (x *UpdatePharmacyRequest) String() string {
 func (*UpdatePharmacyRequest) ProtoMessage() {}
 
 func (x *UpdatePharmacyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[15]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1176,7 +1272,7 @@ func (x *UpdatePharmacyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePharmacyRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePharmacyRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{15}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *UpdatePharmacyRequest) GetName() string {
@@ -1307,7 +1403,7 @@ type UpdatePharmacyResponse struct {
 
 func (x *UpdatePharmacyResponse) Reset() {
 	*x = UpdatePharmacyResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[16]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1319,7 +1415,7 @@ func (x *UpdatePharmacyResponse) String() string {
 func (*UpdatePharmacyResponse) ProtoMessage() {}
 
 func (x *UpdatePharmacyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[16]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1332,7 +1428,7 @@ func (x *UpdatePharmacyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePharmacyResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePharmacyResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{16}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *UpdatePharmacyResponse) GetPharmacy() *Pharmacy {
@@ -1351,7 +1447,7 @@ type PharmacyUpdateProfilePictureRequest struct {
 
 func (x *PharmacyUpdateProfilePictureRequest) Reset() {
 	*x = PharmacyUpdateProfilePictureRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[17]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1363,7 +1459,7 @@ func (x *PharmacyUpdateProfilePictureRequest) String() string {
 func (*PharmacyUpdateProfilePictureRequest) ProtoMessage() {}
 
 func (x *PharmacyUpdateProfilePictureRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[17]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1376,7 +1472,7 @@ func (x *PharmacyUpdateProfilePictureRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use PharmacyUpdateProfilePictureRequest.ProtoReflect.Descriptor instead.
 func (*PharmacyUpdateProfilePictureRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{17}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *PharmacyUpdateProfilePictureRequest) GetProfilePictureUrl() string {
@@ -1395,7 +1491,7 @@ type PharmacyUpdateProfilePictureResponse struct {
 
 func (x *PharmacyUpdateProfilePictureResponse) Reset() {
 	*x = PharmacyUpdateProfilePictureResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[18]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1407,7 +1503,7 @@ func (x *PharmacyUpdateProfilePictureResponse) String() string {
 func (*PharmacyUpdateProfilePictureResponse) ProtoMessage() {}
 
 func (x *PharmacyUpdateProfilePictureResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[18]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1420,7 +1516,7 @@ func (x *PharmacyUpdateProfilePictureResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use PharmacyUpdateProfilePictureResponse.ProtoReflect.Descriptor instead.
 func (*PharmacyUpdateProfilePictureResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{18}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *PharmacyUpdateProfilePictureResponse) GetPharmacy() *Pharmacy {
@@ -1439,7 +1535,7 @@ type PharmacyUpdateProfileBannerRequest struct {
 
 func (x *PharmacyUpdateProfileBannerRequest) Reset() {
 	*x = PharmacyUpdateProfileBannerRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[19]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1451,7 +1547,7 @@ func (x *PharmacyUpdateProfileBannerRequest) String() string {
 func (*PharmacyUpdateProfileBannerRequest) ProtoMessage() {}
 
 func (x *PharmacyUpdateProfileBannerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[19]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1464,7 +1560,7 @@ func (x *PharmacyUpdateProfileBannerRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use PharmacyUpdateProfileBannerRequest.ProtoReflect.Descriptor instead.
 func (*PharmacyUpdateProfileBannerRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{19}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *PharmacyUpdateProfileBannerRequest) GetProfileBannerUrl() string {
@@ -1483,7 +1579,7 @@ type PharmacyUpdateProfileBannerResponse struct {
 
 func (x *PharmacyUpdateProfileBannerResponse) Reset() {
 	*x = PharmacyUpdateProfileBannerResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[20]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1495,7 +1591,7 @@ func (x *PharmacyUpdateProfileBannerResponse) String() string {
 func (*PharmacyUpdateProfileBannerResponse) ProtoMessage() {}
 
 func (x *PharmacyUpdateProfileBannerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[20]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1508,7 +1604,7 @@ func (x *PharmacyUpdateProfileBannerResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use PharmacyUpdateProfileBannerResponse.ProtoReflect.Descriptor instead.
 func (*PharmacyUpdateProfileBannerResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{20}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *PharmacyUpdateProfileBannerResponse) GetPharmacy() *Pharmacy {
@@ -1527,7 +1623,7 @@ type VerifyPharmacyRequest struct {
 
 func (x *VerifyPharmacyRequest) Reset() {
 	*x = VerifyPharmacyRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[21]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1539,7 +1635,7 @@ func (x *VerifyPharmacyRequest) String() string {
 func (*VerifyPharmacyRequest) ProtoMessage() {}
 
 func (x *VerifyPharmacyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[21]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1552,7 +1648,7 @@ func (x *VerifyPharmacyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyPharmacyRequest.ProtoReflect.Descriptor instead.
 func (*VerifyPharmacyRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{21}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *VerifyPharmacyRequest) GetPharmacyId() string {
@@ -1676,7 +1772,12 @@ const file_v1_pharmacy_api_proto_rawDesc = "" +
 	"\x18PharmacyGetStatusRequest\x12\x17\n" +
 	"\aauth_id\x18\x01 \x01(\x04R\x06authId\"3\n" +
 	"\x19PharmacyGetStatusResponse\x12\x16\n" +
-	"\x06status\x18\x01 \x01(\tR\x06status\"9\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\">\n" +
+	"#PharmacyGetStatusAndLocationRequest\x12\x17\n" +
+	"\aauth_id\x18\x01 \x01(\x04R\x06authId\"Z\n" +
+	"$PharmacyGetStatusAndLocationResponse\x12\x16\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\x12\x1a\n" +
+	"\blocation\x18\x02 \x01(\tR\blocation\"9\n" +
 	"\x1ePharmacyGetActiveStatusRequest\x12\x17\n" +
 	"\aauth_id\x18\x01 \x01(\x04R\x06authId\">\n" +
 	"\x1fPharmacyGetActiveStatusResponse\x12\x1b\n" +
@@ -1761,12 +1862,13 @@ const file_v1_pharmacy_api_proto_rawDesc = "" +
 	"\bpharmacy\x18\x01 \x01(\v2\x15.pharmacy.v1.PharmacyR\bpharmacy\"8\n" +
 	"\x15VerifyPharmacyRequest\x12\x1f\n" +
 	"\vpharmacy_id\x18\x01 \x01(\tR\n" +
-	"pharmacyId2\xaa\b\n" +
+	"pharmacyId2\xa7\t\n" +
 	"\x0fPharmacyService\x12Y\n" +
 	"\x0eCreatePharmacy\x12\".pharmacy.v1.CreatePharmacyRequest\x1a#.pharmacy.v1.CreatePharmacyResponse\x12C\n" +
 	"\x05GetMe\x12\x16.google.protobuf.Empty\x1a\".pharmacy.v1.PharmacyGetMeResponse\x12N\n" +
 	"\x05GetID\x12!.pharmacy.v1.PharmacyGetIDRequest\x1a\".pharmacy.v1.PharmacyGetIDResponse\x12Z\n" +
-	"\tGetStatus\x12%.pharmacy.v1.PharmacyGetStatusRequest\x1a&.pharmacy.v1.PharmacyGetStatusResponse\x12l\n" +
+	"\tGetStatus\x12%.pharmacy.v1.PharmacyGetStatusRequest\x1a&.pharmacy.v1.PharmacyGetStatusResponse\x12{\n" +
+	"\x14GetStatusAndLocation\x120.pharmacy.v1.PharmacyGetStatusAndLocationRequest\x1a1.pharmacy.v1.PharmacyGetStatusAndLocationResponse\x12l\n" +
 	"\x0fGetActiveStatus\x12+.pharmacy.v1.PharmacyGetActiveStatusRequest\x1a,.pharmacy.v1.PharmacyGetActiveStatusResponse\x12\\\n" +
 	"\x0fGetPharmacyByID\x12#.pharmacy.v1.GetPharmacyByIDRequest\x1a$.pharmacy.v1.GetPharmacyByIDResponse\x12_\n" +
 	"\x10GetAllPharmacies\x12$.pharmacy.v1.GetAllPharmaciesRequest\x1a%.pharmacy.v1.GetAllPharmaciesResponse\x12Y\n" +
@@ -1787,7 +1889,7 @@ func file_v1_pharmacy_api_proto_rawDescGZIP() []byte {
 	return file_v1_pharmacy_api_proto_rawDescData
 }
 
-var file_v1_pharmacy_api_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_v1_pharmacy_api_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_v1_pharmacy_api_proto_goTypes = []any{
 	(*Pharmacy)(nil),                             // 0: pharmacy.v1.Pharmacy
 	(*PharmacySummary)(nil),                      // 1: pharmacy.v1.PharmacySummary
@@ -1798,63 +1900,67 @@ var file_v1_pharmacy_api_proto_goTypes = []any{
 	(*PharmacyGetIDResponse)(nil),                // 6: pharmacy.v1.PharmacyGetIDResponse
 	(*PharmacyGetStatusRequest)(nil),             // 7: pharmacy.v1.PharmacyGetStatusRequest
 	(*PharmacyGetStatusResponse)(nil),            // 8: pharmacy.v1.PharmacyGetStatusResponse
-	(*PharmacyGetActiveStatusRequest)(nil),       // 9: pharmacy.v1.PharmacyGetActiveStatusRequest
-	(*PharmacyGetActiveStatusResponse)(nil),      // 10: pharmacy.v1.PharmacyGetActiveStatusResponse
-	(*GetPharmacyByIDRequest)(nil),               // 11: pharmacy.v1.GetPharmacyByIDRequest
-	(*GetPharmacyByIDResponse)(nil),              // 12: pharmacy.v1.GetPharmacyByIDResponse
-	(*GetAllPharmaciesRequest)(nil),              // 13: pharmacy.v1.GetAllPharmaciesRequest
-	(*GetAllPharmaciesResponse)(nil),             // 14: pharmacy.v1.GetAllPharmaciesResponse
-	(*UpdatePharmacyRequest)(nil),                // 15: pharmacy.v1.UpdatePharmacyRequest
-	(*UpdatePharmacyResponse)(nil),               // 16: pharmacy.v1.UpdatePharmacyResponse
-	(*PharmacyUpdateProfilePictureRequest)(nil),  // 17: pharmacy.v1.PharmacyUpdateProfilePictureRequest
-	(*PharmacyUpdateProfilePictureResponse)(nil), // 18: pharmacy.v1.PharmacyUpdateProfilePictureResponse
-	(*PharmacyUpdateProfileBannerRequest)(nil),   // 19: pharmacy.v1.PharmacyUpdateProfileBannerRequest
-	(*PharmacyUpdateProfileBannerResponse)(nil),  // 20: pharmacy.v1.PharmacyUpdateProfileBannerResponse
-	(*VerifyPharmacyRequest)(nil),                // 21: pharmacy.v1.VerifyPharmacyRequest
-	(*timestamppb.Timestamp)(nil),                // 22: google.protobuf.Timestamp
-	(*Sorter)(nil),                               // 23: sorter.v1.Sorter
-	(*emptypb.Empty)(nil),                        // 24: google.protobuf.Empty
+	(*PharmacyGetStatusAndLocationRequest)(nil),  // 9: pharmacy.v1.PharmacyGetStatusAndLocationRequest
+	(*PharmacyGetStatusAndLocationResponse)(nil), // 10: pharmacy.v1.PharmacyGetStatusAndLocationResponse
+	(*PharmacyGetActiveStatusRequest)(nil),       // 11: pharmacy.v1.PharmacyGetActiveStatusRequest
+	(*PharmacyGetActiveStatusResponse)(nil),      // 12: pharmacy.v1.PharmacyGetActiveStatusResponse
+	(*GetPharmacyByIDRequest)(nil),               // 13: pharmacy.v1.GetPharmacyByIDRequest
+	(*GetPharmacyByIDResponse)(nil),              // 14: pharmacy.v1.GetPharmacyByIDResponse
+	(*GetAllPharmaciesRequest)(nil),              // 15: pharmacy.v1.GetAllPharmaciesRequest
+	(*GetAllPharmaciesResponse)(nil),             // 16: pharmacy.v1.GetAllPharmaciesResponse
+	(*UpdatePharmacyRequest)(nil),                // 17: pharmacy.v1.UpdatePharmacyRequest
+	(*UpdatePharmacyResponse)(nil),               // 18: pharmacy.v1.UpdatePharmacyResponse
+	(*PharmacyUpdateProfilePictureRequest)(nil),  // 19: pharmacy.v1.PharmacyUpdateProfilePictureRequest
+	(*PharmacyUpdateProfilePictureResponse)(nil), // 20: pharmacy.v1.PharmacyUpdateProfilePictureResponse
+	(*PharmacyUpdateProfileBannerRequest)(nil),   // 21: pharmacy.v1.PharmacyUpdateProfileBannerRequest
+	(*PharmacyUpdateProfileBannerResponse)(nil),  // 22: pharmacy.v1.PharmacyUpdateProfileBannerResponse
+	(*VerifyPharmacyRequest)(nil),                // 23: pharmacy.v1.VerifyPharmacyRequest
+	(*timestamppb.Timestamp)(nil),                // 24: google.protobuf.Timestamp
+	(*Sorter)(nil),                               // 25: sorter.v1.Sorter
+	(*emptypb.Empty)(nil),                        // 26: google.protobuf.Empty
 }
 var file_v1_pharmacy_api_proto_depIdxs = []int32{
-	22, // 0: pharmacy.v1.Pharmacy.verified_at:type_name -> google.protobuf.Timestamp
-	22, // 1: pharmacy.v1.Pharmacy.created_at:type_name -> google.protobuf.Timestamp
-	22, // 2: pharmacy.v1.Pharmacy.updated_at:type_name -> google.protobuf.Timestamp
-	22, // 3: pharmacy.v1.PharmacySummary.created_at:type_name -> google.protobuf.Timestamp
-	22, // 4: pharmacy.v1.PharmacySummary.updated_at:type_name -> google.protobuf.Timestamp
+	24, // 0: pharmacy.v1.Pharmacy.verified_at:type_name -> google.protobuf.Timestamp
+	24, // 1: pharmacy.v1.Pharmacy.created_at:type_name -> google.protobuf.Timestamp
+	24, // 2: pharmacy.v1.Pharmacy.updated_at:type_name -> google.protobuf.Timestamp
+	24, // 3: pharmacy.v1.PharmacySummary.created_at:type_name -> google.protobuf.Timestamp
+	24, // 4: pharmacy.v1.PharmacySummary.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 5: pharmacy.v1.CreatePharmacyResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
 	0,  // 6: pharmacy.v1.PharmacyGetMeResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
 	0,  // 7: pharmacy.v1.GetPharmacyByIDResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
-	23, // 8: pharmacy.v1.GetAllPharmaciesRequest.by_location:type_name -> sorter.v1.Sorter
-	23, // 9: pharmacy.v1.GetAllPharmaciesRequest.by_created_at:type_name -> sorter.v1.Sorter
-	23, // 10: pharmacy.v1.GetAllPharmaciesRequest.by_updated_at:type_name -> sorter.v1.Sorter
+	25, // 8: pharmacy.v1.GetAllPharmaciesRequest.by_location:type_name -> sorter.v1.Sorter
+	25, // 9: pharmacy.v1.GetAllPharmaciesRequest.by_created_at:type_name -> sorter.v1.Sorter
+	25, // 10: pharmacy.v1.GetAllPharmaciesRequest.by_updated_at:type_name -> sorter.v1.Sorter
 	1,  // 11: pharmacy.v1.GetAllPharmaciesResponse.pharmacies:type_name -> pharmacy.v1.PharmacySummary
 	0,  // 12: pharmacy.v1.UpdatePharmacyResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
 	0,  // 13: pharmacy.v1.PharmacyUpdateProfilePictureResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
 	0,  // 14: pharmacy.v1.PharmacyUpdateProfileBannerResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
 	2,  // 15: pharmacy.v1.PharmacyService.CreatePharmacy:input_type -> pharmacy.v1.CreatePharmacyRequest
-	24, // 16: pharmacy.v1.PharmacyService.GetMe:input_type -> google.protobuf.Empty
+	26, // 16: pharmacy.v1.PharmacyService.GetMe:input_type -> google.protobuf.Empty
 	5,  // 17: pharmacy.v1.PharmacyService.GetID:input_type -> pharmacy.v1.PharmacyGetIDRequest
 	7,  // 18: pharmacy.v1.PharmacyService.GetStatus:input_type -> pharmacy.v1.PharmacyGetStatusRequest
-	9,  // 19: pharmacy.v1.PharmacyService.GetActiveStatus:input_type -> pharmacy.v1.PharmacyGetActiveStatusRequest
-	11, // 20: pharmacy.v1.PharmacyService.GetPharmacyByID:input_type -> pharmacy.v1.GetPharmacyByIDRequest
-	13, // 21: pharmacy.v1.PharmacyService.GetAllPharmacies:input_type -> pharmacy.v1.GetAllPharmaciesRequest
-	15, // 22: pharmacy.v1.PharmacyService.UpdatePharmacy:input_type -> pharmacy.v1.UpdatePharmacyRequest
-	17, // 23: pharmacy.v1.PharmacyService.UpdateProfilePicture:input_type -> pharmacy.v1.PharmacyUpdateProfilePictureRequest
-	19, // 24: pharmacy.v1.PharmacyService.UpdateProfileBanner:input_type -> pharmacy.v1.PharmacyUpdateProfileBannerRequest
-	21, // 25: pharmacy.v1.PharmacyService.VerifyPharmacy:input_type -> pharmacy.v1.VerifyPharmacyRequest
-	3,  // 26: pharmacy.v1.PharmacyService.CreatePharmacy:output_type -> pharmacy.v1.CreatePharmacyResponse
-	4,  // 27: pharmacy.v1.PharmacyService.GetMe:output_type -> pharmacy.v1.PharmacyGetMeResponse
-	6,  // 28: pharmacy.v1.PharmacyService.GetID:output_type -> pharmacy.v1.PharmacyGetIDResponse
-	8,  // 29: pharmacy.v1.PharmacyService.GetStatus:output_type -> pharmacy.v1.PharmacyGetStatusResponse
-	10, // 30: pharmacy.v1.PharmacyService.GetActiveStatus:output_type -> pharmacy.v1.PharmacyGetActiveStatusResponse
-	12, // 31: pharmacy.v1.PharmacyService.GetPharmacyByID:output_type -> pharmacy.v1.GetPharmacyByIDResponse
-	14, // 32: pharmacy.v1.PharmacyService.GetAllPharmacies:output_type -> pharmacy.v1.GetAllPharmaciesResponse
-	16, // 33: pharmacy.v1.PharmacyService.UpdatePharmacy:output_type -> pharmacy.v1.UpdatePharmacyResponse
-	18, // 34: pharmacy.v1.PharmacyService.UpdateProfilePicture:output_type -> pharmacy.v1.PharmacyUpdateProfilePictureResponse
-	20, // 35: pharmacy.v1.PharmacyService.UpdateProfileBanner:output_type -> pharmacy.v1.PharmacyUpdateProfileBannerResponse
-	24, // 36: pharmacy.v1.PharmacyService.VerifyPharmacy:output_type -> google.protobuf.Empty
-	26, // [26:37] is the sub-list for method output_type
-	15, // [15:26] is the sub-list for method input_type
+	9,  // 19: pharmacy.v1.PharmacyService.GetStatusAndLocation:input_type -> pharmacy.v1.PharmacyGetStatusAndLocationRequest
+	11, // 20: pharmacy.v1.PharmacyService.GetActiveStatus:input_type -> pharmacy.v1.PharmacyGetActiveStatusRequest
+	13, // 21: pharmacy.v1.PharmacyService.GetPharmacyByID:input_type -> pharmacy.v1.GetPharmacyByIDRequest
+	15, // 22: pharmacy.v1.PharmacyService.GetAllPharmacies:input_type -> pharmacy.v1.GetAllPharmaciesRequest
+	17, // 23: pharmacy.v1.PharmacyService.UpdatePharmacy:input_type -> pharmacy.v1.UpdatePharmacyRequest
+	19, // 24: pharmacy.v1.PharmacyService.UpdateProfilePicture:input_type -> pharmacy.v1.PharmacyUpdateProfilePictureRequest
+	21, // 25: pharmacy.v1.PharmacyService.UpdateProfileBanner:input_type -> pharmacy.v1.PharmacyUpdateProfileBannerRequest
+	23, // 26: pharmacy.v1.PharmacyService.VerifyPharmacy:input_type -> pharmacy.v1.VerifyPharmacyRequest
+	3,  // 27: pharmacy.v1.PharmacyService.CreatePharmacy:output_type -> pharmacy.v1.CreatePharmacyResponse
+	4,  // 28: pharmacy.v1.PharmacyService.GetMe:output_type -> pharmacy.v1.PharmacyGetMeResponse
+	6,  // 29: pharmacy.v1.PharmacyService.GetID:output_type -> pharmacy.v1.PharmacyGetIDResponse
+	8,  // 30: pharmacy.v1.PharmacyService.GetStatus:output_type -> pharmacy.v1.PharmacyGetStatusResponse
+	10, // 31: pharmacy.v1.PharmacyService.GetStatusAndLocation:output_type -> pharmacy.v1.PharmacyGetStatusAndLocationResponse
+	12, // 32: pharmacy.v1.PharmacyService.GetActiveStatus:output_type -> pharmacy.v1.PharmacyGetActiveStatusResponse
+	14, // 33: pharmacy.v1.PharmacyService.GetPharmacyByID:output_type -> pharmacy.v1.GetPharmacyByIDResponse
+	16, // 34: pharmacy.v1.PharmacyService.GetAllPharmacies:output_type -> pharmacy.v1.GetAllPharmaciesResponse
+	18, // 35: pharmacy.v1.PharmacyService.UpdatePharmacy:output_type -> pharmacy.v1.UpdatePharmacyResponse
+	20, // 36: pharmacy.v1.PharmacyService.UpdateProfilePicture:output_type -> pharmacy.v1.PharmacyUpdateProfilePictureResponse
+	22, // 37: pharmacy.v1.PharmacyService.UpdateProfileBanner:output_type -> pharmacy.v1.PharmacyUpdateProfileBannerResponse
+	26, // 38: pharmacy.v1.PharmacyService.VerifyPharmacy:output_type -> google.protobuf.Empty
+	27, // [27:39] is the sub-list for method output_type
+	15, // [15:27] is the sub-list for method input_type
 	15, // [15:15] is the sub-list for extension type_name
 	15, // [15:15] is the sub-list for extension extendee
 	0,  // [0:15] is the sub-list for field type_name
@@ -1869,15 +1975,15 @@ func file_v1_pharmacy_api_proto_init() {
 	file_v1_pharmacy_api_proto_msgTypes[0].OneofWrappers = []any{}
 	file_v1_pharmacy_api_proto_msgTypes[1].OneofWrappers = []any{}
 	file_v1_pharmacy_api_proto_msgTypes[2].OneofWrappers = []any{}
-	file_v1_pharmacy_api_proto_msgTypes[13].OneofWrappers = []any{}
 	file_v1_pharmacy_api_proto_msgTypes[15].OneofWrappers = []any{}
+	file_v1_pharmacy_api_proto_msgTypes[17].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_v1_pharmacy_api_proto_rawDesc), len(file_v1_pharmacy_api_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   22,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

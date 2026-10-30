@@ -72,6 +72,17 @@ func (h *PharmacyHandler) GetStatus(ctx context.Context, req *apis.PharmacyGetSt
 	return &apis.PharmacyGetStatusResponse{Status: status}, nil
 }
 
+func (h *PharmacyHandler) GetStatusAndLocation(ctx context.Context, req *apis.PharmacyGetStatusAndLocationRequest) (*apis.PharmacyGetStatusAndLocationResponse, error) {
+	status, location, err := h.pu.GetStatusAndLocation(ctx, req.GetAuthId())
+	if err != nil {
+		return nil, err
+	}
+	return &apis.PharmacyGetStatusAndLocationResponse{
+		Status:   status,
+		Location: location,
+	}, nil
+}
+
 func (h *PharmacyHandler) GetActiveStatus(ctx context.Context, req *apis.PharmacyGetActiveStatusRequest) (*apis.PharmacyGetActiveStatusResponse, error) {
 	active, err := h.pu.GetActiveStatus(ctx, req.GetAuthId())
 	if err != nil {

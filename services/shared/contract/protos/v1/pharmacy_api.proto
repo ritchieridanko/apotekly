@@ -13,6 +13,7 @@ service PharmacyService {
   rpc GetMe (google.protobuf.Empty) returns (PharmacyGetMeResponse);
   rpc GetID (PharmacyGetIDRequest) returns (PharmacyGetIDResponse);
   rpc GetStatus (PharmacyGetStatusRequest) returns (PharmacyGetStatusResponse);
+  rpc GetStatusAndLocation (PharmacyGetStatusAndLocationRequest) returns (PharmacyGetStatusAndLocationResponse);
   rpc GetActiveStatus (PharmacyGetActiveStatusRequest) returns (PharmacyGetActiveStatusResponse);
   rpc GetPharmacyByID (GetPharmacyByIDRequest) returns (GetPharmacyByIDResponse);
   rpc GetAllPharmacies (GetAllPharmaciesRequest) returns (GetAllPharmaciesResponse);
@@ -102,6 +103,15 @@ message PharmacyGetStatusRequest {
 
 message PharmacyGetStatusResponse {
   string status = 1;
+}
+
+message PharmacyGetStatusAndLocationRequest {
+  uint64 auth_id = 1;
+}
+
+message PharmacyGetStatusAndLocationResponse {
+  string status = 1;
+  string location = 2;
 }
 
 message PharmacyGetActiveStatusRequest {

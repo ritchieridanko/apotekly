@@ -54,6 +54,7 @@ type (
 		Currency       string
 		Quantity       int
 		IsActive       bool
+		Location       string
 		ManufacturedBy string
 		ManufacturedIn string
 		RegAuthority   string

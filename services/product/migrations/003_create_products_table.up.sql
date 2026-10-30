@@ -24,6 +24,9 @@ CREATE TABLE products (
   quantity INT NOT NULL DEFAULT 0,
   is_active BOOLEAN NOT NULL,
 
+  -- Denormalized Pharmacy Information
+  location GEOGRAPHY(Point, 4326),
+
   -- Manufacturer Information
   manufactured_by VARCHAR NOT NULL,
   manufactured_in VARCHAR NOT NULL,
@@ -45,3 +48,6 @@ CREATE INDEX idx_products_brand_name ON products USING GIN (brand_name gin_trgm_
 
 -- Index records by generic name if active (not deleted)
 CREATE INDEX idx_products_generic_name ON products USING GIN (generic_name gin_trgm_ops) WHERE deleted_at IS NULL AND is_active = TRUE;
+
+-- Index records by location if active (not deleted)
+CREATE INDEX idx_products_location ON products USING GIST (location) WHERE deleted_at IS NULL AND is_active = TRUE;

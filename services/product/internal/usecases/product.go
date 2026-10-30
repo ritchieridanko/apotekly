@@ -80,8 +80,8 @@ func (u *productUsecase) CreateProduct(ctx context.Context, req *models.CreatePr
 		logger.NewField("pharmacy_id", authCtx.PharmacyID.String()),
 	}
 
-	// Pharmacy Status Fetching
-	status, err := u.pc.GetStatus(ctx, authCtx.AuthID)
+	// Pharmacy Status And Location Fetching
+	status, location, err := u.pc.GetStatusAndLocation(ctx, authCtx.AuthID)
 	if err != nil && err.Code() == ce.CodeNotFound {
 		return nil, ce.NewError(
 			ce.CodeRoleMismatch,
@@ -217,6 +217,7 @@ func (u *productUsecase) CreateProduct(ctx context.Context, req *models.CreatePr
 				Currency:       currency,
 				Quantity:       req.Quantity,
 				IsActive:       req.IsActive,
+				Location:       location,
 				ManufacturedBy: manufacturedBy,
 				ManufacturedIn: manufacturedIn,
 				RegAuthority:   regAuthority,

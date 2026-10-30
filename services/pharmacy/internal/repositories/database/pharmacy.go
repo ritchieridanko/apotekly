@@ -18,6 +18,7 @@ type PharmacyDatabase interface {
 	Create(ctx context.Context, data *models.CreatePharmacy) (p *models.Pharmacy, err *ce.Error)
 	GetID(ctx context.Context, authID uint64) (pharmacyID uuid.UUID, err *ce.Error)
 	GetStatus(ctx context.Context, authID uint64) (status string, err *ce.Error)
+	GetStatusAndLocation(ctx context.Context, authID uint64) (status, location string, err *ce.Error)
 	GetActiveStatus(ctx context.Context, authID uint64) (active bool, err *ce.Error)
 	GetByID(ctx context.Context, pharmacyID uuid.UUID) (p *models.Pharmacy, err *ce.Error)
 	GetByAuthID(ctx context.Context, authID uint64) (p *models.Pharmacy, err *ce.Error)
@@ -184,6 +185,47 @@ func (d *pharmacyDatabase) GetStatus(ctx context.Context, authID uint64) (string
 	}
 
 	return status, nil
+}
+
+func (d *pharmacyDatabase) GetStatusAndLocation(ctx context.Context, authID uint64) (string, string, *ce.Error) {
+	query := `
+		SELECT
+			status, ST_AsText(location)
+		FROM
+			pharmacies
+		WHERE
+			auth_id = $1
+			AND deleted_at IS NULL
+	`
+	if d.database.WithinTx(ctx) {
+		query += " FOR UPDATE"
+	}
+
+	var status, location string
+	err := d.database.Query(
+		ctx, query,
+		authID,
+	).Scan(
+		&status,
+		&location,
+	)
+	if err != nil {
+		wrappedErr := fmt.Errorf("failed to get pharmacy status and location: %w", err)
+		if errors.Is(err, ce.ErrDBQueryNoRows) {
+			return "", "", ce.NewError(
+				ce.CodePharmacyNotFound,
+				ce.MsgPharmacyNotFound,
+				wrappedErr,
+			)
+		}
+		return "", "", ce.NewError(
+			ce.CodeDBQueryExec,
+			ce.MsgInternalServer,
+			wrappedErr,
+		)
+	}
+
+	return status, location, nil
 }
 
 func (d *pharmacyDatabase) GetActiveStatus(ctx context.Context, authID uint64) (bool, *ce.Error) {

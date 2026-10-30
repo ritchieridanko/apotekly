@@ -12,6 +12,7 @@ var pharmacyServiceField logger.Field = logger.NewField("service", "pharmacy")
 
 type PharmacyClient interface {
 	GetStatus(ctx context.Context, authID uint64) (status string, err *ce.Error)
+	GetStatusAndLocation(ctx context.Context, authID uint64) (status, location string, err *ce.Error)
 }
 
 type pharmacyClient struct {
@@ -37,4 +38,21 @@ func (c *pharmacyClient) GetStatus(ctx context.Context, authID uint64) (string, 
 		)
 	}
 	return resp.GetStatus(), nil
+}
+
+func (c *pharmacyClient) GetStatusAndLocation(ctx context.Context, authID uint64) (string, string, *ce.Error) {
+	resp, err := c.client.GetStatusAndLocation(
+		ctx,
+		&apis.PharmacyGetStatusAndLocationRequest{
+			AuthId: authID,
+		},
+	)
+	if err != nil {
+		return "", "", ce.ToError(
+			err,
+		).Append(
+			pharmacyServiceField,
+		)
+	}
+	return resp.GetStatus(), resp.GetLocation(), nil
 }
