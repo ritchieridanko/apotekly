@@ -5,13 +5,10 @@ import { tv, VariantProps } from "tailwind-variants";
 
 const checkBox = tv({
   base: `
-    flex justify-center items-center
+    flex flex-row justify-center items-center border-2
     transition-all duration-200 ease-in-out
   `,
   variants: {
-    color: {
-      primary: "border-2",
-    },
     size: {
       sm: "size-3.5 md:size-4 rounded-sm",
     },
@@ -48,17 +45,27 @@ const CheckBox: React.FC<CheckBoxProps> = ({
     >
       <input
         type="checkbox"
-        className="hidden"
         checked={isChecked}
-        onChange={(e) => {
+        onChange={(
+          e: React.ChangeEvent<HTMLInputElement, HTMLInputElement>,
+        ) => {
           if (!isDisabled) {
             e.stopPropagation();
             onChange(e.target.checked);
           }
         }}
         disabled={isDisabled}
+        className="hidden"
       />
-      <div className={checkBox({ ...variant, className: customStyle })}>
+      <div
+        className={checkBox({
+          ...variant,
+          className: `
+            ${isDisabled && isChecked ? "bg-gray-400 border-gray-400" : isDisabled && "bg-gray-200 border-gray-200"}
+            ${customStyle}
+          `,
+        })}
+      >
         {isChecked && (
           <svg
             viewBox="0 0 24 24"

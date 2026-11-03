@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { signIn } from "@/features/auth/apis";
+import { authApi } from "@/features/auth/apis";
 import { SignInForm } from "@/features/auth/schemas";
 import { useAuthStore } from "@/features/auth/stores";
 import { SignInAPIResponse } from "@/features/auth/types";
@@ -21,7 +21,7 @@ const useSignInMutation = () => {
       form: SignInForm;
       rememberMe: boolean;
     }) =>
-      signIn({
+      authApi.signIn({
         email: form.email,
         password: form.password,
         remember_me: rememberMe,

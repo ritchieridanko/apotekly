@@ -9,6 +9,8 @@
 }
 
 @theme inline {
+  --breakpoint-xs: 30rem;
+
   --font-mono: var(--font-jet-brains-mono);
   --font-sans: var(--font-ubuntu);
 }

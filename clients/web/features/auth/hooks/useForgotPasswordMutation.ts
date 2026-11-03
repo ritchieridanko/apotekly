@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { resetPassword } from "@/features/auth/apis";
+import { authApi } from "@/features/auth/apis";
 import { ForgotPasswordForm } from "@/features/auth/schemas";
 import { ResetPasswordAPIResponse } from "@/features/auth/types";
 
@@ -10,7 +10,7 @@ import { ResetPasswordAPIResponse } from "@/features/auth/types";
 const useForgotPasswordMutation = () => {
   return useMutation({
     mutationFn: (form: ForgotPasswordForm) =>
-      resetPassword({ email: form.email }),
+      authApi.password.reset({ email: form.email }),
     onSuccess: (data: APIResponse<ResetPasswordAPIResponse>) => {
       // TODO (1)
       //

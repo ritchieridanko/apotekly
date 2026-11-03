@@ -4,14 +4,21 @@ import React from "react";
 import { tv, VariantProps } from "tailwind-variants";
 
 const link = tv({
-  base: "font-sans underline-offset-2 cursor-pointer hover:underline",
+  base: `
+    font-sans underline-offset-2 cursor-pointer
+    transition-all duration-200 ease-in-out
+    hover:underline
+  `,
   variants: {
-    color: {
+    type: {
       primary: "font-medium text-(--primary) text-sm md:text-base",
+      search: `
+        font-medium text-gray-400 text-xs md:text-sm
+        hover:text-(--primary) hover:text-shadow-lg hover:no-underline
+      `,
     },
     isDisabled: {
-      true: "text-gray-500 cursor-default",
-      false: "",
+      true: "text-gray-500 cursor-default hover:no-underline",
     },
   },
 });
@@ -36,7 +43,7 @@ const Link: React.FC<LinkProps> = ({
   return (
     <a
       target={inNewTab ? "_blank" : "_self"}
-      onClick={(e) => {
+      onClick={(e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
         if (!isDisabled) {
           e.preventDefault();
           e.stopPropagation();

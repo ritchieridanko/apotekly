@@ -23,7 +23,7 @@ const OAuthButton: React.FC<OAuthButtonProps> = ({
     <Button
       onClick={onClick}
       isDisabled={isDisabled || isLoading}
-      variant={{ color: "secondary", size: "sm" }}
+      variant={{ type: "secondary", size: "sm" }}
       customStyle="focus:ring-4 focus:ring-(--primary)/30"
     >
       <div className="w-full flex flex-row justify-center items-center gap-1.5 md:gap-2">

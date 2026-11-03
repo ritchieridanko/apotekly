@@ -1,3 +1,4 @@
 import ROUTES from "./routes";
+import STATUS_CODES from "./statusCodes";
 
-export { ROUTES };
+export { ROUTES, STATUS_CODES };

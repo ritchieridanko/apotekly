@@ -2,11 +2,11 @@ import { QueryClient } from "@tanstack/react-query";
 import React from "react";
 
 import ResetPasswordForm from "./form";
-import { checkPasswordResetTokenValidity } from "@/features/auth/apis";
+import { authApi } from "@/features/auth/apis";
 import { AuthFeedbackTile } from "@/features/auth/components";
 import { XCircle } from "@/shared/assets/icons";
 
-const TOKEN_VALIDITY_CACHE_TIMEOUT: number = 30 * 1000; // 30s
+const TOKEN_VALIDITY_CACHE_TIMEOUT_S: number = 30 * 1000;
 
 interface ResetPasswordPageProps {
   searchParams: Promise<{ token?: string }>;
@@ -32,8 +32,8 @@ const ResetPasswordPage: React.FC<ResetPasswordPageProps> = async ({
   try {
     const isValid: boolean = await queryClient.fetchQuery({
       queryKey: ["password-reset-token-validity", token],
-      queryFn: () => checkPasswordResetTokenValidity(token),
-      staleTime: TOKEN_VALIDITY_CACHE_TIMEOUT,
+      queryFn: () => authApi.password.checkResetTokenValidity(token),
+      staleTime: TOKEN_VALIDITY_CACHE_TIMEOUT_S,
     });
 
     if (!isValid) {

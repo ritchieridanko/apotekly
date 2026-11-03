@@ -24,7 +24,7 @@ const CheckBox: React.FC<CheckBoxProps> = ({
       isChecked={isChecked}
       onChange={(v) => onChange(v)}
       isDisabled={isDisabled || isLoading}
-      variant={{ color: "primary", size: "sm", isChecked: isChecked }}
+      variant={{ size: "sm", isChecked: isChecked }}
     >
       <p className="font-sans font-normal text-(--dark) text-sm md:text-base">
         {label}

@@ -12,12 +12,21 @@ const textField = tv({
     disabled:cursor-default
   `,
   variants: {
-    color: {
+    type: {
       auth: `
         bg-gray-100 text-(--primary) outline-gray-100 placeholder:text-gray-400
         focus:bg-(--light) focus:outline-(--primary) focus:ring-4 focus:ring-(--primary)/30
         filled:bg-(--light) filled:outline-(--primary)
         disabled:font-medium disabled:text-gray-500
+        filled:disabled:bg-gray-100 filled:disabled:outline-gray-100
+      `,
+      search: `
+        bg-gray-100 text-(--primary) outline-gray-100 placeholder:text-gray-400
+        hover:bg-(--light) hover:outline-(--primary)
+        focus:bg-(--light) focus:outline-(--primary) focus:ring-4 focus:ring-(--primary)/30
+        filled:bg-(--light) filled:outline-(--primary)
+        disabled:font-medium disabled:text-gray-500
+        hover:disabled:bg-gray-100 hover:disabled:outline-gray-100
         filled:disabled:bg-gray-100 filled:disabled:outline-gray-100
       `,
     },
@@ -38,6 +47,7 @@ interface TextFieldProps {
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
+  onFocus?: (value: boolean) => void;
   isDisabled?: boolean;
   isSecure?: boolean;
   maxLength?: number;
@@ -51,6 +61,7 @@ const TextField: React.FC<TextFieldProps> = ({
   placeholder,
   value,
   onChange,
+  onFocus,
   isDisabled = false,
   isSecure = false,
   maxLength,
@@ -66,7 +77,11 @@ const TextField: React.FC<TextFieldProps> = ({
         inputMode="text"
         placeholder={placeholder}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e: React.ChangeEvent<HTMLInputElement, HTMLInputElement>) =>
+          onChange(e.target.value)
+        }
+        onBlur={() => onFocus?.(false)}
+        onFocus={() => onFocus?.(true)}
         maxLength={maxLength}
         minLength={minLength}
         disabled={isDisabled}

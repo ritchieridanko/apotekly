@@ -61,7 +61,7 @@ const SignIn: React.FC = () => {
         withSecurity
         invalidLabel={errors.password}
       />
-      <div className="w-full flex flex-row justify-between items-center font-sans font-normal text-(--dark) text-sm md:text-base text-center">
+      <div className="w-full flex flex-row justify-between items-center">
         <CheckBox
           label="Remember Me"
           isChecked={rememberMe}

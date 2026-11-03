@@ -9,7 +9,7 @@ import {
 } from "@/features/auth/schemas";
 import type { ResetPasswordFormErrors } from "@/features/auth/types";
 
-const DEBOUNCING_DELAY: number = 300; // 300ms
+const DEBOUNCING_DELAY_MS: number = 300;
 
 interface UseResetPasswordFormProps {
   onSuccess?: () => void;
@@ -55,7 +55,7 @@ const useResetPasswordForm = ({
             }));
           }
         },
-        DEBOUNCING_DELAY,
+        DEBOUNCING_DELAY_MS,
       ),
     [],
   );
@@ -95,6 +95,7 @@ const useResetPasswordForm = ({
       return;
     } else if (res.success) {
       setErrors({});
+
       resetPassword(
         { form: form, token: token },
         {

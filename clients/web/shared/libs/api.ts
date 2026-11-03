@@ -1,5 +1,6 @@
 import { useAuthStore } from "@/features/auth/stores";
 import { RotateAuthTokenAPIResponse } from "@/features/auth/types";
+import { STATUS_CODES } from "@/shared/constants";
 import {
   API_BASE_URL,
   APP_ENV,
@@ -37,7 +38,7 @@ const fetcher = async (
 
   const requiresAuth: boolean = options.requiresAuth ?? false;
   if (requiresAuth) {
-    const accessToken = useAuthStore.getState().accessToken;
+    const accessToken: string | null = useAuthStore.getState().accessToken;
     if (accessToken) {
       headers.set("Authorization", `Bearer ${accessToken}`);
     }
@@ -71,13 +72,16 @@ let isRefreshing: Promise<APIResponse<RotateAuthTokenAPIResponse>> | null =
 
 const api = async <T>(path: string, options: APIOptions = {}): Promise<T> => {
   let res: Response = await fetcher(path, options);
-  if (res.status === 204) return undefined as T;
+  if (res.status === STATUS_CODES.NO_CONTENT) return undefined as T;
 
   let payload: T & APIResponse<any> = (await parse(res)) as T &
     APIResponse<any>;
 
   if (!res.ok) {
-    if (res.status === 401 && payload.message === "Unauthenticated") {
+    if (
+      res.status === STATUS_CODES.UNAUTHORIZED &&
+      payload.message === "Unauthenticated"
+    ) {
       const { setAccessToken, clearAuth } = useAuthStore.getState();
       const rememberMe: boolean = getLocalRememberMe();
 
@@ -89,9 +93,10 @@ const api = async <T>(path: string, options: APIOptions = {}): Promise<T> => {
           }).then((res) => parse<RotateAuthTokenAPIResponse>(res));
         }
 
-        const refreshPayload = await isRefreshing;
+        const refreshPayload: APIResponse<RotateAuthTokenAPIResponse> =
+          await isRefreshing;
         if (
-          refreshPayload.status >= 400 ||
+          refreshPayload.status >= STATUS_CODES.BAD_REQUEST ||
           !refreshPayload.data?.access_token
         ) {
           clearAuth();
@@ -121,7 +126,7 @@ const api = async <T>(path: string, options: APIOptions = {}): Promise<T> => {
 
         throw error instanceof APIError
           ? error
-          : new APIError(401, "Unauthenticated");
+          : new APIError(STATUS_CODES.UNAUTHORIZED, "Unauthenticated");
       } finally {
         isRefreshing = null;
       }

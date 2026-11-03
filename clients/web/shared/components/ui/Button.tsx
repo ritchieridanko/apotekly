@@ -5,13 +5,13 @@ import { tv, VariantProps } from "tailwind-variants";
 
 const button = tv({
   base: `
-    w-full flex flex-row justify-center items-center border-0
-    font-sans font-normal text-sm md:text-base text-left
+    relative w-full flex flex-row justify-center items-center border-0
+    font-sans font-normal text-sm md:text-base text-justify
     outline-2 cursor-pointer transition-all duration-200 ease-in-out
     disabled:cursor-default
   `,
   variants: {
-    color: {
+    type: {
       primary: `
         bg-(--primary) text-(--light) outline-(--primary)
         hover:bg-(--primary)/75 hover:outline-(--primary)/75
@@ -22,6 +22,12 @@ const button = tv({
         bg-(--light) text-(--primary) outline-(--primary)
         hover:bg-(--primary)/5
         active:bg-(--primary)/10
+        disabled:bg-gray-200 disabled:text-gray-500 disabled:outline-gray-200
+      `,
+      navigation: `
+        bg-(--light) text-(--primary) outline-(--light)
+        hover:bg-(--primary) hover:text-(--light) hover:outline-(--primary)
+        active:bg-(--primary) active:text-(--light) active:outline-(--primary)
         disabled:bg-gray-200 disabled:text-gray-500 disabled:outline-gray-200
       `,
     },
@@ -49,7 +55,7 @@ const Button: React.FC<ButtonProps> = ({
   return (
     <button
       type="button"
-      onClick={(e) => {
+      onClick={(e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
         if (!isDisabled) {
           e.preventDefault();
           e.stopPropagation();

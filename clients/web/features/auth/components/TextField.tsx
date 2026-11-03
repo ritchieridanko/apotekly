@@ -63,7 +63,7 @@ const TextField: React.FC<TextFieldProps> = ({
         isSecure={withSecurity && !visible}
         maxLength={maxLength}
         minLength={minLength}
-        variant={{ color: "auth", size: "sm", isValueValid: !invalidLabel }}
+        variant={{ type: "auth", size: "sm", isValueValid: !invalidLabel }}
         customStyle={withSecurity || validLabel ? "pr-8 md:pr-10" : ""}
       >
         {validLabel && (

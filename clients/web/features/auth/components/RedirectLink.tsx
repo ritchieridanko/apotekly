@@ -26,7 +26,7 @@ const RedirectLink: React.FC<RedirectLinkProps> = ({
     <Link
       onClick={() => router.push(to)}
       isDisabled={isDisabled || isLoading}
-      variant={{ color: "primary", isDisabled: isDisabled || isLoading }}
+      variant={{ type: "primary", isDisabled: isDisabled || isLoading }}
       customStyle={customStyle}
     >
       {label}

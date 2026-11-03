@@ -7,7 +7,7 @@ import { signInSchema, type SignInForm } from "@/features/auth/schemas";
 import type { SignInFormErrors } from "@/features/auth/types";
 import { setLocalRememberMe } from "@/shared/utils";
 
-const DEBOUNCING_DELAY: number = 300; // 300ms
+const DEBOUNCING_DELAY_MS: number = 300;
 
 interface UseSignInFormProps {
   onSuccess?: () => void;
@@ -39,7 +39,7 @@ const useSignInForm = ({ onSuccess }: UseSignInFormProps = {}) => {
             [field]: res.success ? undefined : res.error.issues[0]?.message,
           }));
         },
-        DEBOUNCING_DELAY,
+        DEBOUNCING_DELAY_MS,
       ),
     [],
   );
@@ -72,6 +72,7 @@ const useSignInForm = ({ onSuccess }: UseSignInFormProps = {}) => {
 
     if (res.success) {
       setErrors({});
+
       signIn(
         { form: form, rememberMe: rememberMe },
         {

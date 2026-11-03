@@ -3,7 +3,7 @@ import debounce from "lodash/debounce";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ZodSafeParseResult } from "zod";
 
-import { checkEmailAvailability } from "@/features/auth/apis";
+import { authApi } from "@/features/auth/apis";
 import { useSignUpMutation } from "@/features/auth/hooks";
 import { signUpSchema, type SignUpForm } from "@/features/auth/schemas";
 import type { SignUpFormErrors } from "@/features/auth/types";
@@ -12,8 +12,8 @@ import { setLocalRememberMe } from "@/shared/utils";
 // TODO:
 // (1) Toast Notification
 
-const DEBOUNCING_DELAY: number = 300; // 300ms
-const EMAIL_AVAILABILITY_CACHE_TIMEOUT: number = 30 * 1000; // 30s
+const DEBOUNCING_DELAY_MS: number = 300;
+const EMAIL_AVAILABILITY_CACHE_TIMEOUT_S: number = 30 * 1000;
 
 const useSignUpForm = () => {
   const queryClient: QueryClient = useQueryClient();
@@ -55,8 +55,8 @@ const useSignUpForm = () => {
             try {
               const isAvailable: boolean = await queryClient.fetchQuery({
                 queryKey: ["email-availability", value],
-                queryFn: () => checkEmailAvailability(value),
-                staleTime: EMAIL_AVAILABILITY_CACHE_TIMEOUT,
+                queryFn: () => authApi.email.checkAvailability(value),
+                staleTime: EMAIL_AVAILABILITY_CACHE_TIMEOUT_S,
               });
 
               setIsEmailAvailable(isAvailable);
@@ -85,7 +85,7 @@ const useSignUpForm = () => {
             }));
           }
         },
-        DEBOUNCING_DELAY,
+        DEBOUNCING_DELAY_MS,
       ),
     [],
   );

@@ -9,7 +9,7 @@ import {
 } from "@/features/auth/schemas";
 import type { ForgotPasswordFormErrors } from "@/features/auth/types";
 
-const DEBOUNCING_DELAY: number = 300; // 300ms
+const DEBOUNCING_DELAY_MS: number = 300;
 
 const useForgotPasswordForm = () => {
   const { mutate: forgotPassword, isPending } = useForgotPasswordMutation();
@@ -35,7 +35,7 @@ const useForgotPasswordForm = () => {
             [field]: res.success ? undefined : res.error.issues[0]?.message,
           }));
         },
-        DEBOUNCING_DELAY,
+        DEBOUNCING_DELAY_MS,
       ),
     [],
   );
@@ -66,6 +66,7 @@ const useForgotPasswordForm = () => {
 
     if (res.success) {
       setErrors({});
+
       forgotPassword(form, {
         onSuccess: () => {
           clearForm();

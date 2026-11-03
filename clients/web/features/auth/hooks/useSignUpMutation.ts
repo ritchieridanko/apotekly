@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { signUp } from "@/features/auth/apis";
+import { authApi } from "@/features/auth/apis";
 import { SignUpForm } from "@/features/auth/schemas";
 import { useAuthStore } from "@/features/auth/stores";
 import { SignUpAPIResponse } from "@/features/auth/types";
@@ -15,7 +15,7 @@ const useSignUpMutation = () => {
 
   return useMutation({
     mutationFn: (form: SignUpForm) =>
-      signUp({ email: form.email, password: form.password }),
+      authApi.signUp({ email: form.email, password: form.password }),
     onSuccess: (data: APIResponse<SignUpAPIResponse>) => {
       if (data.data?.auth) {
         setAuth({

@@ -28,7 +28,7 @@ const AuthButton: React.FC<AuthButtonProps> = ({
     <Button
       onClick={onClick}
       isDisabled={isDisabled || loading.isLoading}
-      variant={{ color: "primary", size: "sm" }}
+      variant={{ type: "primary", size: "sm" }}
       customStyle="focus:ring-4 focus:ring-(--primary)/30"
     >
       {loading.isLoading ? (

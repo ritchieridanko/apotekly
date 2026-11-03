@@ -1,19 +1,3 @@
-import {
-  checkEmailAvailability,
-  checkPasswordResetTokenValidity,
-  confirmPasswordReset,
-  resetPassword,
-  signIn,
-  signUp,
-  verifyEmail,
-} from "./auth";
+import authApi from "./auth";
 
-export {
-  checkEmailAvailability,
-  checkPasswordResetTokenValidity,
-  confirmPasswordReset,
-  resetPassword,
-  signIn,
-  signUp,
-  verifyEmail,
-};
+export { authApi };

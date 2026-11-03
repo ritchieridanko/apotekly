@@ -7,7 +7,7 @@ import { AuthFeedbackTile } from "@/features/auth/components";
 import { useVerifyEmailMutation } from "@/features/auth/hooks";
 import { useAuthStore } from "@/features/auth/stores";
 import { Spinner, XCircle } from "@/shared/assets/icons";
-import { ROUTES } from "@/shared/constants";
+import { ROUTES, STATUS_CODES } from "@/shared/constants";
 import { APIError } from "@/shared/libs";
 import { getLocalRememberMe } from "@/shared/utils";
 
@@ -50,7 +50,7 @@ const VerifyEmailTrigger: React.FC<VerifyEmailTriggerProps> = ({
         onError: (error) => {
           if (error instanceof APIError) {
             if (
-              error.status === 401 &&
+              error.status === STATUS_CODES.UNAUTHORIZED &&
               UNAUTHENTICATED_ERRORS.includes(error.message)
             ) {
               const callback: string = encodeURIComponent(
@@ -61,7 +61,7 @@ const VerifyEmailTrigger: React.FC<VerifyEmailTriggerProps> = ({
               router.replace(`${ROUTES.AUTH.SIGN_IN}?callback=${callback}`);
             } else {
               setError(
-                error.status === 400
+                error.status === STATUS_CODES.BAD_REQUEST
                   ? "Invalid Token"
                   : "Internal Server Error. Try Again Later!",
               );

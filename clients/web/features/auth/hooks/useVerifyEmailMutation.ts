@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { verifyEmail } from "@/features/auth/apis";
+import { authApi } from "@/features/auth/apis";
 import { useAuthStore } from "@/features/auth/stores";
 import { VerifyEmailAPIResponse } from "@/features/auth/types";
 import { APP_ENV, setCookieAccessToken } from "@/shared/utils";
@@ -19,7 +19,7 @@ const useVerifyEmailMutation = () => {
     }: {
       token: string;
       rememberMe: boolean;
-    }) => verifyEmail(token, { remember_me: rememberMe }),
+    }) => authApi.email.verify(token, { remember_me: rememberMe }),
     onSuccess: (data: APIResponse<VerifyEmailAPIResponse>, { rememberMe }) => {
       if (data.data?.auth) {
         setAuth({
