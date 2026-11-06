@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/clients"
@@ -54,31 +55,31 @@ func (h *OAuthHandler) GetAuthURL(ctx *gin.Context) {
 func (h *OAuthHandler) Callback(ctx *gin.Context) {
 	provider := ctx.Param(constants.URLParamProvider)
 	if ok, why := h.validator.OAuthProvider(provider); !ok {
-		ce.NewError(ce.CodeInvalidOAuthProvider, why, nil).Bind(ctx)
+		ce.NewError(ce.CodeInvalidOAuthProvider, why, nil).SetAsQuery().Bind(ctx)
 		return
 	}
 
 	var params dtos.OAuthCallbackRequest
 	if err := ctx.ShouldBindQuery(&params); err != nil {
-		ce.NewError(ce.CodeInvalidParams, ce.MsgInvalidParams, err).Bind(ctx)
+		ce.NewError(ce.CodeInvalidParams, ce.MsgInvalidParams, err).SetAsQuery().Bind(ctx)
 		return
 	}
 	if params.Error != "" {
-		ce.NewError(ce.CodeOAuthCancelled, params.ErrorDesc, nil).Bind(ctx)
+		ce.NewError(ce.CodeOAuthCancelled, params.ErrorDesc, nil).SetAsQuery().Bind(ctx)
 		return
 	}
 	if params.Code == "" || params.State == "" {
-		ce.NewError(ce.CodeInvalidParams, "Missing authorization code or state", nil).Bind(ctx)
+		ce.NewError(ce.CodeInvalidParams, "Missing authorization code or state", nil).SetAsQuery().Bind(ctx)
 		return
 	}
 
 	ip, ua := ctx.ClientIP(), ctx.Request.UserAgent()
 	if ok, why := h.validator.IPAddress(ip); !ok {
-		ce.NewError(ce.CodeInvalidRequestMetadata, why, nil).Bind(ctx)
+		ce.NewError(ce.CodeInvalidRequestMetadata, why, nil).SetAsQuery().Bind(ctx)
 		return
 	}
 	if ok, why := h.validator.UserAgent(ua); !ok {
-		ce.NewError(ce.CodeInvalidRequestMetadata, why, nil).Bind(ctx)
+		ce.NewError(ce.CodeInvalidRequestMetadata, why, nil).SetAsQuery().Bind(ctx)
 		return
 	}
 
@@ -95,7 +96,7 @@ func (h *OAuthHandler) Callback(ctx *gin.Context) {
 		},
 	)
 	if err != nil {
-		err.Bind(ctx)
+		err.SetAsQuery().Bind(ctx)
 		return
 	}
 	if at != nil && at.RefreshToken != nil {
@@ -110,6 +111,6 @@ func (h *OAuthHandler) Callback(ctx *gin.Context) {
 
 	ctx.Redirect(
 		http.StatusTemporaryRedirect,
-		h.clientAddr+"/auth/oauth-callback?token="+at.AccessToken.Token,
+		h.clientAddr+"/auth/oauth-callback?token="+at.AccessToken.Token+"&exp_s="+strconv.FormatUint(at.AccessToken.ExpiresInSeconds, 10),
 	)
 }

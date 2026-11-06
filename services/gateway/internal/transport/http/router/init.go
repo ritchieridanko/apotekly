@@ -51,7 +51,7 @@ func Init(
 		middlewares.Request(l),
 		middlewares.Recovery(l),
 		otelgin.Middleware(appName),
-		middlewares.Logging(l),
+		middlewares.Logging(clientAddr, l),
 	)
 
 	// Path: /v1/auth
@@ -119,8 +119,8 @@ func Init(
 		// Path: /v1/auth/:provider
 		oauth := auth.Group("/:"+constants.URLParamProvider, rlm.LimitByIPAddress("auth:oauth", 1*time.Minute, 20))
 		{
-			// Sign In
-			oauth.GET("/signin", oah.GetAuthURL)
+			// Authenticate
+			oauth.GET("/authenticate", oah.GetAuthURL)
 
 			// Callback
 			oauth.GET("/callback", oah.Callback)

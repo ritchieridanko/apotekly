@@ -16,6 +16,7 @@ type Error struct {
 	message string
 	err     error
 	fields  []logger.Field
+	asQuery bool
 }
 
 func NewError(ec errCode, message string, err error, fields ...logger.Field) *Error {
@@ -46,12 +47,21 @@ func (e *Error) Fields() []logger.Field {
 	return e.fields
 }
 
+func (e *Error) AsQuery() bool {
+	return e.asQuery
+}
+
 func (e *Error) Unwrap() error {
 	return e.err
 }
 
 func (e *Error) Append(fields ...logger.Field) *Error {
 	e.fields = append(e.fields, fields...)
+	return e
+}
+
+func (e *Error) SetAsQuery() *Error {
+	e.asQuery = true
 	return e
 }
 

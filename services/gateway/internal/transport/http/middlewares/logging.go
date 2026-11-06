@@ -3,6 +3,7 @@ package middlewares
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -11,7 +12,7 @@ import (
 	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
 )
 
-func Logging(l *logger.Logger) gin.HandlerFunc {
+func Logging(clientAddr string, l *logger.Logger) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		start := time.Now()
 		ctx.Next()
@@ -46,6 +47,14 @@ func Logging(l *logger.Logger) gin.HandlerFunc {
 				l.Error(ctx.Request.Context(), "SYSTEM ERROR", fields...)
 			} else {
 				l.Warn(ctx.Request.Context(), "REQUEST ERROR", fields...)
+			}
+
+			if e.AsQuery() {
+				ctx.Redirect(
+					http.StatusTemporaryRedirect,
+					clientAddr+"/auth/oauth-callback?error="+url.QueryEscape(string(e.Code()))+"&err_desc="+url.QueryEscape(e.Message()),
+				)
+				return
 			}
 
 			utils.SetHTTPResponse[any](ctx, status, e.Message(), nil, nil)
