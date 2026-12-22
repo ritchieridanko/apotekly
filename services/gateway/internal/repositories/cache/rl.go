@@ -7,8 +7,10 @@ import (
 
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/constants"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/models"
+	cst "github.com/ritchieridanko/apotekly/services/shared/constants"
 	cc "github.com/ritchieridanko/apotekly/services/shared/infra/cache"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type RateLimiterCache interface {
@@ -17,14 +19,18 @@ type RateLimiterCache interface {
 }
 
 type rateLimiterCache struct {
-	cache *cc.Cache
+	cache  *cc.Cache
+	tracer trace.Tracer
 }
 
-func NewRateLimiterCache(cc *cc.Cache) RateLimiterCache {
-	return &rateLimiterCache{cache: cc}
+func NewRateLimiterCache(cc *cc.Cache, t trace.Tracer) RateLimiterCache {
+	return &rateLimiterCache{cache: cc, tracer: t}
 }
 
 func (c *rateLimiterCache) LimitByFixedWindow(ctx context.Context, data *models.LimitByFixedWindowRL) *ce.Error {
+	ctx, span := c.tracer.Start(ctx, "LimitByFixedWindow", cst.TraceAttrCache)
+	defer span.End()
+
 	script := `
 		local current = redis.call("GET", KEYS[1])
 		if current and tonumber(current) >= tonumber(ARGV[2]) then
@@ -64,6 +70,9 @@ func (c *rateLimiterCache) LimitByFixedWindow(ctx context.Context, data *models.
 }
 
 func (c *rateLimiterCache) LimitBySlidingWindow(ctx context.Context, data *models.LimitBySlidingWindowRL) *ce.Error {
+	ctx, span := c.tracer.Start(ctx, "LimitBySlidingWindow", cst.TraceAttrCache)
+	defer span.End()
+
 	script := `
 		local now = tonumber(ARGV[1])
 		local window = tonumber(ARGV[2])

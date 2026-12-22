@@ -8,13 +8,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/clients"
+	"github.com/ritchieridanko/apotekly/services/gateway/internal/constants"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/models"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/transport/http/dtos"
-	"github.com/ritchieridanko/apotekly/services/shared/constants"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/cookie"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
+	cst "github.com/ritchieridanko/apotekly/services/shared/constants"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/cookie"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/validator"
 )
 
 type AuthHandler struct {
@@ -51,8 +52,8 @@ func (h *AuthHandler) SignUp(ctx *gin.Context) {
 	a, at, err := h.ac.SignUp(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyIPAddress, ip,
-			constants.MDKeyUserAgent, ua,
+			cst.MDKeyIPAddress, ip,
+			cst.MDKeyUserAgent, ua,
 		),
 		&models.SignUpReq{
 			Email:    payload.Email,
@@ -69,7 +70,7 @@ func (h *AuthHandler) SignUp(ctx *gin.Context) {
 			constants.CookieKeyRefreshToken,
 			at.RefreshToken.Token,
 			"/",
-			int(at.RefreshToken.ExpiresInSeconds),
+			int(at.RefreshToken.ExpiresInS),
 		)
 	}
 
@@ -105,8 +106,8 @@ func (h *AuthHandler) SignIn(ctx *gin.Context) {
 	a, at, err := h.ac.SignIn(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyIPAddress, ip,
-			constants.MDKeyUserAgent, ua,
+			cst.MDKeyIPAddress, ip,
+			cst.MDKeyUserAgent, ua,
 		),
 		&models.SignInReq{
 			Email:    payload.Email,
@@ -120,7 +121,7 @@ func (h *AuthHandler) SignIn(ctx *gin.Context) {
 	if at != nil && at.RefreshToken != nil {
 		var duration int
 		if payload.RememberMe {
-			duration = int(at.RefreshToken.ExpiresInSeconds)
+			duration = int(at.RefreshToken.ExpiresInS)
 		}
 
 		h.cookie.Set(
@@ -179,15 +180,15 @@ func (h *AuthHandler) SignOut(ctx *gin.Context) {
 		return
 	}
 
-	signOutErr := h.ac.SignOut(
+	soErr := h.ac.SignOut(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
 		),
 		token,
 	)
-	if signOutErr != nil {
-		signOutErr.Bind(ctx)
+	if soErr != nil {
+		soErr.Bind(ctx)
 		return
 	}
 
@@ -279,7 +280,7 @@ func (h *AuthHandler) RotateAuthToken(ctx *gin.Context) {
 	if at != nil && at.RefreshToken != nil {
 		var duration int
 		if payload.RememberMe {
-			duration = int(at.RefreshToken.ExpiresInSeconds)
+			duration = int(at.RefreshToken.ExpiresInS)
 		}
 
 		h.cookie.Set(
@@ -315,10 +316,10 @@ func (h *AuthHandler) ResendVerification(ctx *gin.Context) {
 		return
 	}
 
-	email, err := h.ac.ResendVerification(
+	recipient, err := h.ac.ResendVerification(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
 		),
 	)
 	if err != nil {
@@ -331,7 +332,7 @@ func (h *AuthHandler) ResendVerification(ctx *gin.Context) {
 		http.StatusOK,
 		"Verification resent successfully",
 		dtos.ResendVerificationResponse{
-			Email: email,
+			Recipient: recipient,
 		},
 		nil,
 	)
@@ -385,7 +386,7 @@ func (h *AuthHandler) VerifyEmail(ctx *gin.Context) {
 	a, at, verifyErr := h.ac.VerifyEmail(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
 		),
 		&models.VerifyEmailReq{
 			RefreshToken:      token,
@@ -407,7 +408,7 @@ func (h *AuthHandler) VerifyEmail(ctx *gin.Context) {
 	if at != nil && at.RefreshToken != nil {
 		var duration int
 		if req.RememberMe {
-			duration = int(at.RefreshToken.ExpiresInSeconds)
+			duration = int(at.RefreshToken.ExpiresInS)
 		}
 
 		h.cookie.Set(
@@ -450,10 +451,10 @@ func (h *AuthHandler) ChangeEmail(ctx *gin.Context) {
 		return
 	}
 
-	email, err := h.ac.ChangeEmail(
+	recipient, err := h.ac.ChangeEmail(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
 		),
 		&models.ChangeEmailReq{
 			Password: payload.Password,
@@ -470,7 +471,7 @@ func (h *AuthHandler) ChangeEmail(ctx *gin.Context) {
 		http.StatusOK,
 		"Email change confirmation sent successfully",
 		dtos.ChangeEmailResponse{
-			Email: email,
+			Recipient: recipient,
 		},
 		nil,
 	)
@@ -498,7 +499,7 @@ func (h *AuthHandler) ConfirmEmailChange(ctx *gin.Context) {
 	err := h.ac.ConfirmEmailChange(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
 		),
 		params.EmailChangeToken,
 	)
@@ -544,7 +545,7 @@ func (h *AuthHandler) ChangePassword(ctx *gin.Context) {
 	err := h.ac.ChangePassword(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
 		),
 		&models.ChangePasswordReq{
 			OldPassword: payload.OldPassword,
@@ -572,7 +573,7 @@ func (h *AuthHandler) ResetPassword(ctx *gin.Context) {
 		return
 	}
 
-	email, err := h.ac.ResetPassword(
+	recipient, err := h.ac.ResetPassword(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
 		),
@@ -588,7 +589,7 @@ func (h *AuthHandler) ResetPassword(ctx *gin.Context) {
 		http.StatusOK,
 		"Password reset confirmation sent successfully",
 		dtos.ResetPasswordResponse{
-			Email: email,
+			Recipient: recipient,
 		},
 		nil,
 	)
@@ -659,7 +660,7 @@ func (h *AuthHandler) toAuth(a *models.Auth) *dtos.Auth {
 	}
 	return &dtos.Auth{
 		Email:           a.Email,
-		Role:            a.Role,
+		Role:            string(a.Role),
 		IsEmailVerified: a.IsEmailVerified,
 	}
 }
@@ -669,7 +670,7 @@ func (h *AuthHandler) toAccessToken(at *models.AuthToken) *dtos.AccessToken {
 		return nil
 	}
 	return &dtos.AccessToken{
-		Token:            at.AccessToken.Token,
-		ExpiresInSeconds: at.AccessToken.ExpiresInSeconds,
+		Token:      at.AccessToken.Token,
+		ExpiresInS: at.AccessToken.ExpiresInS,
 	}
 }

@@ -9,8 +9,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 )
 
 func Request(l *logger.Logger) gin.HandlerFunc {
@@ -41,6 +41,7 @@ func Request(l *logger.Logger) gin.HandlerFunc {
 				requestID,
 			),
 		)
+
 		ctx.Next()
 	}
 }

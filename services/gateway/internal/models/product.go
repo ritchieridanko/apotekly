@@ -12,6 +12,7 @@ type (
 		PharmacyID     uuid.UUID
 		BrandName      string
 		GenericName    string
+		Slug           string
 		Description    *string
 		RequiresRX     bool
 		DosageForm     string
@@ -32,14 +33,12 @@ type (
 		RegIdentifier  string
 		Images         []ProductImage
 		CreatedAt      *time.Time
-		UpdatedAt      *time.Time
 	}
 
 	ProductImage struct {
 		ID        uuid.UUID
-		ProductID uuid.UUID
 		Name      string
-		Image     string
+		ImageURL  string
 		AltText   *string
 		SortOrder int16
 	}

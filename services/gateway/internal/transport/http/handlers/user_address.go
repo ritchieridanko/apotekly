@@ -8,11 +8,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/clients"
+	"github.com/ritchieridanko/apotekly/services/gateway/internal/constants"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/models"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/transport/http/dtos"
-	"github.com/ritchieridanko/apotekly/services/shared/constants"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	cst "github.com/ritchieridanko/apotekly/services/shared/constants"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 )
 
 type AddressHandler struct {
@@ -45,7 +46,7 @@ func (h *AddressHandler) CreateAddress(ctx *gin.Context) {
 	a, err := h.uac.CreateAddress(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
 		),
 		&models.CreateAddressReq{
 			Label:        payload.Label,
@@ -86,14 +87,17 @@ func (h *AddressHandler) GetAllAddresses(ctx *gin.Context) {
 		ce.NewError(ce.CodeInvalidParams, ce.MsgInvalidParams, err).Bind(ctx)
 		return
 	}
-	if params.Page < 1 {
-		params.Page = 1
+
+	page := params.Page
+	if page < 1 {
+		page = 1
 	}
-	if params.PageSize <= 0 {
-		params.PageSize = constants.PageDefaultSizeAddress
-	}
-	if params.PageSize > constants.PageMaxSizeAddress {
-		params.PageSize = constants.PageMaxSizeAddress
+
+	size := params.Size
+	if size < 1 {
+		size = cst.PageDefaultSizeAddress
+	} else if size > cst.PageMaxSizeAddress {
+		size = cst.PageMaxSizeAddress
 	}
 
 	authCtx := utils.CtxAuth(ctx.Request.Context())
@@ -111,11 +115,11 @@ func (h *AddressHandler) GetAllAddresses(ctx *gin.Context) {
 	as, total, err := h.uac.GetAllAddresses(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
 		),
 		&models.GetAllAddressesReq{
-			Page:     int32(params.Page),
-			PageSize: int32(params.PageSize),
+			Page: page,
+			Size: size,
 		},
 	)
 	if err != nil {
@@ -135,10 +139,10 @@ func (h *AddressHandler) GetAllAddresses(ctx *gin.Context) {
 		dtos.GetAllAddressesResponse{
 			Addresses: addresses,
 		},
-		&utils.ResponseMetadata{
-			Page:     params.Page,
-			PageSize: params.PageSize,
-			Total:    total,
+		&utils.Pagination{
+			Page:  &page,
+			Size:  &size,
+			Total: &total,
 		},
 	)
 }
@@ -178,7 +182,7 @@ func (h *AddressHandler) UpdateAddress(ctx *gin.Context) {
 	a, updateErr := h.uac.UpdateAddress(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
 		),
 		&models.UpdateAddressReq{
 			AddressID: addressID,
@@ -214,47 +218,6 @@ func (h *AddressHandler) UpdateAddress(ctx *gin.Context) {
 	)
 }
 
-func (h *AddressHandler) DeleteAddress(ctx *gin.Context) {
-	id := ctx.Param(constants.URLParamAddressID)
-	addressID, err := strconv.ParseUint(id, 10, 64)
-	if err != nil {
-		ce.NewError(
-			ce.CodeInvalidParams,
-			"Invalid address id: "+id,
-			fmt.Errorf("failed to convert %s (%v) to uint64: %w", constants.URLParamAddressID, id, err),
-		).Bind(
-			ctx,
-		)
-		return
-	}
-
-	authCtx := utils.CtxAuth(ctx.Request.Context())
-	if authCtx == nil {
-		ce.NewError(
-			ce.CodeMissingContextValue,
-			ce.MsgInternalServer,
-			errors.New("auth missing from context"),
-		).Bind(
-			ctx,
-		)
-		return
-	}
-
-	delErr := h.uac.DeleteAddress(
-		utils.CtxWithMetadata(
-			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
-		),
-		addressID,
-	)
-	if delErr != nil {
-		delErr.Bind(ctx)
-		return
-	}
-
-	utils.SetHTTPResponse[any](ctx, http.StatusNoContent, "", nil, nil)
-}
-
 func (h *AddressHandler) SetPrimaryAddress(ctx *gin.Context) {
 	id := ctx.Param(constants.URLParamAddressID)
 	addressID, err := strconv.ParseUint(id, 10, 64)
@@ -284,7 +247,7 @@ func (h *AddressHandler) SetPrimaryAddress(ctx *gin.Context) {
 	a, setErr := h.uac.SetPrimaryAddress(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
 		),
 		addressID,
 	)
@@ -302,6 +265,47 @@ func (h *AddressHandler) SetPrimaryAddress(ctx *gin.Context) {
 		},
 		nil,
 	)
+}
+
+func (h *AddressHandler) DeleteAddress(ctx *gin.Context) {
+	id := ctx.Param(constants.URLParamAddressID)
+	addressID, err := strconv.ParseUint(id, 10, 64)
+	if err != nil {
+		ce.NewError(
+			ce.CodeInvalidParams,
+			"Invalid address id: "+id,
+			fmt.Errorf("failed to convert %s (%v) to uint64: %w", constants.URLParamAddressID, id, err),
+		).Bind(
+			ctx,
+		)
+		return
+	}
+
+	authCtx := utils.CtxAuth(ctx.Request.Context())
+	if authCtx == nil {
+		ce.NewError(
+			ce.CodeMissingContextValue,
+			ce.MsgInternalServer,
+			errors.New("auth missing from context"),
+		).Bind(
+			ctx,
+		)
+		return
+	}
+
+	delErr := h.uac.DeleteAddress(
+		utils.CtxWithMetadata(
+			ctx.Request.Context(),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+		),
+		addressID,
+	)
+	if delErr != nil {
+		delErr.Bind(ctx)
+		return
+	}
+
+	utils.SetHTTPResponse[any](ctx, http.StatusNoContent, "", nil, nil)
 }
 
 func (h *AddressHandler) toAddress(a *models.Address) *dtos.Address {
@@ -324,7 +328,5 @@ func (h *AddressHandler) toAddress(a *models.Address) *dtos.Address {
 		PostalCode:   a.PostalCode,
 		Latitude:     a.Latitude,
 		Longitude:    a.Longitude,
-		CreatedAt:    a.CreatedAt,
-		UpdatedAt:    a.UpdatedAt,
 	}
 }

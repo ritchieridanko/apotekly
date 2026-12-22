@@ -69,19 +69,12 @@ type (
 
 	GetAllPharmaciesReq struct {
 		// Queries
-		Search    *string
-		RadiusM   *uint32
 		Latitude  *float64
 		Longitude *float64
 
-		// Sorters
-		ByLocation  *string
-		ByCreatedAt *string
-		ByUpdatedAt *string
-
 		// Pagination
-		Page     int32
-		PageSize int32
+		Cursor *string
+		Limit  int
 	}
 
 	UpdatePharmacyReq struct {
@@ -131,6 +124,11 @@ type (
 		Images         []ProductImageReq
 	}
 
+	GetProductBySlugReq struct {
+		ProductSlug  string
+		PharmacySlug string
+	}
+
 	UpdateProductReq struct {
 		// Params
 		ProductID string
@@ -159,9 +157,9 @@ type (
 
 	// Product Image Service
 	ProductImageReq struct {
-		Name    string
-		URL     string
-		AltText *string
+		Name     string
+		ImageURL string
+		AltText  *string
 	}
 
 	UploadProductImagesReq struct {
@@ -182,11 +180,6 @@ type (
 		AltText *string
 	}
 
-	DeleteProductImageReq struct {
-		ProductImageID string
-		ProductID      string
-	}
-
 	ReorderProductImageReq struct {
 		// Params
 		ProductImageID string
@@ -194,6 +187,11 @@ type (
 
 		// Data
 		NewSortOrder int16
+	}
+
+	DeleteProductImageReq struct {
+		ProductImageID string
+		ProductID      string
 	}
 )
 
@@ -232,8 +230,8 @@ type (
 	}
 
 	GetAllAddressesReq struct {
-		Page     int32
-		PageSize int32
+		Page int
+		Size int
 	}
 
 	UpdateAddressReq struct {

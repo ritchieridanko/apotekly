@@ -8,8 +8,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 )
 
 func Logging(clientAddr string, l *logger.Logger) gin.HandlerFunc {
@@ -19,14 +19,14 @@ func Logging(clientAddr string, l *logger.Logger) gin.HandlerFunc {
 		errs := ctx.Errors
 
 		// Check if Request is OK
-		fields := []logger.Field{
+		fs := []logger.Field{
 			logger.NewField("method", ctx.Request.Method),
 			logger.NewField("path", ctx.FullPath()),
 			logger.NewField("latency", time.Since(start).String()),
 		}
 		if len(errs) == 0 {
-			fields = append(fields, logger.NewField("status", ctx.Writer.Status()))
-			l.Info(ctx.Request.Context(), "REQUEST OK", fields...)
+			fs = append(fs, logger.NewField("status", ctx.Writer.Status()))
+			l.Info(ctx.Request.Context(), "REQUEST OK", fs...)
 			return
 		}
 
@@ -35,18 +35,18 @@ func Logging(clientAddr string, l *logger.Logger) gin.HandlerFunc {
 		if errors.As(errs[0].Err, &e) {
 			status := e.ToHTTPErr()
 
-			fields = append(fields, logger.NewField("status", status))
-			fields = append(fields, e.Fields()...)
-			fields = append(
-				fields,
+			fs = append(fs, logger.NewField("status", status))
+			fs = append(fs, e.Fields()...)
+			fs = append(
+				fs,
 				logger.NewField("error_code", e.Code()),
 				logger.NewField("error", e.Error()),
 			)
 
 			if status >= http.StatusInternalServerError {
-				l.Error(ctx.Request.Context(), "SYSTEM ERROR", fields...)
+				l.Error(ctx.Request.Context(), "SYSTEM ERROR", fs...)
 			} else {
-				l.Warn(ctx.Request.Context(), "REQUEST ERROR", fields...)
+				l.Warn(ctx.Request.Context(), "REQUEST ERROR", fs...)
 			}
 
 			if e.AsQuery() {
@@ -54,6 +54,7 @@ func Logging(clientAddr string, l *logger.Logger) gin.HandlerFunc {
 					http.StatusTemporaryRedirect,
 					clientAddr+"/auth/oauth-callback?error="+url.QueryEscape(string(e.Code()))+"&err_desc="+url.QueryEscape(e.Message()),
 				)
+
 				return
 			}
 
@@ -62,14 +63,14 @@ func Logging(clientAddr string, l *logger.Logger) gin.HandlerFunc {
 		}
 
 		// Unknown Error Fallback
-		fields = append(
-			fields,
+		fs = append(
+			fs,
 			logger.NewField("status", http.StatusInternalServerError),
 			logger.NewField("error_code", ce.CodeUnknown),
 			logger.NewField("error", errs[0].Err.Error()),
 		)
 
-		l.Error(ctx.Request.Context(), "UNKNOWN ERROR", fields...)
+		l.Error(ctx.Request.Context(), "UNKNOWN ERROR", fs...)
 		utils.SetHTTPResponse[any](ctx, http.StatusInternalServerError, ce.MsgInternalServer, nil, nil)
 	}
 }

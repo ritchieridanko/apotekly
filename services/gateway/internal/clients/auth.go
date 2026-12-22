@@ -4,13 +4,15 @@ import (
 	"context"
 
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/models"
+	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	"github.com/ritchieridanko/apotekly/services/shared/contract/apis/v1"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
-var authServiceField logger.Field = logger.NewField("service", "auth")
+var authLogField logger.Field = logger.NewField("service", "auth")
 
 type AuthClient interface {
 	SignUp(ctx context.Context, req *models.SignUpReq) (a *models.Auth, at *models.AuthToken, err *ce.Error)
@@ -18,9 +20,9 @@ type AuthClient interface {
 	SignOut(ctx context.Context, refreshToken string) (err *ce.Error)
 	IsEmailAvailable(ctx context.Context, email string) (available bool, err *ce.Error)
 	RotateAuthToken(ctx context.Context, refreshToken string) (at *models.AuthToken, err *ce.Error)
-	ResendVerification(ctx context.Context) (email string, err *ce.Error)
+	ResendVerification(ctx context.Context) (recipient string, err *ce.Error)
 	VerifyEmail(ctx context.Context, req *models.VerifyEmailReq) (a *models.Auth, at *models.AuthToken, err *ce.Error)
-	ChangeEmail(ctx context.Context, req *models.ChangeEmailReq) (email string, err *ce.Error)
+	ChangeEmail(ctx context.Context, req *models.ChangeEmailReq) (recipient string, err *ce.Error)
 	ConfirmEmailChange(ctx context.Context, emailChangeToken string) (err *ce.Error)
 	ChangePassword(ctx context.Context, req *models.ChangePasswordReq) (err *ce.Error)
 	ResetPassword(ctx context.Context, email string) (recipient string, err *ce.Error)
@@ -30,13 +32,17 @@ type AuthClient interface {
 
 type authClient struct {
 	client apis.AuthServiceClient
+	tracer trace.Tracer
 }
 
-func NewAuthClient(c apis.AuthServiceClient) AuthClient {
-	return &authClient{client: c}
+func NewAuthClient(c apis.AuthServiceClient, t trace.Tracer) AuthClient {
+	return &authClient{client: c, tracer: t}
 }
 
 func (c *authClient) SignUp(ctx context.Context, req *models.SignUpReq) (*models.Auth, *models.AuthToken, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "SignUp", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.SignUp(
 		ctx,
 		&apis.SignUpRequest{
@@ -45,16 +51,15 @@ func (c *authClient) SignUp(ctx context.Context, req *models.SignUpReq) (*models
 		},
 	)
 	if err != nil {
-		return nil, nil, ce.ToError(
-			err,
-		).Append(
-			authServiceField,
-		)
+		return nil, nil, ce.ToError(err).Append(authLogField)
 	}
 	return c.toAuth(resp.GetAuth()), c.toAuthToken(resp.GetAuthToken()), nil
 }
 
 func (c *authClient) SignIn(ctx context.Context, req *models.SignInReq) (*models.Auth, *models.AuthToken, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "SignIn", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.SignIn(
 		ctx,
 		&apis.SignInRequest{
@@ -63,16 +68,15 @@ func (c *authClient) SignIn(ctx context.Context, req *models.SignInReq) (*models
 		},
 	)
 	if err != nil {
-		return nil, nil, ce.ToError(
-			err,
-		).Append(
-			authServiceField,
-		)
+		return nil, nil, ce.ToError(err).Append(authLogField)
 	}
 	return c.toAuth(resp.GetAuth()), c.toAuthToken(resp.GetAuthToken()), nil
 }
 
 func (c *authClient) SignOut(ctx context.Context, refreshToken string) *ce.Error {
+	ctx, span := c.tracer.Start(ctx, "SignOut", constants.TraceAttrClient)
+	defer span.End()
+
 	_, err := c.client.SignOut(
 		ctx,
 		&apis.SignOutRequest{
@@ -80,16 +84,15 @@ func (c *authClient) SignOut(ctx context.Context, refreshToken string) *ce.Error
 		},
 	)
 	if err != nil {
-		return ce.ToError(
-			err,
-		).Append(
-			authServiceField,
-		)
+		return ce.ToError(err).Append(authLogField)
 	}
 	return nil
 }
 
 func (c *authClient) IsEmailAvailable(ctx context.Context, email string) (bool, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "CheckIsEmailAvailable", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.IsEmailAvailable(
 		ctx,
 		&apis.IsEmailAvailableRequest{
@@ -97,16 +100,15 @@ func (c *authClient) IsEmailAvailable(ctx context.Context, email string) (bool, 
 		},
 	)
 	if err != nil {
-		return false, ce.ToError(
-			err,
-		).Append(
-			authServiceField,
-		)
+		return false, ce.ToError(err).Append(authLogField)
 	}
 	return resp.GetIsAvailable(), nil
 }
 
 func (c *authClient) RotateAuthToken(ctx context.Context, refreshToken string) (*models.AuthToken, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "RotateAuthToken", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.RotateAuthToken(
 		ctx,
 		&apis.RotateAuthTokenRequest{
@@ -114,28 +116,26 @@ func (c *authClient) RotateAuthToken(ctx context.Context, refreshToken string) (
 		},
 	)
 	if err != nil {
-		return nil, ce.ToError(
-			err,
-		).Append(
-			authServiceField,
-		)
+		return nil, ce.ToError(err).Append(authLogField)
 	}
 	return c.toAuthToken(resp.GetAuthToken()), nil
 }
 
 func (c *authClient) ResendVerification(ctx context.Context) (string, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "ResendVerification", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.ResendVerification(ctx, &emptypb.Empty{})
 	if err != nil {
-		return "", ce.ToError(
-			err,
-		).Append(
-			authServiceField,
-		)
+		return "", ce.ToError(err).Append(authLogField)
 	}
-	return resp.GetEmail(), nil
+	return resp.GetRecipient(), nil
 }
 
 func (c *authClient) VerifyEmail(ctx context.Context, req *models.VerifyEmailReq) (*models.Auth, *models.AuthToken, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "VerifyEmail", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.VerifyEmail(
 		ctx,
 		&apis.VerifyEmailRequest{
@@ -144,16 +144,15 @@ func (c *authClient) VerifyEmail(ctx context.Context, req *models.VerifyEmailReq
 		},
 	)
 	if err != nil {
-		return nil, nil, ce.ToError(
-			err,
-		).Append(
-			authServiceField,
-		)
+		return nil, nil, ce.ToError(err).Append(authLogField)
 	}
 	return c.toAuth(resp.GetAuth()), c.toAuthToken(resp.GetAuthToken()), nil
 }
 
 func (c *authClient) ChangeEmail(ctx context.Context, req *models.ChangeEmailReq) (string, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "ChangeEmail", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.ChangeEmail(
 		ctx,
 		&apis.ChangeEmailRequest{
@@ -162,16 +161,15 @@ func (c *authClient) ChangeEmail(ctx context.Context, req *models.ChangeEmailReq
 		},
 	)
 	if err != nil {
-		return "", ce.ToError(
-			err,
-		).Append(
-			authServiceField,
-		)
+		return "", ce.ToError(err).Append(authLogField)
 	}
-	return resp.GetEmail(), nil
+	return resp.GetRecipient(), nil
 }
 
 func (c *authClient) ConfirmEmailChange(ctx context.Context, emailChangeToken string) *ce.Error {
+	ctx, span := c.tracer.Start(ctx, "ConfirmEmailChange", constants.TraceAttrClient)
+	defer span.End()
+
 	_, err := c.client.ConfirmEmailChange(
 		ctx,
 		&apis.ConfirmEmailChangeRequest{
@@ -179,16 +177,15 @@ func (c *authClient) ConfirmEmailChange(ctx context.Context, emailChangeToken st
 		},
 	)
 	if err != nil {
-		return ce.ToError(
-			err,
-		).Append(
-			authServiceField,
-		)
+		return ce.ToError(err).Append(authLogField)
 	}
 	return nil
 }
 
 func (c *authClient) ChangePassword(ctx context.Context, req *models.ChangePasswordReq) *ce.Error {
+	ctx, span := c.tracer.Start(ctx, "ChangePassword", constants.TraceAttrClient)
+	defer span.End()
+
 	_, err := c.client.ChangePassword(
 		ctx,
 		&apis.ChangePasswordRequest{
@@ -197,16 +194,15 @@ func (c *authClient) ChangePassword(ctx context.Context, req *models.ChangePassw
 		},
 	)
 	if err != nil {
-		return ce.ToError(
-			err,
-		).Append(
-			authServiceField,
-		)
+		return ce.ToError(err).Append(authLogField)
 	}
 	return nil
 }
 
 func (c *authClient) ResetPassword(ctx context.Context, email string) (string, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "ResetPassword", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.ResetPassword(
 		ctx,
 		&apis.ResetPasswordRequest{
@@ -214,16 +210,15 @@ func (c *authClient) ResetPassword(ctx context.Context, email string) (string, *
 		},
 	)
 	if err != nil {
-		return "", ce.ToError(
-			err,
-		).Append(
-			authServiceField,
-		)
+		return "", ce.ToError(err).Append(authLogField)
 	}
-	return resp.GetEmail(), nil
+	return resp.GetRecipient(), nil
 }
 
 func (c *authClient) ConfirmPasswordReset(ctx context.Context, req *models.ConfirmPasswordResetReq) *ce.Error {
+	ctx, span := c.tracer.Start(ctx, "ConfirmPasswordReset", constants.TraceAttrClient)
+	defer span.End()
+
 	_, err := c.client.ConfirmPasswordReset(
 		ctx,
 		&apis.ConfirmPasswordResetRequest{
@@ -232,16 +227,15 @@ func (c *authClient) ConfirmPasswordReset(ctx context.Context, req *models.Confi
 		},
 	)
 	if err != nil {
-		return ce.ToError(
-			err,
-		).Append(
-			authServiceField,
-		)
+		return ce.ToError(err).Append(authLogField)
 	}
 	return nil
 }
 
 func (c *authClient) IsPasswordResetTokenValid(ctx context.Context, token string) (bool, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "CheckIsPasswordResetTokenValid", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.IsPasswordResetTokenValid(
 		ctx,
 		&apis.IsPasswordResetTokenValidRequest{
@@ -249,11 +243,7 @@ func (c *authClient) IsPasswordResetTokenValid(ctx context.Context, token string
 		},
 	)
 	if err != nil {
-		return false, ce.ToError(
-			err,
-		).Append(
-			authServiceField,
-		)
+		return false, ce.ToError(err).Append(authLogField)
 	}
 	return resp.GetIsValid(), nil
 }
@@ -264,7 +254,7 @@ func (c *authClient) toAuth(a *apis.Auth) *models.Auth {
 	}
 	return &models.Auth{
 		Email:           a.GetEmail(),
-		Role:            a.GetRole(),
+		Role:            constants.Role(a.GetRole()),
 		IsEmailVerified: a.GetIsEmailVerified(),
 	}
 }
@@ -284,8 +274,8 @@ func (c *authClient) toAccessToken(at *apis.AccessToken) *models.AccessToken {
 		return nil
 	}
 	return &models.AccessToken{
-		Token:            at.GetToken(),
-		ExpiresInSeconds: at.GetExpiresInSeconds(),
+		Token:      at.GetToken(),
+		ExpiresInS: at.GetExpiresInS(),
 	}
 }
 
@@ -294,7 +284,7 @@ func (c *authClient) toRefreshToken(rt *apis.RefreshToken) *models.RefreshToken 
 		return nil
 	}
 	return &models.RefreshToken{
-		Token:            rt.GetToken(),
-		ExpiresInSeconds: rt.GetExpiresInSeconds(),
+		Token:      rt.GetToken(),
+		ExpiresInS: rt.GetExpiresInS(),
 	}
 }

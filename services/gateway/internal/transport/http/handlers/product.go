@@ -4,14 +4,16 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/clients"
+	"github.com/ritchieridanko/apotekly/services/gateway/internal/constants"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/models"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/transport/http/dtos"
-	"github.com/ritchieridanko/apotekly/services/shared/constants"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	cst "github.com/ritchieridanko/apotekly/services/shared/constants"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 )
 
 type ProductHandler struct {
@@ -59,9 +61,10 @@ func (h *ProductHandler) CreateProduct(ctx *gin.Context) {
 	p, err := h.prc.CreateProduct(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
-			constants.MDKeyRole, authCtx.Role,
-			constants.MDKeyPharmacyID, authCtx.PharmacyID.String(),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyRole, string(authCtx.Role),
+			cst.MDKeyIsVerified, strconv.FormatBool(authCtx.IsEmailVerified),
+			cst.MDKeyPharmacyID, authCtx.PharmacyID.String(),
 		),
 		&models.CreateProductReq{
 			BrandName:      payload.BrandName,
@@ -96,17 +99,46 @@ func (h *ProductHandler) CreateProduct(ctx *gin.Context) {
 		ctx,
 		http.StatusCreated,
 		"Product created successfully",
-		dtos.CreateProductResponse{Product: h.toProduct(p)},
+		dtos.CreateProductResponse{
+			Product: h.toProduct(p),
+		},
 		nil,
 	)
 }
 
-func (h *ProductHandler) GetProductByID(ctx *gin.Context) {
-	p, err := h.prc.GetProductByID(
+func (h *ProductHandler) GetProductBySlug(ctx *gin.Context) {
+	productSlug := strings.TrimSpace(ctx.Param(constants.URLParamProductSlug))
+	if productSlug == "" {
+		ce.NewError(
+			ce.CodeInvalidParams,
+			ce.MsgInvalidParams,
+			errors.New("product_slug is empty"),
+		).Bind(
+			ctx,
+		)
+		return
+	}
+
+	pharmacySlug := strings.TrimSpace(ctx.Param(constants.URLParamPharmacySlug))
+	if pharmacySlug == "" {
+		ce.NewError(
+			ce.CodeInvalidParams,
+			ce.MsgInvalidParams,
+			errors.New("pharmacy_slug is empty"),
+		).Bind(
+			ctx,
+		)
+		return
+	}
+
+	p, err := h.prc.GetProductBySlug(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
 		),
-		ctx.Param(constants.URLParamProductID),
+		&models.GetProductBySlugReq{
+			ProductSlug:  productSlug,
+			PharmacySlug: pharmacySlug,
+		},
 	)
 	if err != nil {
 		err.Bind(ctx)
@@ -117,12 +149,26 @@ func (h *ProductHandler) GetProductByID(ctx *gin.Context) {
 		ctx,
 		http.StatusOK,
 		"Product retrieved successfully",
-		dtos.GetProductByIDResponse{Product: h.toProduct(p)},
+		dtos.GetProductBySlugResponse{
+			Product: h.toProduct(p),
+		},
 		nil,
 	)
 }
 
 func (h *ProductHandler) UpdateProduct(ctx *gin.Context) {
+	productID := strings.TrimSpace(ctx.Param(constants.URLParamProductID))
+	if productID == "" {
+		ce.NewError(
+			ce.CodeInvalidParams,
+			ce.MsgInvalidParams,
+			errors.New("product_id is empty"),
+		).Bind(
+			ctx,
+		)
+		return
+	}
+
 	var payload dtos.UpdateProductRequest
 	if err := ctx.ShouldBindJSON(&payload); err != nil {
 		ce.NewError(ce.CodeInvalidPayload, ce.MsgInvalidPayload, err).Bind(ctx)
@@ -154,12 +200,13 @@ func (h *ProductHandler) UpdateProduct(ctx *gin.Context) {
 	p, err := h.prc.UpdateProduct(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
-			constants.MDKeyRole, authCtx.Role,
-			constants.MDKeyPharmacyID, authCtx.PharmacyID.String(),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyRole, string(authCtx.Role),
+			cst.MDKeyIsVerified, strconv.FormatBool(authCtx.IsEmailVerified),
+			cst.MDKeyPharmacyID, authCtx.PharmacyID.String(),
 		),
 		&models.UpdateProductReq{
-			ProductID: ctx.Param(constants.URLParamProductID),
+			ProductID: productID,
 
 			BrandName:      payload.BrandName,
 			GenericName:    payload.GenericName,
@@ -191,12 +238,26 @@ func (h *ProductHandler) UpdateProduct(ctx *gin.Context) {
 		ctx,
 		http.StatusOK,
 		"Product updated successfully",
-		dtos.UpdateProductResponse{Product: h.toProduct(p)},
+		dtos.UpdateProductResponse{
+			Product: h.toProduct(p),
+		},
 		nil,
 	)
 }
 
 func (h *ProductHandler) DeleteProduct(ctx *gin.Context) {
+	productID := strings.TrimSpace(ctx.Param(constants.URLParamProductID))
+	if productID == "" {
+		ce.NewError(
+			ce.CodeInvalidParams,
+			ce.MsgInvalidParams,
+			errors.New("product_id is empty"),
+		).Bind(
+			ctx,
+		)
+		return
+	}
+
 	authCtx := utils.CtxAuth(ctx.Request.Context())
 	if authCtx == nil {
 		ce.NewError(
@@ -222,11 +283,12 @@ func (h *ProductHandler) DeleteProduct(ctx *gin.Context) {
 	err := h.prc.DeleteProduct(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
-			constants.MDKeyRole, authCtx.Role,
-			constants.MDKeyPharmacyID, authCtx.PharmacyID.String(),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyRole, string(authCtx.Role),
+			cst.MDKeyIsVerified, strconv.FormatBool(authCtx.IsEmailVerified),
+			cst.MDKeyPharmacyID, authCtx.PharmacyID.String(),
 		),
-		ctx.Param(constants.URLParamProductID),
+		productID,
 	)
 	if err != nil {
 		err.Bind(ctx)
@@ -251,6 +313,7 @@ func (h *ProductHandler) toProduct(p *models.Product) *dtos.Product {
 		PharmacyID:     p.PharmacyID.String(),
 		BrandName:      p.BrandName,
 		GenericName:    p.GenericName,
+		Slug:           p.Slug,
 		Description:    p.Description,
 		RequiresRX:     p.RequiresRX,
 		DosageForm:     p.DosageForm,
@@ -271,7 +334,6 @@ func (h *ProductHandler) toProduct(p *models.Product) *dtos.Product {
 		RegIdentifier:  p.RegIdentifier,
 		Images:         images,
 		CreatedAt:      p.CreatedAt,
-		UpdatedAt:      p.UpdatedAt,
 	}
 }
 
@@ -281,9 +343,8 @@ func (h *ProductHandler) toProductImage(pi *models.ProductImage) *dtos.ProductIm
 	}
 	return &dtos.ProductImage{
 		ID:        pi.ID.String(),
-		ProductID: pi.ProductID.String(),
 		Name:      pi.Name,
-		Image:     pi.Image,
+		ImageURL:  pi.ImageURL,
 		AltText:   pi.AltText,
 		SortOrder: pi.SortOrder,
 	}
@@ -294,8 +355,8 @@ func (h *ProductHandler) toProductImageReq(req *dtos.ProductImageRequest) *model
 		return nil
 	}
 	return &models.ProductImageReq{
-		Name:    req.Name,
-		URL:     req.URL,
-		AltText: req.AltText,
+		Name:     req.Name,
+		ImageURL: req.ImageURL,
+		AltText:  req.AltText,
 	}
 }

@@ -52,9 +52,9 @@ type (
 
 	// Product Image
 	ProductImageRequest struct {
-		Name    string  `json:"name" binding:"required"`
-		URL     string  `json:"url" binding:"required"`
-		AltText *string `json:"alt_text"`
+		Name     string  `json:"name" binding:"required"`
+		ImageURL string  `json:"image_url" binding:"required"`
+		AltText  *string `json:"alt_text"`
 	}
 
 	UploadProductImagesRequest struct {
@@ -78,6 +78,7 @@ type (
 		PharmacyID     string         `json:"pharmacy_id"`
 		BrandName      string         `json:"brand_name"`
 		GenericName    string         `json:"generic_name"`
+		Slug           string         `json:"slug"`
 		Description    *string        `json:"description"`
 		RequiresRX     bool           `json:"requires_rx"`
 		DosageForm     string         `json:"dosage_form"`
@@ -98,14 +99,13 @@ type (
 		RegIdentifier  string         `json:"reg_identifier"`
 		Images         []ProductImage `json:"images"`
 		CreatedAt      *time.Time     `json:"created_at"`
-		UpdatedAt      *time.Time     `json:"updated_at"`
 	}
 
 	CreateProductResponse struct {
 		Product *Product `json:"product,omitempty"`
 	}
 
-	GetProductByIDResponse struct {
+	GetProductBySlugResponse struct {
 		Product *Product `json:"product,omitempty"`
 	}
 
@@ -116,9 +116,8 @@ type (
 	// Product Image
 	ProductImage struct {
 		ID        string  `json:"id"`
-		ProductID string  `json:"product_id"`
 		Name      string  `json:"name"`
-		Image     string  `json:"image"`
+		ImageURL  string  `json:"image_url"`
 		AltText   *string `json:"alt_text"`
 		SortOrder int16   `json:"sort_order"`
 	}

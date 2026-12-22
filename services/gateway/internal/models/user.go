@@ -8,13 +8,13 @@ import (
 
 type (
 	User struct {
-		ID             uuid.UUID
-		Name           string
-		Sex            *string
-		Birthdate      *time.Time
-		Phone          *string
-		ProfilePicture *string
-		ProfileBanner  *string
+		ID        uuid.UUID
+		Name      string
+		Sex       *string
+		Birthdate *time.Time
+		Phone     *string
+		AvatarURL *string
+		CreatedAt *time.Time
 	}
 
 	Address struct {
@@ -33,7 +33,5 @@ type (
 		PostalCode   string
 		Latitude     float64
 		Longitude    float64
-		CreatedAt    *time.Time
-		UpdatedAt    *time.Time
 	}
 )

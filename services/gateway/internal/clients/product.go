@@ -4,30 +4,36 @@ import (
 	"context"
 
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/models"
+	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	"github.com/ritchieridanko/apotekly/services/shared/contract/apis/v1"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
+	"go.opentelemetry.io/otel/trace"
 )
 
-var productServiceField logger.Field = logger.NewField("service", "product")
+var productLogField logger.Field = logger.NewField("service", "product")
 
 type ProductClient interface {
 	CreateProduct(ctx context.Context, req *models.CreateProductReq) (p *models.Product, err *ce.Error)
-	GetProductByID(ctx context.Context, productID string) (p *models.Product, err *ce.Error)
+	GetProductBySlug(ctx context.Context, req *models.GetProductBySlugReq) (p *models.Product, err *ce.Error)
 	UpdateProduct(ctx context.Context, req *models.UpdateProductReq) (p *models.Product, err *ce.Error)
 	DeleteProduct(ctx context.Context, productID string) (err *ce.Error)
 }
 
 type productClient struct {
 	client apis.ProductServiceClient
+	tracer trace.Tracer
 }
 
-func NewProductClient(c apis.ProductServiceClient) ProductClient {
-	return &productClient{client: c}
+func NewProductClient(c apis.ProductServiceClient, t trace.Tracer) ProductClient {
+	return &productClient{client: c, tracer: t}
 }
 
 func (c *productClient) CreateProduct(ctx context.Context, req *models.CreateProductReq) (*models.Product, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "CreateProduct", constants.TraceAttrClient)
+	defer span.End()
+
 	images := make([]*apis.ProductImageRequest, 0, len(req.Images))
 	for _, image := range req.Images {
 		images = append(images, c.toProductImageRequest(&image))
@@ -60,33 +66,32 @@ func (c *productClient) CreateProduct(ctx context.Context, req *models.CreatePro
 		},
 	)
 	if err != nil {
-		return nil, ce.ToError(
-			err,
-		).Append(
-			productServiceField,
-		)
+		return nil, ce.ToError(err).Append(productLogField)
 	}
 	return c.toProduct(resp.GetProduct()), nil
 }
 
-func (c *productClient) GetProductByID(ctx context.Context, productID string) (*models.Product, *ce.Error) {
-	resp, err := c.client.GetProductByID(
+func (c *productClient) GetProductBySlug(ctx context.Context, req *models.GetProductBySlugReq) (*models.Product, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "GetProductBySlug", constants.TraceAttrClient)
+	defer span.End()
+
+	resp, err := c.client.GetProductBySlug(
 		ctx,
-		&apis.GetProductByIDRequest{
-			ProductId: productID,
+		&apis.GetProductBySlugRequest{
+			ProductSlug:  req.ProductSlug,
+			PharmacySlug: req.PharmacySlug,
 		},
 	)
 	if err != nil {
-		return nil, ce.ToError(
-			err,
-		).Append(
-			productServiceField,
-		)
+		return nil, ce.ToError(err).Append(productLogField)
 	}
 	return c.toProduct(resp.GetProduct()), nil
 }
 
 func (c *productClient) UpdateProduct(ctx context.Context, req *models.UpdateProductReq) (*models.Product, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "UpdateProduct", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.UpdateProduct(
 		ctx,
 		&apis.UpdateProductRequest{
@@ -114,16 +119,15 @@ func (c *productClient) UpdateProduct(ctx context.Context, req *models.UpdatePro
 		},
 	)
 	if err != nil {
-		return nil, ce.ToError(
-			err,
-		).Append(
-			productServiceField,
-		)
+		return nil, ce.ToError(err).Append(productLogField)
 	}
 	return c.toProduct(resp.GetProduct()), nil
 }
 
 func (c *productClient) DeleteProduct(ctx context.Context, productID string) *ce.Error {
+	ctx, span := c.tracer.Start(ctx, "DeleteProduct", constants.TraceAttrClient)
+	defer span.End()
+
 	_, err := c.client.DeleteProduct(
 		ctx,
 		&apis.DeleteProductRequest{
@@ -131,11 +135,7 @@ func (c *productClient) DeleteProduct(ctx context.Context, productID string) *ce
 		},
 	)
 	if err != nil {
-		return ce.ToError(
-			err,
-		).Append(
-			productServiceField,
-		)
+		return ce.ToError(err).Append(productLogField)
 	}
 	return nil
 }
@@ -150,6 +150,7 @@ func (c *productClient) toProduct(p *apis.Product) *models.Product {
 		if image == nil {
 			continue
 		}
+
 		images = append(images, *c.toProductImage(image))
 	}
 
@@ -158,6 +159,7 @@ func (c *productClient) toProduct(p *apis.Product) *models.Product {
 		PharmacyID:     utils.ToUUID(p.GetPharmacyId()),
 		BrandName:      p.GetBrandName(),
 		GenericName:    p.GetGenericName(),
+		Slug:           p.GetSlug(),
 		Description:    p.Description,
 		RequiresRX:     p.GetRequiresRx(),
 		DosageForm:     p.GetDosageForm(),
@@ -178,7 +180,6 @@ func (c *productClient) toProduct(p *apis.Product) *models.Product {
 		RegIdentifier:  p.GetRegIdentifier(),
 		Images:         images,
 		CreatedAt:      utils.ToTime(p.GetCreatedAt()),
-		UpdatedAt:      utils.ToTime(p.GetUpdatedAt()),
 	}
 }
 
@@ -188,9 +189,8 @@ func (c *productClient) toProductImage(pi *apis.ProductImage) *models.ProductIma
 	}
 	return &models.ProductImage{
 		ID:        utils.ToUUID(pi.GetId()),
-		ProductID: utils.ToUUID(pi.GetProductId()),
 		Name:      pi.GetName(),
-		Image:     pi.GetImage(),
+		ImageURL:  pi.GetImageUrl(),
 		AltText:   pi.AltText,
 		SortOrder: int16(pi.GetSortOrder()),
 	}
@@ -201,8 +201,8 @@ func (c *productClient) toProductImageRequest(req *models.ProductImageReq) *apis
 		return nil
 	}
 	return &apis.ProductImageRequest{
-		Name:    req.Name,
-		Url:     req.URL,
-		AltText: req.AltText,
+		Name:     req.Name,
+		ImageUrl: req.ImageURL,
+		AltText:  req.AltText,
 	}
 }

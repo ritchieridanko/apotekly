@@ -8,37 +8,34 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/clients"
+	"github.com/ritchieridanko/apotekly/services/gateway/internal/constants"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/models"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/transport/http/dtos"
-	"github.com/ritchieridanko/apotekly/services/shared/constants"
+	cst "github.com/ritchieridanko/apotekly/services/shared/constants"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/cookie"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/cookie"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 )
 
 type PharmacyHandler struct {
-	phc       clients.PharmacyClient
-	ac        clients.AuthClient
-	validator *validator.Validator
-	cookie    *cookie.Cookie
-	logger    *logger.Logger
+	phc    clients.PharmacyClient
+	ac     clients.AuthClient
+	cookie *cookie.Cookie
+	logger *logger.Logger
 }
 
 func NewPharmacyHandler(
 	phc clients.PharmacyClient,
 	ac clients.AuthClient,
-	v *validator.Validator,
 	c *cookie.Cookie,
 	l *logger.Logger,
 ) *PharmacyHandler {
 	return &PharmacyHandler{
-		phc:       phc,
-		ac:        ac,
-		validator: v,
-		cookie:    c,
-		logger:    l,
+		phc:    phc,
+		ac:     ac,
+		cookie: c,
+		logger: l,
 	}
 }
 
@@ -65,9 +62,9 @@ func (h *PharmacyHandler) CreatePharmacy(ctx *gin.Context) {
 	p, err := h.phc.CreatePharmacy(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
-			constants.MDKeyRole, authCtx.Role,
-			constants.MDKeyIsVerified, strconv.FormatBool(authCtx.IsEmailVerified),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyRole, string(authCtx.Role),
+			cst.MDKeyIsVerified, strconv.FormatBool(authCtx.IsEmailVerified),
 		),
 		&models.CreatePharmacyReq{
 			Name:         payload.Name,
@@ -109,7 +106,7 @@ func (h *PharmacyHandler) CreatePharmacy(ctx *gin.Context) {
 				if at != nil && at.RefreshToken != nil {
 					var duration int
 					if payload.RememberMe {
-						duration = int(at.RefreshToken.ExpiresInSeconds)
+						duration = int(at.RefreshToken.ExpiresInS)
 					}
 
 					h.cookie.Set(
@@ -131,6 +128,7 @@ func (h *PharmacyHandler) CreatePharmacy(ctx *gin.Context) {
 					},
 					nil,
 				)
+
 				return
 			}
 
@@ -151,7 +149,44 @@ func (h *PharmacyHandler) CreatePharmacy(ctx *gin.Context) {
 		ctx,
 		http.StatusCreated,
 		"Pharmacy created successfully",
-		dtos.CreatePharmacyResponse{Pharmacy: h.toPharmacy(p)},
+		dtos.CreatePharmacyResponse{
+			Pharmacy: h.toPharmacy(p),
+		},
+		nil,
+	)
+}
+
+func (h *PharmacyHandler) GetPharmacyBySlug(ctx *gin.Context) {
+	slug := strings.TrimSpace(ctx.Param(constants.URLParamPharmacySlug))
+	if slug == "" {
+		ce.NewError(
+			ce.CodeInvalidParams,
+			ce.MsgInvalidParams,
+			errors.New("pharmacy_slug is empty"),
+		).Bind(
+			ctx,
+		)
+		return
+	}
+
+	p, err := h.phc.GetPharmacyBySlug(
+		utils.CtxWithMetadata(
+			ctx.Request.Context(),
+		),
+		slug,
+	)
+	if err != nil {
+		err.Bind(ctx)
+		return
+	}
+
+	utils.SetHTTPResponse(
+		ctx,
+		http.StatusOK,
+		"Pharmacy retrieved successfully",
+		dtos.GetPharmacyBySlugResponse{
+			Pharmacy: h.toPharmacy(p),
+		},
 		nil,
 	)
 }
@@ -172,8 +207,9 @@ func (h *PharmacyHandler) GetMe(ctx *gin.Context) {
 	p, err := h.phc.GetMe(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
-			constants.MDKeyRole, authCtx.Role,
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyRole, string(authCtx.Role),
+			cst.MDKeyIsVerified, strconv.FormatBool(authCtx.IsEmailVerified),
 		),
 	)
 	if err != nil {
@@ -185,28 +221,9 @@ func (h *PharmacyHandler) GetMe(ctx *gin.Context) {
 		ctx,
 		http.StatusOK,
 		"Pharmacy retrieved successfully",
-		dtos.PharmacyGetMeResponse{Pharmacy: h.toPharmacy(p)},
-		nil,
-	)
-}
-
-func (h *PharmacyHandler) GetPharmacyByID(ctx *gin.Context) {
-	p, err := h.phc.GetPharmacyByID(
-		utils.CtxWithMetadata(
-			ctx.Request.Context(),
-		),
-		ctx.Param(constants.URLParamPharmacyID),
-	)
-	if err != nil {
-		err.Bind(ctx)
-		return
-	}
-
-	utils.SetHTTPResponse(
-		ctx,
-		http.StatusOK,
-		"Pharmacy retrieved successfully",
-		dtos.GetPharmacyByIDResponse{Pharmacy: h.toPharmacy(p)},
+		dtos.PharmacyGetMeResponse{
+			Pharmacy: h.toPharmacy(p),
+		},
 		nil,
 	)
 }
@@ -218,60 +235,23 @@ func (h *PharmacyHandler) GetAllPharmacies(ctx *gin.Context) {
 		return
 	}
 
-	params.SortLocation = utils.ToLowerPtr(utils.TrimSpacePtr(params.SortLocation))
-	params.SortCreatedAt = utils.ToLowerPtr(utils.TrimSpacePtr(params.SortCreatedAt))
-	params.SortUpdatedAt = utils.ToLowerPtr(utils.TrimSpacePtr(params.SortUpdatedAt))
-
-	if params.Page < 1 {
-		params.Page = 1
-	}
-	if params.PageSize <= 0 {
-		params.PageSize = constants.PageDefaultSizePharmacy
-	}
-	if params.PageSize > constants.PageMaxSizePharmacy {
-		params.PageSize = constants.PageMaxSizePharmacy
-	}
-	if params.SortLocation != nil {
-		if ok, why := h.validator.Sorter(*params.SortLocation, "Location sorter"); !ok {
-			ce.NewError(ce.CodeInvalidParams, why, nil).Bind(ctx)
-			return
-		}
-	}
-	if params.SortCreatedAt != nil {
-		if ok, why := h.validator.Sorter(*params.SortCreatedAt, "Creation time sorter"); !ok {
-			ce.NewError(ce.CodeInvalidParams, why, nil).Bind(ctx)
-			return
-		}
-	}
-	if params.SortUpdatedAt != nil {
-		if ok, why := h.validator.Sorter(*params.SortUpdatedAt, "Update time sorter"); !ok {
-			ce.NewError(ce.CodeInvalidParams, why, nil).Bind(ctx)
-			return
-		}
+	limit := params.Limit
+	if limit < 1 {
+		limit = cst.PageDefaultLimitPharmacy
+	} else if limit > cst.PageMaxLimitPharmacy {
+		limit = cst.PageMaxLimitPharmacy
 	}
 
-	requestCtx := ctx.Request.Context()
-	if authCtx := utils.CtxAuth(requestCtx); authCtx != nil {
-		requestCtx = utils.CtxWithMetadata(
-			requestCtx,
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
-		)
-	}
-
-	pss, total, err := h.phc.GetAllPharmacies(
-		requestCtx,
+	pss, nextCursor, hasMore, err := h.phc.GetAllPharmacies(
+		utils.CtxWithOptionalAuth(
+			ctx.Request.Context(),
+		),
 		&models.GetAllPharmaciesReq{
-			Search:    params.Search,
-			RadiusM:   params.RadiusM,
 			Latitude:  params.Latitude,
 			Longitude: params.Longitude,
 
-			ByLocation:  params.SortLocation,
-			ByCreatedAt: params.SortCreatedAt,
-			ByUpdatedAt: params.SortUpdatedAt,
-
-			Page:     int32(params.Page),
-			PageSize: int32(params.PageSize),
+			Cursor: utils.TrimSpacePtr(params.Cursor),
+			Limit:  limit,
 		},
 	)
 	if err != nil {
@@ -291,10 +271,9 @@ func (h *PharmacyHandler) GetAllPharmacies(ctx *gin.Context) {
 		dtos.GetAllPharmaciesResponse{
 			Pharmacies: pharmacies,
 		},
-		&utils.ResponseMetadata{
-			Page:     params.Page,
-			PageSize: params.PageSize,
-			Total:    total,
+		&utils.Pagination{
+			NextCursor: &nextCursor,
+			HasMore:    &hasMore,
 		},
 	)
 }
@@ -321,8 +300,9 @@ func (h *PharmacyHandler) UpdatePharmacy(ctx *gin.Context) {
 	p, err := h.phc.UpdatePharmacy(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
-			constants.MDKeyRole, authCtx.Role,
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyRole, string(authCtx.Role),
+			cst.MDKeyIsVerified, strconv.FormatBool(authCtx.IsEmailVerified),
 		),
 		&models.UpdatePharmacyReq{
 			Name:         payload.Name,
@@ -353,13 +333,15 @@ func (h *PharmacyHandler) UpdatePharmacy(ctx *gin.Context) {
 		ctx,
 		http.StatusOK,
 		"Pharmacy updated successfully",
-		dtos.UpdatePharmacyResponse{Pharmacy: h.toPharmacy(p)},
+		dtos.UpdatePharmacyResponse{
+			Pharmacy: h.toPharmacy(p),
+		},
 		nil,
 	)
 }
 
-func (h *PharmacyHandler) UpdateProfilePicture(ctx *gin.Context) {
-	var payload dtos.PharmacyUpdateProfilePictureRequest
+func (h *PharmacyHandler) UpdatePharmacyAvatar(ctx *gin.Context) {
+	var payload dtos.UpdatePharmacyAvatarRequest
 	if err := ctx.ShouldBindJSON(&payload); err != nil {
 		ce.NewError(ce.CodeInvalidPayload, ce.MsgInvalidPayload, err).Bind(ctx)
 		return
@@ -387,14 +369,15 @@ func (h *PharmacyHandler) UpdateProfilePicture(ctx *gin.Context) {
 		return
 	}
 
-	p, err := h.phc.UpdateProfilePicture(
+	p, err := h.phc.UpdatePharmacyAvatar(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
-			constants.MDKeyRole, authCtx.Role,
-			constants.MDKeyPharmacyID, authCtx.PharmacyID.String(),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyRole, string(authCtx.Role),
+			cst.MDKeyIsVerified, strconv.FormatBool(authCtx.IsEmailVerified),
+			cst.MDKeyPharmacyID, authCtx.PharmacyID.String(),
 		),
-		payload.ProfilePictureURL,
+		payload.AvatarURL,
 	)
 	if err != nil {
 		err.Bind(ctx)
@@ -404,14 +387,16 @@ func (h *PharmacyHandler) UpdateProfilePicture(ctx *gin.Context) {
 	utils.SetHTTPResponse(
 		ctx,
 		http.StatusOK,
-		"Profile picture updated successfully",
-		dtos.PharmacyUpdateProfilePictureResponse{Pharmacy: h.toPharmacy(p)},
+		"Avatar updated successfully",
+		dtos.UpdatePharmacyAvatarResponse{
+			Pharmacy: h.toPharmacy(p),
+		},
 		nil,
 	)
 }
 
-func (h *PharmacyHandler) UpdateProfileBanner(ctx *gin.Context) {
-	var payload dtos.PharmacyUpdateProfileBannerRequest
+func (h *PharmacyHandler) UpdatePharmacyBanner(ctx *gin.Context) {
+	var payload dtos.UpdatePharmacyBannerRequest
 	if err := ctx.ShouldBindJSON(&payload); err != nil {
 		ce.NewError(ce.CodeInvalidPayload, ce.MsgInvalidPayload, err).Bind(ctx)
 		return
@@ -439,14 +424,15 @@ func (h *PharmacyHandler) UpdateProfileBanner(ctx *gin.Context) {
 		return
 	}
 
-	p, err := h.phc.UpdateProfileBanner(
+	p, err := h.phc.UpdatePharmacyBanner(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
-			constants.MDKeyRole, authCtx.Role,
-			constants.MDKeyPharmacyID, authCtx.PharmacyID.String(),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyRole, string(authCtx.Role),
+			cst.MDKeyIsVerified, strconv.FormatBool(authCtx.IsEmailVerified),
+			cst.MDKeyPharmacyID, authCtx.PharmacyID.String(),
 		),
-		payload.ProfileBannerURL,
+		payload.BannerURL,
 	)
 	if err != nil {
 		err.Bind(ctx)
@@ -456,13 +442,27 @@ func (h *PharmacyHandler) UpdateProfileBanner(ctx *gin.Context) {
 	utils.SetHTTPResponse(
 		ctx,
 		http.StatusOK,
-		"Profile banner updated successfully",
-		dtos.PharmacyUpdateProfileBannerResponse{Pharmacy: h.toPharmacy(p)},
+		"Banner updated successfully",
+		dtos.UpdatePharmacyBannerResponse{
+			Pharmacy: h.toPharmacy(p),
+		},
 		nil,
 	)
 }
 
 func (h *PharmacyHandler) VerifyPharmacy(ctx *gin.Context) {
+	pharmacyID := strings.TrimSpace(ctx.Param(constants.URLParamPharmacyID))
+	if pharmacyID == "" {
+		ce.NewError(
+			ce.CodeInvalidParams,
+			ce.MsgInvalidParams,
+			errors.New("pharmacy_id is empty"),
+		).Bind(
+			ctx,
+		)
+		return
+	}
+
 	authCtx := utils.CtxAuth(ctx.Request.Context())
 	if authCtx == nil {
 		ce.NewError(
@@ -478,11 +478,11 @@ func (h *PharmacyHandler) VerifyPharmacy(ctx *gin.Context) {
 	err := h.phc.VerifyPharmacy(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
-			constants.MDKeyRole, authCtx.Role,
-			constants.MDKeyIsVerified, strconv.FormatBool(authCtx.IsEmailVerified),
+			cst.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+			cst.MDKeyRole, string(authCtx.Role),
+			cst.MDKeyIsVerified, strconv.FormatBool(authCtx.IsEmailVerified),
 		),
-		ctx.Param(constants.URLParamPharmacyID),
+		pharmacyID,
 	)
 	if err != nil {
 		err.Bind(ctx)
@@ -503,30 +503,31 @@ func (h *PharmacyHandler) toPharmacy(p *models.Pharmacy) *dtos.Pharmacy {
 		return nil
 	}
 	return &dtos.Pharmacy{
-		ID:             p.ID.String(),
-		Name:           p.Name,
-		LegalName:      p.LegalName,
-		Description:    p.Description,
-		Status:         p.Status,
-		OnlineHours:    p.OnlineHours,
-		Country:        p.Country,
-		Subdivision1:   p.Subdivision1,
-		Subdivision2:   p.Subdivision2,
-		Subdivision3:   p.Subdivision3,
-		Subdivision4:   p.Subdivision4,
-		Street:         p.Street,
-		PostalCode:     p.PostalCode,
-		Latitude:       p.Latitude,
-		Longitude:      p.Longitude,
-		Email:          p.Email,
-		Phone:          p.Phone,
-		Website:        p.Website,
-		Whatsapp:       p.Whatsapp,
-		ProfilePicture: p.ProfilePicture,
-		ProfileBanner:  p.ProfileBanner,
-		VerifiedAt:     p.VerifiedAt,
-		CreatedAt:      p.CreatedAt,
-		UpdatedAt:      p.UpdatedAt,
+		ID:            p.ID.String(),
+		Name:          p.Name,
+		LegalName:     p.LegalName,
+		Slug:          p.Slug,
+		Description:   p.Description,
+		Status:        p.Status,
+		IsOperational: p.IsOperational,
+		OnlineHours:   p.OnlineHours,
+		Country:       p.Country,
+		Subdivision1:  p.Subdivision1,
+		Subdivision2:  p.Subdivision2,
+		Subdivision3:  p.Subdivision3,
+		Subdivision4:  p.Subdivision4,
+		Street:        p.Street,
+		PostalCode:    p.PostalCode,
+		Latitude:      p.Latitude,
+		Longitude:     p.Longitude,
+		Email:         p.Email,
+		Phone:         p.Phone,
+		Website:       p.Website,
+		Whatsapp:      p.Whatsapp,
+		AvatarURL:     p.AvatarURL,
+		BannerURL:     p.BannerURL,
+		VerifiedAt:    p.VerifiedAt,
+		CreatedAt:     p.CreatedAt,
 	}
 }
 
@@ -535,14 +536,13 @@ func (h *PharmacyHandler) toPharmacySummary(ps *models.PharmacySummary) *dtos.Ph
 		return nil
 	}
 	return &dtos.PharmacySummary{
-		ID:             ps.ID.String(),
-		Name:           ps.Name,
-		LegalName:      ps.LegalName,
-		OnlineHours:    ps.OnlineHours,
-		ProfilePicture: ps.ProfilePicture,
-		DistanceM:      ps.DistanceM,
-		CreatedAt:      ps.CreatedAt,
-		UpdatedAt:      ps.UpdatedAt,
+		ID:          ps.ID.String(),
+		Name:        ps.Name,
+		Slug:        ps.Slug,
+		OnlineHours: ps.OnlineHours,
+		DistanceM:   ps.DistanceM,
+		AvatarURL:   ps.AvatarURL,
+		CreatedAt:   ps.CreatedAt,
 	}
 }
 
@@ -551,7 +551,7 @@ func (h *PharmacyHandler) toAccessToken(at *models.AuthToken) *dtos.AccessToken 
 		return nil
 	}
 	return &dtos.AccessToken{
-		Token:            at.AccessToken.Token,
-		ExpiresInSeconds: at.AccessToken.ExpiresInSeconds,
+		Token:      at.AccessToken.Token,
+		ExpiresInS: at.AccessToken.ExpiresInS,
 	}
 }

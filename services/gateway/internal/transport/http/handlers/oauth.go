@@ -6,13 +6,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/clients"
+	"github.com/ritchieridanko/apotekly/services/gateway/internal/constants"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/models"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/transport/http/dtos"
-	"github.com/ritchieridanko/apotekly/services/shared/constants"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/cookie"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
+	cst "github.com/ritchieridanko/apotekly/services/shared/constants"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/cookie"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/validator"
 )
 
 type OAuthHandler struct {
@@ -86,8 +87,8 @@ func (h *OAuthHandler) Callback(ctx *gin.Context) {
 	at, err := h.oac.Callback(
 		utils.CtxWithMetadata(
 			ctx.Request.Context(),
-			constants.MDKeyIPAddress, ip,
-			constants.MDKeyUserAgent, ua,
+			cst.MDKeyIPAddress, ip,
+			cst.MDKeyUserAgent, ua,
 		),
 		&models.OAuthCallbackReq{
 			Code:     params.Code,
@@ -105,12 +106,12 @@ func (h *OAuthHandler) Callback(ctx *gin.Context) {
 			constants.CookieKeyRefreshToken,
 			at.RefreshToken.Token,
 			"/",
-			int(at.RefreshToken.ExpiresInSeconds),
+			int(at.RefreshToken.ExpiresInS),
 		)
 	}
 
 	ctx.Redirect(
 		http.StatusTemporaryRedirect,
-		h.clientAddr+"/auth/oauth-callback?token="+at.AccessToken.Token+"&exp_s="+strconv.FormatUint(at.AccessToken.ExpiresInSeconds, 10),
+		h.clientAddr+"/auth/oauth-callback?token="+at.AccessToken.Token+"&exp_s="+strconv.FormatUint(at.AccessToken.ExpiresInS, 10),
 	)
 }

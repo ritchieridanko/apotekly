@@ -9,9 +9,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/jwt"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/jwt"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 )
 
 const (
@@ -19,10 +19,15 @@ const (
 	authType   string = "bearer"
 )
 
-func Auth(j *jwt.JWT) gin.HandlerFunc {
+func Auth(j *jwt.JWT, optional bool) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		authorization := strings.TrimSpace(ctx.GetHeader(authHeader))
 		if len(authorization) == 0 {
+			if optional {
+				ctx.Next()
+				return
+			}
+
 			ce.NewError(
 				ce.CodeUnauthenticated,
 				ce.MsgUnauthenticated,
@@ -37,6 +42,11 @@ func Auth(j *jwt.JWT) gin.HandlerFunc {
 
 		auth := strings.Split(authorization, " ")
 		if len(auth) != 2 || strings.ToLower(auth[0]) != authType {
+			if optional {
+				ctx.Next()
+				return
+			}
+
 			ce.NewError(
 				ce.CodeUnauthenticated,
 				ce.MsgUnauthenticated,
@@ -52,6 +62,11 @@ func Auth(j *jwt.JWT) gin.HandlerFunc {
 
 		claim, err := j.Parse(auth[1])
 		if err != nil {
+			if optional {
+				ctx.Next()
+				return
+			}
+
 			switch {
 			case
 				errors.Is(err, ce.ErrInvalidJWTClaim),
@@ -96,48 +111,7 @@ func Auth(j *jwt.JWT) gin.HandlerFunc {
 				},
 			),
 		)
-		ctx.Next()
-	}
-}
 
-func AuthOptional(j *jwt.JWT) gin.HandlerFunc {
-	return func(ctx *gin.Context) {
-		authorization := strings.TrimSpace(ctx.GetHeader(authHeader))
-		if len(authorization) == 0 {
-			ctx.Next()
-			return
-		}
-
-		auth := strings.Split(authorization, " ")
-		if len(auth) != 2 || strings.ToLower(auth[0]) != authType {
-			ctx.Next()
-			return
-		}
-
-		claim, err := j.Parse(auth[1])
-		if err != nil {
-			ctx.Next()
-			return
-		}
-
-		var pharmacyID *uuid.UUID
-		if claim.Role == constants.RolePharmacy && claim.PharmacyID != nil {
-			id := utils.ToUUID(*claim.PharmacyID)
-			pharmacyID = &id
-		}
-
-		ctx.Request = ctx.Request.WithContext(
-			context.WithValue(
-				ctx.Request.Context(),
-				constants.CtxKeyAuth,
-				&utils.AuthContext{
-					AuthID:          claim.AuthID,
-					Role:            claim.Role,
-					IsEmailVerified: claim.IsEmailVerified,
-					PharmacyID:      pharmacyID,
-				},
-			),
-		)
 		ctx.Next()
 	}
 }

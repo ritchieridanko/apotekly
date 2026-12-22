@@ -65,8 +65,8 @@ type (
 // Responses
 type (
 	AccessToken struct {
-		Token            string `json:"token"`
-		ExpiresInSeconds uint64 `json:"expires_in_seconds"`
+		Token      string `json:"token"`
+		ExpiresInS uint64 `json:"expires_in_s"`
 	}
 
 	Auth struct {
@@ -76,7 +76,7 @@ type (
 	}
 
 	ChangeEmailResponse struct {
-		Email string `json:"email"`
+		Recipient string `json:"recipient"`
 	}
 
 	IsEmailAvailableResponse struct {
@@ -88,11 +88,11 @@ type (
 	}
 
 	ResendVerificationResponse struct {
-		Email string `json:"email"`
+		Recipient string `json:"recipient"`
 	}
 
 	ResetPasswordResponse struct {
-		Email string `json:"email"`
+		Recipient string `json:"recipient"`
 	}
 
 	RotateAuthTokenResponse struct {

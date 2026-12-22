@@ -33,18 +33,11 @@ type (
 
 	GetAllPharmaciesRequest struct {
 		// Queries
-		Search    *string  `form:"search"`
-		RadiusM   *uint32  `form:"radius_m"`
 		Latitude  *float64 `form:"latitude"`
 		Longitude *float64 `form:"longitude"`
 
-		// Sorters
-		SortLocation  *string `form:"sort_location"` // e.g., "asc" or "desc"
-		SortCreatedAt *string `form:"sort_created_at"`
-		SortUpdatedAt *string `form:"sort_updated_at"`
-
 		// Pagination
-		PaginationParams
+		CursorPaginationParams
 	}
 
 	UpdatePharmacyRequest struct {
@@ -67,53 +60,53 @@ type (
 		Whatsapp     *string          `json:"whatsapp"`
 	}
 
-	PharmacyUpdateProfilePictureRequest struct {
-		ProfilePictureURL string `json:"profile_picture_url" binding:"required"`
+	UpdatePharmacyAvatarRequest struct {
+		AvatarURL string `json:"avatar_url" binding:"required"`
 	}
 
-	PharmacyUpdateProfileBannerRequest struct {
-		ProfileBannerURL string `json:"profile_banner_url" binding:"required"`
+	UpdatePharmacyBannerRequest struct {
+		BannerURL string `json:"banner_url" binding:"required"`
 	}
 )
 
 // Responses
 type (
 	Pharmacy struct {
-		ID             string           `json:"id"`
-		Name           string           `json:"name"`
-		LegalName      *string          `json:"legal_name"`
-		Description    *string          `json:"description"`
-		Status         string           `json:"status"`
-		OnlineHours    *json.RawMessage `json:"online_hours"`
-		Country        string           `json:"country"`
-		Subdivision1   *string          `json:"subdivision_1"`
-		Subdivision2   *string          `json:"subdivision_2"`
-		Subdivision3   *string          `json:"subdivision_3"`
-		Subdivision4   *string          `json:"subdivision_4"`
-		Street         string           `json:"street"`
-		PostalCode     string           `json:"postal_code"`
-		Latitude       float64          `json:"latitude"`
-		Longitude      float64          `json:"longitude"`
-		Email          *string          `json:"email"`
-		Phone          *string          `json:"phone"`
-		Website        *string          `json:"website"`
-		Whatsapp       *string          `json:"whatsapp"`
-		ProfilePicture *string          `json:"profile_picture"`
-		ProfileBanner  *string          `json:"profile_banner"`
-		VerifiedAt     *time.Time       `json:"verified_at"`
-		CreatedAt      *time.Time       `json:"created_at"`
-		UpdatedAt      *time.Time       `json:"updated_at"`
+		ID            string           `json:"id"`
+		Name          string           `json:"name"`
+		LegalName     *string          `json:"legal_name"`
+		Slug          string           `json:"slug"`
+		Description   *string          `json:"description"`
+		Status        string           `json:"status"`
+		IsOperational bool             `json:"is_operational"`
+		OnlineHours   *json.RawMessage `json:"online_hours"`
+		Country       string           `json:"country"`
+		Subdivision1  *string          `json:"subdivision_1"`
+		Subdivision2  *string          `json:"subdivision_2"`
+		Subdivision3  *string          `json:"subdivision_3"`
+		Subdivision4  *string          `json:"subdivision_4"`
+		Street        string           `json:"street"`
+		PostalCode    string           `json:"postal_code"`
+		Latitude      float64          `json:"latitude"`
+		Longitude     float64          `json:"longitude"`
+		Email         *string          `json:"email"`
+		Phone         *string          `json:"phone"`
+		Website       *string          `json:"website"`
+		Whatsapp      *string          `json:"whatsapp"`
+		AvatarURL     *string          `json:"avatar_url"`
+		BannerURL     *string          `json:"banner_url"`
+		VerifiedAt    *time.Time       `json:"verified_at"`
+		CreatedAt     *time.Time       `json:"created_at"`
 	}
 
 	PharmacySummary struct {
-		ID             string           `json:"id"`
-		Name           string           `json:"name"`
-		LegalName      *string          `json:"legal_name"`
-		OnlineHours    *json.RawMessage `json:"online_hours"`
-		ProfilePicture *string          `json:"profile_picture"`
-		DistanceM      *float64         `json:"distance_m"`
-		CreatedAt      *time.Time       `json:"created_at"`
-		UpdatedAt      *time.Time       `json:"updated_at"`
+		ID          string           `json:"id"`
+		Name        string           `json:"name"`
+		Slug        string           `json:"slug"`
+		OnlineHours *json.RawMessage `json:"online_hours"`
+		DistanceM   *float64         `json:"distance_m"`
+		AvatarURL   *string          `json:"avatar_url"`
+		CreatedAt   *time.Time       `json:"created_at"`
 	}
 
 	CreatePharmacyResponse struct {
@@ -125,7 +118,7 @@ type (
 		Pharmacy *Pharmacy `json:"pharmacy,omitempty"`
 	}
 
-	GetPharmacyByIDResponse struct {
+	GetPharmacyBySlugResponse struct {
 		Pharmacy *Pharmacy `json:"pharmacy,omitempty"`
 	}
 
@@ -137,11 +130,11 @@ type (
 		Pharmacy *Pharmacy `json:"pharmacy,omitempty"`
 	}
 
-	PharmacyUpdateProfilePictureResponse struct {
+	UpdatePharmacyAvatarResponse struct {
 		Pharmacy *Pharmacy `json:"pharmacy,omitempty"`
 	}
 
-	PharmacyUpdateProfileBannerResponse struct {
+	UpdatePharmacyBannerResponse struct {
 		Pharmacy *Pharmacy `json:"pharmacy,omitempty"`
 	}
 )

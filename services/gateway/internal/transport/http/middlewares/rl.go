@@ -9,11 +9,11 @@ import (
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/models"
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/repositories/cache"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 )
 
-const ctxTimeout time.Duration = 100 * time.Millisecond
+const rateLimiterTimeout time.Duration = 100 * time.Millisecond
 
 type RateLimiterMiddleware struct {
 	cache  cache.RateLimiterCache
@@ -26,12 +26,13 @@ func NewRateLimiterMiddleware(cc cache.RateLimiterCache, l *logger.Logger) *Rate
 
 func (m *RateLimiterMiddleware) LimitByIPAddress(namespace string, window time.Duration, limit uint16) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		c, cancel := context.WithTimeout(context.Background(), ctxTimeout)
+		ip := ctx.ClientIP()
+
+		mwCtx, cancel := context.WithTimeout(context.Background(), rateLimiterTimeout)
 		defer cancel()
 
-		ip := ctx.ClientIP()
 		err := m.cache.LimitByFixedWindow(
-			c,
+			mwCtx,
 			&models.LimitByFixedWindowRL{
 				IPAddress: ip,
 				Namespace: namespace,
@@ -41,8 +42,8 @@ func (m *RateLimiterMiddleware) LimitByIPAddress(namespace string, window time.D
 		)
 		if err != nil && err.Code() == ce.CodeCacheScriptExec {
 			m.logger.Warn(
-				c,
-				"failed to execute rate limiter, falling back to allow request",
+				mwCtx,
+				"failed to rate limit, falling back to allow request",
 				err.Append(
 					logger.NewField("ip_address", ip),
 					logger.NewField("error_code", err.Code()),
@@ -66,9 +67,6 @@ func (m *RateLimiterMiddleware) LimitByIPAddress(namespace string, window time.D
 // NOTE: Shall be placed AFTER the Auth() middleware
 func (m *RateLimiterMiddleware) LimitByAuthID(namespace string, window time.Duration, limit uint16) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		c, cancel := context.WithTimeout(context.Background(), ctxTimeout)
-		defer cancel()
-
 		authCtx := utils.CtxAuth(ctx.Request.Context())
 		if authCtx == nil {
 			ce.NewError(
@@ -83,8 +81,11 @@ func (m *RateLimiterMiddleware) LimitByAuthID(namespace string, window time.Dura
 			return
 		}
 
+		mwCtx, cancel := context.WithTimeout(context.Background(), rateLimiterTimeout)
+		defer cancel()
+
 		err := m.cache.LimitBySlidingWindow(
-			c,
+			mwCtx,
 			&models.LimitBySlidingWindowRL{
 				AuthID:    authCtx.AuthID,
 				Namespace: namespace,
@@ -95,8 +96,8 @@ func (m *RateLimiterMiddleware) LimitByAuthID(namespace string, window time.Dura
 		)
 		if err != nil && err.Code() == ce.CodeCacheScriptExec {
 			m.logger.Warn(
-				c,
-				"failed to execute rate limiter, falling back to allow request",
+				mwCtx,
+				"failed to rate limit, falling back to allow request",
 				err.Append(
 					logger.NewField("auth_id", authCtx.AuthID),
 					logger.NewField("error_code", err.Code()),

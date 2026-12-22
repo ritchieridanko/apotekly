@@ -11,15 +11,18 @@ import (
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/transport/http/server"
 	infcc "github.com/ritchieridanko/apotekly/services/shared/infra/cache"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/cookie"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/jwt"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/cookie"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/jwt"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/validator"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type Container struct {
 	config *configs.Config
 	cache  *infcc.Cache
 	logger *logger.Logger
+	tracer trace.Tracer
 
 	ac  clients.AuthClient
 	oac clients.OAuthClient
@@ -53,18 +56,19 @@ func Init(cfg *configs.Config, inf *infra.Infra) *Container {
 	// Infra
 	cc := infcc.NewCache(inf.Cache())
 	l := logger.NewLogger(inf.Logger())
+	t := otel.Tracer(cfg.App.Name)
 
 	// Clients
-	ac := clients.NewAuthClient(inf.AuthService().AuthClient())
-	oac := clients.NewOAuthClient(inf.AuthService().OAuthClient())
-	phc := clients.NewPharmacyClient(inf.PharmacyService().PharmacyClient())
-	prc := clients.NewProductClient(inf.ProductService().ProductClient())
-	pic := clients.NewProductImageClient(inf.ProductService().ProductImageClient())
-	uc := clients.NewUserClient(inf.UserService().UserClient())
-	uac := clients.NewAddressClient(inf.UserService().AddressClient())
+	ac := clients.NewAuthClient(inf.AuthService().AuthClient(), t)
+	oac := clients.NewOAuthClient(inf.AuthService().OAuthClient(), t)
+	phc := clients.NewPharmacyClient(inf.PharmacyService().PharmacyClient(), t)
+	prc := clients.NewProductClient(inf.ProductService().ProductClient(), t)
+	pic := clients.NewProductImageClient(inf.ProductService().ProductImageClient(), t)
+	uc := clients.NewUserClient(inf.UserService().UserClient(), t)
+	uac := clients.NewAddressClient(inf.UserService().AddressClient(), t)
 
 	// Caches
-	rlcc := cache.NewRateLimiterCache(cc)
+	rlcc := cache.NewRateLimiterCache(cc, t)
 
 	// Utils
 	c := cookie.Init(cfg.App.Env, "")
@@ -74,7 +78,7 @@ func Init(cfg *configs.Config, inf *infra.Infra) *Container {
 	// Handlers
 	ah := handlers.NewAuthHandler(ac, v, c)
 	oah := handlers.NewOAuthHandler(cfg.Client.Addr, oac, v, c)
-	phh := handlers.NewPharmacyHandler(phc, ac, v, c, l)
+	phh := handlers.NewPharmacyHandler(phc, ac, c, l)
 	prh := handlers.NewProductHandler(prc)
 	pih := handlers.NewProductImageHandler(pic)
 	uh := handlers.NewUserHandler(uc)
@@ -93,6 +97,7 @@ func Init(cfg *configs.Config, inf *infra.Infra) *Container {
 		config:    cfg,
 		cache:     cc,
 		logger:    l,
+		tracer:    t,
 		ac:        ac,
 		oac:       oac,
 		phc:       phc,

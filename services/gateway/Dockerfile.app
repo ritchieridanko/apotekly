@@ -1,5 +1,5 @@
-# ---------- Build Stage ----------
-FROM golang:1.25.0-alpine3.22 AS builder
+# ---------- BUILD STAGE ----------
+FROM golang:1.26.0-alpine3.22 AS builder
 
 # Install build dependencies
 RUN apk add --no-cache git
@@ -20,15 +20,19 @@ COPY services/shared/infra/cache ../shared/infra/cache
 COPY services/shared/infra/logger ../shared/infra/logger
 COPY services/shared/infra/services ../shared/infra/services
 COPY services/shared/infra/tracer ../shared/infra/tracer
-COPY services/shared/utils ../shared/utils
+COPY services/shared/libs/ce ../shared/libs/ce
+COPY services/shared/libs/cookie ../shared/libs/cookie
+COPY services/shared/libs/jwt ../shared/libs/jwt
+COPY services/shared/libs/utils ../shared/libs/utils
+COPY services/shared/libs/validator ../shared/libs/validator
 COPY services/gateway/cmd/app ./cmd/app
 COPY services/gateway/configs ./configs
 COPY services/gateway/internal ./internal
 
-# Build binary
+# Build app binary
 RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o bin/app cmd/app/main.go
 
-# ---------- Runtime Stage ----------
+# ---------- RUNTIME STAGE ----------
 FROM alpine:3.22
 
 # Install runtime dependencies
@@ -37,12 +41,12 @@ RUN apk add --no-cache ca-certificates wget
 # Set work directory
 WORKDIR /root
 
-# Copy from the Build Stage
+# Copy from the build stage
 COPY --from=builder /app/gateway/bin ./bin
 COPY --from=builder /app/gateway/configs ./configs
 
 # Expose port
 EXPOSE 8080
 
-# Set entry point
+# Set entrypoint
 ENTRYPOINT ["./bin/app"]

@@ -4,31 +4,36 @@ import (
 	"context"
 
 	"github.com/ritchieridanko/apotekly/services/gateway/internal/models"
+	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	"github.com/ritchieridanko/apotekly/services/shared/contract/apis/v1"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"go.opentelemetry.io/otel/trace"
 )
 
-var addressServiceField logger.Field = logger.NewField("service", "user.address")
+var addressLogField logger.Field = logger.NewField("service", "user.address")
 
 type AddressClient interface {
 	CreateAddress(ctx context.Context, req *models.CreateAddressReq) (a *models.Address, err *ce.Error)
 	GetAllAddresses(ctx context.Context, req *models.GetAllAddressesReq) (as []models.Address, total int64, err *ce.Error)
 	UpdateAddress(ctx context.Context, req *models.UpdateAddressReq) (a *models.Address, err *ce.Error)
-	DeleteAddress(ctx context.Context, addressID uint64) (err *ce.Error)
 	SetPrimaryAddress(ctx context.Context, addressID uint64) (a *models.Address, err *ce.Error)
+	DeleteAddress(ctx context.Context, addressID uint64) (err *ce.Error)
 }
 
 type addressClient struct {
 	client apis.AddressServiceClient
+	tracer trace.Tracer
 }
 
-func NewAddressClient(c apis.AddressServiceClient) AddressClient {
-	return &addressClient{client: c}
+func NewAddressClient(c apis.AddressServiceClient, t trace.Tracer) AddressClient {
+	return &addressClient{client: c, tracer: t}
 }
 
 func (c *addressClient) CreateAddress(ctx context.Context, req *models.CreateAddressReq) (*models.Address, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "CreateAddress", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.CreateAddress(
 		ctx,
 		&apis.CreateAddressRequest{
@@ -49,29 +54,24 @@ func (c *addressClient) CreateAddress(ctx context.Context, req *models.CreateAdd
 		},
 	)
 	if err != nil {
-		return nil, ce.ToError(
-			err,
-		).Append(
-			addressServiceField,
-		)
+		return nil, ce.ToError(err).Append(addressLogField)
 	}
 	return c.toAddress(resp.GetAddress()), nil
 }
 
 func (c *addressClient) GetAllAddresses(ctx context.Context, req *models.GetAllAddressesReq) ([]models.Address, int64, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "GetAllAddresses", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.GetAllAddresses(
 		ctx,
 		&apis.GetAllAddressesRequest{
-			Page:     req.Page,
-			PageSize: req.PageSize,
+			Page: int32(req.Page),
+			Size: int32(req.Size),
 		},
 	)
 	if err != nil {
-		return nil, 0, ce.ToError(
-			err,
-		).Append(
-			addressServiceField,
-		)
+		return nil, 0, ce.ToError(err).Append(addressLogField)
 	}
 
 	as := make([]models.Address, 0, len(resp.GetAddresses()))
@@ -79,6 +79,7 @@ func (c *addressClient) GetAllAddresses(ctx context.Context, req *models.GetAllA
 		if a == nil {
 			continue
 		}
+
 		as = append(as, *c.toAddress(a))
 	}
 
@@ -86,6 +87,9 @@ func (c *addressClient) GetAllAddresses(ctx context.Context, req *models.GetAllA
 }
 
 func (c *addressClient) UpdateAddress(ctx context.Context, req *models.UpdateAddressReq) (*models.Address, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "UpdateAddress", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.UpdateAddress(
 		ctx,
 		&apis.UpdateAddressRequest{
@@ -107,33 +111,15 @@ func (c *addressClient) UpdateAddress(ctx context.Context, req *models.UpdateAdd
 		},
 	)
 	if err != nil {
-		return nil, ce.ToError(
-			err,
-		).Append(
-			addressServiceField,
-		)
+		return nil, ce.ToError(err).Append(addressLogField)
 	}
 	return c.toAddress(resp.GetAddress()), nil
 }
 
-func (c *addressClient) DeleteAddress(ctx context.Context, addressID uint64) *ce.Error {
-	_, err := c.client.DeleteAddress(
-		ctx,
-		&apis.DeleteAddressRequest{
-			AddressId: addressID,
-		},
-	)
-	if err != nil {
-		return ce.ToError(
-			err,
-		).Append(
-			addressServiceField,
-		)
-	}
-	return nil
-}
-
 func (c *addressClient) SetPrimaryAddress(ctx context.Context, addressID uint64) (*models.Address, *ce.Error) {
+	ctx, span := c.tracer.Start(ctx, "SetPrimaryAddress", constants.TraceAttrClient)
+	defer span.End()
+
 	resp, err := c.client.SetPrimaryAddress(
 		ctx,
 		&apis.SetPrimaryAddressRequest{
@@ -141,13 +127,25 @@ func (c *addressClient) SetPrimaryAddress(ctx context.Context, addressID uint64)
 		},
 	)
 	if err != nil {
-		return nil, ce.ToError(
-			err,
-		).Append(
-			addressServiceField,
-		)
+		return nil, ce.ToError(err).Append(addressLogField)
 	}
 	return c.toAddress(resp.GetAddress()), nil
+}
+
+func (c *addressClient) DeleteAddress(ctx context.Context, addressID uint64) *ce.Error {
+	ctx, span := c.tracer.Start(ctx, "DeleteAddress", constants.TraceAttrClient)
+	defer span.End()
+
+	_, err := c.client.DeleteAddress(
+		ctx,
+		&apis.DeleteAddressRequest{
+			AddressId: addressID,
+		},
+	)
+	if err != nil {
+		return ce.ToError(err).Append(addressLogField)
+	}
+	return nil
 }
 
 func (c *addressClient) toAddress(a *apis.Address) *models.Address {
@@ -170,7 +168,5 @@ func (c *addressClient) toAddress(a *apis.Address) *models.Address {
 		PostalCode:   a.GetPostalCode(),
 		Latitude:     a.GetLatitude(),
 		Longitude:    a.GetLongitude(),
-		CreatedAt:    utils.ToTime(a.GetCreatedAt()),
-		UpdatedAt:    utils.ToTime(a.GetUpdatedAt()),
 	}
 }
