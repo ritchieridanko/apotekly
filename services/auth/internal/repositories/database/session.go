@@ -6,8 +6,10 @@ import (
 	"fmt"
 
 	"github.com/ritchieridanko/apotekly/services/auth/internal/models"
+	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	db "github.com/ritchieridanko/apotekly/services/shared/infra/database"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type SessionDatabase interface {
@@ -20,13 +22,17 @@ type SessionDatabase interface {
 
 type sessionDatabase struct {
 	database *db.Database
+	tracer   trace.Tracer
 }
 
-func NewSessionDatabase(db *db.Database) SessionDatabase {
-	return &sessionDatabase{database: db}
+func NewSessionDatabase(db *db.Database, t trace.Tracer) SessionDatabase {
+	return &sessionDatabase{database: db, tracer: t}
 }
 
 func (d *sessionDatabase) Create(ctx context.Context, data *models.CreateSession) *ce.Error {
+	ctx, span := d.tracer.Start(ctx, "CreateSession", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		INSERT INTO sessions (
 			parent_id, auth_id, refresh_token,
@@ -58,6 +64,9 @@ func (d *sessionDatabase) Create(ctx context.Context, data *models.CreateSession
 }
 
 func (d *sessionDatabase) GetByRefreshToken(ctx context.Context, refreshToken string) (*models.Session, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetSessionByRefreshToken", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		SELECT
 			id, auth_id, refresh_token,
@@ -73,7 +82,7 @@ func (d *sessionDatabase) GetByRefreshToken(ctx context.Context, refreshToken st
 	}
 
 	var s models.Session
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		refreshToken,
 	).Scan(
@@ -86,6 +95,7 @@ func (d *sessionDatabase) GetByRefreshToken(ctx context.Context, refreshToken st
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to get session by refresh token: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return nil, ce.NewError(
 				ce.CodeSessionNotFound,
@@ -104,6 +114,9 @@ func (d *sessionDatabase) GetByRefreshToken(ctx context.Context, refreshToken st
 }
 
 func (d *sessionDatabase) Revoke(ctx context.Context, params *models.RevokeSession) (*models.Session, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "RevokeSession", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		UPDATE
 			sessions
@@ -119,7 +132,7 @@ func (d *sessionDatabase) Revoke(ctx context.Context, params *models.RevokeSessi
 	`
 
 	var s models.Session
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		params.RefreshToken,
 		params.ExpiresAt,
@@ -132,6 +145,7 @@ func (d *sessionDatabase) Revoke(ctx context.Context, params *models.RevokeSessi
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to revoke session: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return nil, ce.NewError(
 				ce.CodeSessionNotFound,
@@ -150,6 +164,9 @@ func (d *sessionDatabase) Revoke(ctx context.Context, params *models.RevokeSessi
 }
 
 func (d *sessionDatabase) RevokeActive(ctx context.Context, params *models.RevokeActiveSession) (uint64, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "RevokeActiveSession", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		UPDATE
 			sessions
@@ -166,7 +183,7 @@ func (d *sessionDatabase) RevokeActive(ctx context.Context, params *models.Revok
 	`
 
 	var sessionID uint64
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		params.AuthID,
 		params.IPAddress,
@@ -190,6 +207,9 @@ func (d *sessionDatabase) RevokeActive(ctx context.Context, params *models.Revok
 }
 
 func (d *sessionDatabase) RevokeAllActive(ctx context.Context, params *models.RevokeAllActiveSessions) *ce.Error {
+	ctx, span := d.tracer.Start(ctx, "RevokeAllActiveSessions", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		UPDATE
 			sessions

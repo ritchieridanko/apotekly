@@ -29,9 +29,6 @@ func (h *AuthHandler) SignUp(ctx context.Context, req *apis.SignUpRequest) (*api
 	if err != nil {
 		return nil, err
 	}
-	if at == nil {
-		a = nil
-	}
 	return &apis.SignUpResponse{
 		Auth:      h.toAuth(a),
 		AuthToken: h.toAuthToken(at),
@@ -83,12 +80,12 @@ func (h *AuthHandler) RotateAuthToken(ctx context.Context, req *apis.RotateAuthT
 }
 
 func (h *AuthHandler) ResendVerification(ctx context.Context, req *emptypb.Empty) (*apis.ResendVerificationResponse, error) {
-	email, err := h.au.ResendVerification(ctx)
+	recipient, err := h.au.ResendVerification(ctx)
 	if err != nil {
 		return nil, err
 	}
 	return &apis.ResendVerificationResponse{
-		Email: email,
+		Recipient: recipient,
 	}, nil
 }
 
@@ -110,7 +107,7 @@ func (h *AuthHandler) VerifyEmail(ctx context.Context, req *apis.VerifyEmailRequ
 }
 
 func (h *AuthHandler) ChangeEmail(ctx context.Context, req *apis.ChangeEmailRequest) (*apis.ChangeEmailResponse, error) {
-	email, err := h.au.ChangeEmail(
+	recipient, err := h.au.ChangeEmail(
 		ctx,
 		&models.ChangeEmailReq{
 			Password: req.GetPassword(),
@@ -121,13 +118,12 @@ func (h *AuthHandler) ChangeEmail(ctx context.Context, req *apis.ChangeEmailRequ
 		return nil, err
 	}
 	return &apis.ChangeEmailResponse{
-		Email: email,
+		Recipient: recipient,
 	}, nil
 }
 
 func (h *AuthHandler) ConfirmEmailChange(ctx context.Context, req *apis.ConfirmEmailChangeRequest) (*emptypb.Empty, error) {
-	err := h.au.ConfirmEmailChange(ctx, req.GetEmailChangeToken())
-	if err != nil {
+	if err := h.au.ConfirmEmailChange(ctx, req.GetEmailChangeToken()); err != nil {
 		return nil, err
 	}
 	return &emptypb.Empty{}, nil
@@ -148,12 +144,12 @@ func (h *AuthHandler) ChangePassword(ctx context.Context, req *apis.ChangePasswo
 }
 
 func (h *AuthHandler) ResetPassword(ctx context.Context, req *apis.ResetPasswordRequest) (*apis.ResetPasswordResponse, error) {
-	email, err := h.au.ResetPassword(ctx, req.GetEmail())
+	recipient, err := h.au.ResetPassword(ctx, req.GetEmail())
 	if err != nil {
 		return nil, err
 	}
 	return &apis.ResetPasswordResponse{
-		Email: email,
+		Recipient: recipient,
 	}, nil
 }
 
@@ -194,7 +190,7 @@ func (h *AuthHandler) toAuth(a *models.Auth) *apis.Auth {
 	}
 	return &apis.Auth{
 		Email:           a.Email,
-		Role:            a.Role,
+		Role:            string(a.Role),
 		IsEmailVerified: a.IsEmailVerified(),
 	}
 }
@@ -214,8 +210,8 @@ func (h *AuthHandler) toAccessToken(at *models.AccessToken) *apis.AccessToken {
 		return nil
 	}
 	return &apis.AccessToken{
-		Token:            at.Token,
-		ExpiresInSeconds: at.ExpiresInSeconds,
+		Token:      at.Token,
+		ExpiresInS: at.ExpiresInS,
 	}
 }
 
@@ -224,7 +220,7 @@ func (h *AuthHandler) toRefreshToken(rt *models.RefreshToken) *apis.RefreshToken
 		return nil
 	}
 	return &apis.RefreshToken{
-		Token:            rt.Token,
-		ExpiresInSeconds: rt.ExpiresInSeconds,
+		Token:      rt.Token,
+		ExpiresInS: rt.ExpiresInS,
 	}
 }

@@ -6,19 +6,20 @@ import (
 	"github.com/ritchieridanko/apotekly/services/auth/internal/models"
 	"github.com/ritchieridanko/apotekly/services/auth/internal/repositories/cache"
 	"github.com/ritchieridanko/apotekly/services/auth/internal/repositories/database"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/constants"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
 )
 
 type AuthRepository interface {
 	Create(ctx context.Context, data *models.CreateAuth) (a *models.Auth, err *ce.Error)
 	GetByEmail(ctx context.Context, email string) (a *models.Auth, err *ce.Error)
 	GetByID(ctx context.Context, authID uint64) (a *models.Auth, err *ce.Error)
+	IsEmailAvailable(ctx context.Context, email string) (available bool, err *ce.Error)
 	UpdateEmail(ctx context.Context, authID uint64, newEmail string) (err *ce.Error)
 	UpdatePassword(ctx context.Context, authID uint64, newPassword string) (err *ce.Error)
-	UpdateRole(ctx context.Context, authID uint64, role string) (err *ce.Error)
-	IsEmailAvailable(ctx context.Context, email string) (available bool, err *ce.Error)
-	UnreserveEmail(ctx context.Context, email string) (err *ce.Error)
+	UpdateRole(ctx context.Context, authID uint64, role constants.Role) (err *ce.Error)
 	SetVerified(ctx context.Context, authID uint64) (a *models.Auth, err *ce.Error)
+	ReleaseEmailReservation(ctx context.Context, email string) (err *ce.Error)
 }
 
 type authRepository struct {
@@ -42,18 +43,6 @@ func (r *authRepository) GetByID(ctx context.Context, authID uint64) (*models.Au
 	return r.database.GetByID(ctx, authID)
 }
 
-func (r *authRepository) UpdateEmail(ctx context.Context, authID uint64, newEmail string) *ce.Error {
-	return r.database.UpdateEmail(ctx, authID, newEmail)
-}
-
-func (r *authRepository) UpdatePassword(ctx context.Context, authID uint64, newPassword string) *ce.Error {
-	return r.database.UpdatePassword(ctx, authID, newPassword)
-}
-
-func (r *authRepository) UpdateRole(ctx context.Context, authID uint64, role string) *ce.Error {
-	return r.database.UpdateRole(ctx, authID, role)
-}
-
 func (r *authRepository) IsEmailAvailable(ctx context.Context, email string) (bool, *ce.Error) {
 	exists, err := r.database.EmailExists(ctx, email)
 	if err != nil {
@@ -70,10 +59,22 @@ func (r *authRepository) IsEmailAvailable(ctx context.Context, email string) (bo
 	return !reserved, nil
 }
 
-func (r *authRepository) UnreserveEmail(ctx context.Context, email string) *ce.Error {
-	return r.cache.UnreserveEmail(ctx, email)
+func (r *authRepository) UpdateEmail(ctx context.Context, authID uint64, newEmail string) *ce.Error {
+	return r.database.UpdateEmail(ctx, authID, newEmail)
+}
+
+func (r *authRepository) UpdatePassword(ctx context.Context, authID uint64, newPassword string) *ce.Error {
+	return r.database.UpdatePassword(ctx, authID, newPassword)
+}
+
+func (r *authRepository) UpdateRole(ctx context.Context, authID uint64, role constants.Role) *ce.Error {
+	return r.database.UpdateRole(ctx, authID, role)
 }
 
 func (r *authRepository) SetVerified(ctx context.Context, authID uint64) (*models.Auth, *ce.Error) {
 	return r.database.SetVerified(ctx, authID)
+}
+
+func (r *authRepository) ReleaseEmailReservation(ctx context.Context, email string) *ce.Error {
+	return r.cache.ReleaseEmailReservation(ctx, email)
 }

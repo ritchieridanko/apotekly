@@ -10,7 +10,6 @@ type (
 		RefreshToken string
 		IPAddress    string
 		UserAgent    string
-		CreatedAt    time.Time
 		ExpiresAt    time.Time
 	}
 

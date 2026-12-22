@@ -6,10 +6,11 @@ import (
 	"net"
 
 	"github.com/ritchieridanko/apotekly/services/auth/internal/transport/rpc/handlers"
-	"github.com/ritchieridanko/apotekly/services/auth/internal/transport/rpc/interceptors"
+	"github.com/ritchieridanko/apotekly/services/auth/internal/transport/rpc/policies"
 	"github.com/ritchieridanko/apotekly/services/shared/configs"
 	"github.com/ritchieridanko/apotekly/services/shared/contract/apis/v1"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/interceptors"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 )
@@ -31,7 +32,7 @@ func Init(cfg *configs.GRPCServer, l *logger.Logger, ah *handlers.AuthHandler, o
 			interceptors.Request(l),
 			interceptors.Recovery(l),
 			interceptors.Logging(l),
-			interceptors.Auth(),
+			interceptors.Auth(policies.Auth, l),
 		),
 	)
 

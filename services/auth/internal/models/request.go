@@ -1,5 +1,7 @@
 package models
 
+import "github.com/ritchieridanko/apotekly/services/shared/constants"
+
 // Auth
 type (
 	ChangeEmailReq struct {
@@ -15,19 +17,6 @@ type (
 	ConfirmPasswordResetReq struct {
 		PasswordResetToken string
 		NewPassword        string
-	}
-
-	CreateSessionReq struct {
-		AuthID          uint64
-		Role            string
-		IsEmailVerified bool
-	}
-
-	RefreshSessionReq struct {
-		AuthID          uint64
-		Role            string
-		IsEmailVerified bool
-		RefreshToken    string
 	}
 
 	SignInReq struct {
@@ -52,5 +41,21 @@ type (
 		Code     string
 		State    string
 		Provider string
+	}
+)
+
+// Session
+type (
+	CreateSessionReq struct {
+		AuthID          uint64
+		Role            constants.Role
+		IsEmailVerified bool
+	}
+
+	RefreshSessionReq struct {
+		AuthID          uint64
+		Role            constants.Role
+		IsEmailVerified bool
+		RefreshToken    string
 	}
 )

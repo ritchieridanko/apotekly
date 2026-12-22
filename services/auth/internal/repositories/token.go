@@ -5,16 +5,16 @@ import (
 
 	"github.com/ritchieridanko/apotekly/services/auth/internal/models"
 	"github.com/ritchieridanko/apotekly/services/auth/internal/repositories/cache"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
 )
 
 type TokenRepository interface {
-	CreateEmailChange(ctx context.Context, data *models.CreateEmailChangeToken) (err *ce.Error)
+	SetEmailChange(ctx context.Context, data *models.SetEmailChangeToken) (err *ce.Error)
 	UseEmailChange(ctx context.Context, token string) (authID uint64, newEmail string, err *ce.Error)
-	CreatePasswordReset(ctx context.Context, data *models.CreatePasswordResetToken) (err *ce.Error)
+	SetEmailVerification(ctx context.Context, data *models.SetEmailVerificationToken) (err *ce.Error)
+	UseEmailVerification(ctx context.Context, token string) (authID uint64, err *ce.Error)
+	SetPasswordReset(ctx context.Context, data *models.SetPasswordResetToken) (err *ce.Error)
 	UsePasswordReset(ctx context.Context, token string) (authID uint64, err *ce.Error)
-	CreateVerification(ctx context.Context, data *models.CreateVerificationToken) (err *ce.Error)
-	UseVerification(ctx context.Context, token string) (authID uint64, err *ce.Error)
 	IsPasswordResetValid(ctx context.Context, token string) (valid bool, err *ce.Error)
 }
 
@@ -26,28 +26,28 @@ func NewTokenRepository(cc cache.TokenCache) TokenRepository {
 	return &tokenRepository{cache: cc}
 }
 
-func (r *tokenRepository) CreateEmailChange(ctx context.Context, data *models.CreateEmailChangeToken) *ce.Error {
-	return r.cache.CreateEmailChange(ctx, data)
+func (r *tokenRepository) SetEmailChange(ctx context.Context, data *models.SetEmailChangeToken) *ce.Error {
+	return r.cache.SetEmailChange(ctx, data)
 }
 
 func (r *tokenRepository) UseEmailChange(ctx context.Context, token string) (uint64, string, *ce.Error) {
 	return r.cache.UseEmailChange(ctx, token)
 }
 
-func (r *tokenRepository) CreatePasswordReset(ctx context.Context, data *models.CreatePasswordResetToken) *ce.Error {
-	return r.cache.CreatePasswordReset(ctx, data)
+func (r *tokenRepository) SetEmailVerification(ctx context.Context, data *models.SetEmailVerificationToken) *ce.Error {
+	return r.cache.SetEmailVerification(ctx, data)
+}
+
+func (r *tokenRepository) UseEmailVerification(ctx context.Context, token string) (uint64, *ce.Error) {
+	return r.cache.UseEmailVerification(ctx, token)
+}
+
+func (r *tokenRepository) SetPasswordReset(ctx context.Context, data *models.SetPasswordResetToken) *ce.Error {
+	return r.cache.SetPasswordReset(ctx, data)
 }
 
 func (r *tokenRepository) UsePasswordReset(ctx context.Context, token string) (uint64, *ce.Error) {
 	return r.cache.UsePasswordReset(ctx, token)
-}
-
-func (r *tokenRepository) CreateVerification(ctx context.Context, data *models.CreateVerificationToken) *ce.Error {
-	return r.cache.CreateVerification(ctx, data)
-}
-
-func (r *tokenRepository) UseVerification(ctx context.Context, token string) (uint64, *ce.Error) {
-	return r.cache.UseVerification(ctx, token)
 }
 
 func (r *tokenRepository) IsPasswordResetValid(ctx context.Context, token string) (bool, *ce.Error) {

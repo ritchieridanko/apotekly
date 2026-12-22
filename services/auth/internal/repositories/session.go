@@ -5,7 +5,7 @@ import (
 
 	"github.com/ritchieridanko/apotekly/services/auth/internal/models"
 	"github.com/ritchieridanko/apotekly/services/auth/internal/repositories/database"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
 )
 
 type SessionRepository interface {

@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -14,9 +15,9 @@ import (
 	"github.com/ritchieridanko/apotekly/services/shared/infra/database"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/publisher"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
-	"go.opentelemetry.io/otel"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
+	"go.opentelemetry.io/otel/trace"
 	"golang.org/x/oauth2"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -27,8 +28,7 @@ type OAuthUsecase interface {
 }
 
 type oAuthUsecase struct {
-	appName    string
-	oauthState time.Duration
+	oAuthState time.Duration
 	su         SessionUsecase
 	ar         repositories.AuthRepository
 	oar        repositories.OAuthRepository
@@ -36,11 +36,11 @@ type oAuthUsecase struct {
 	acp        *publisher.Publisher
 	google     *oauth.OAuth
 	logger     *logger.Logger
+	tracer     trace.Tracer
 }
 
 func NewOAuthUsecase(
-	appName string,
-	oauthState time.Duration,
+	oAuthState time.Duration,
 	su SessionUsecase,
 	ar repositories.AuthRepository,
 	oar repositories.OAuthRepository,
@@ -48,10 +48,10 @@ func NewOAuthUsecase(
 	acp *publisher.Publisher,
 	goa *oauth.OAuth,
 	l *logger.Logger,
+	t trace.Tracer,
 ) OAuthUsecase {
 	return &oAuthUsecase{
-		appName:    appName,
-		oauthState: oauthState,
+		oAuthState: oAuthState,
 		su:         su,
 		ar:         ar,
 		oar:        oar,
@@ -59,11 +59,12 @@ func NewOAuthUsecase(
 		acp:        acp,
 		google:     goa,
 		logger:     l,
+		tracer:     t,
 	}
 }
 
 func (u *oAuthUsecase) GetAuthURL(ctx context.Context, provider string) (string, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "oauth.usecase.GetAuthURL")
+	ctx, span := u.tracer.Start(ctx, "OAuthGetAuthURL", constants.TraceAttrUsecase)
 	defer span.End()
 
 	providerField := logger.NewField("oauth_provider", provider)
@@ -86,13 +87,13 @@ func (u *oAuthUsecase) GetAuthURL(ctx context.Context, provider string) (string,
 		)
 	}
 
-	// CSRF State Storing
-	err = u.oar.StoreState(
+	// CSRF State Setting
+	err = u.oar.SetState(
 		ctx,
-		&models.StoreOAuthState{
+		&models.SetOAuthState{
 			State:    state,
 			Provider: provider,
-			Duration: u.oauthState,
+			Duration: u.oAuthState,
 		},
 	)
 	if err != nil {
@@ -101,6 +102,7 @@ func (u *oAuthUsecase) GetAuthURL(ctx context.Context, provider string) (string,
 
 	// OAuth Consent Page URL Generation
 	return oauth.AuthURL(
+		ctx,
 		state,
 		oauth2.AccessTypeOffline,
 		oauth2.SetAuthURLParam("prompt", "consent"),
@@ -108,7 +110,7 @@ func (u *oAuthUsecase) GetAuthURL(ctx context.Context, provider string) (string,
 }
 
 func (u *oAuthUsecase) Callback(ctx context.Context, req *models.OAuthCallbackReq) (*models.AuthToken, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "oauth.usecase.Callback")
+	ctx, span := u.tracer.Start(ctx, "OAuthCallback", constants.TraceAttrUsecase)
 	defer span.End()
 
 	providerField := logger.NewField("oauth_provider", req.Provider)
@@ -122,7 +124,7 @@ func (u *oAuthUsecase) Callback(ctx context.Context, req *models.OAuthCallbackRe
 		return nil, ce.NewError(
 			ce.CodeInvalidParams,
 			"Authorization code is required",
-			nil,
+			errors.New("authorization code is empty"),
 			providerField,
 		)
 	}
@@ -130,7 +132,7 @@ func (u *oAuthUsecase) Callback(ctx context.Context, req *models.OAuthCallbackRe
 		return nil, ce.NewError(
 			ce.CodeInvalidParams,
 			"Authorization state is required",
-			nil,
+			errors.New("authorization state is empty"),
 			providerField,
 		)
 	}
@@ -203,7 +205,7 @@ func (u *oAuthUsecase) Callback(ctx context.Context, req *models.OAuthCallbackRe
 			}
 
 			// OAuth Creation
-			_, err = u.oar.Create(
+			err = u.oar.Create(
 				ctx,
 				&models.CreateOAuth{
 					AuthID:   auth.ID,
@@ -240,7 +242,6 @@ func (u *oAuthUsecase) Callback(ctx context.Context, req *models.OAuthCallbackRe
 
 	authIDField := logger.NewField("auth_id", a.ID)
 
-	// New Account Check
 	if isNewAccount {
 		evtTopicField := logger.NewField("event_topic", u.acp.Topic())
 
@@ -253,7 +254,7 @@ func (u *oAuthUsecase) Callback(ctx context.Context, req *models.OAuthCallbackRe
 				Id:              utils.GenerateUUID().String(),
 				AuthId:          a.ID,
 				Email:           a.Email,
-				Role:            a.Role,
+				Role:            string(a.Role),
 				EmailVerifiedAt: utils.ToTimestamp(a.EmailVerifiedAt),
 				Session:         &at.RefreshToken.Token,
 				CreatedAt:       timestamppb.New(time.Now().UTC()),
@@ -269,16 +270,15 @@ func (u *oAuthUsecase) Callback(ctx context.Context, req *models.OAuthCallbackRe
 				logger.NewField("error_code", ce.CodeEventPublishingFailed),
 				logger.NewField("error", err),
 			)
-			return at, nil
+		} else {
+			u.logger.Info(
+				ctx,
+				"EVENT PUBLISHED",
+				providerField,
+				authIDField,
+				evtTopicField,
+			)
 		}
-
-		u.logger.Info(
-			ctx,
-			"EVENT PUBLISHED",
-			providerField,
-			authIDField,
-			evtTopicField,
-		)
 	}
 
 	return at, nil

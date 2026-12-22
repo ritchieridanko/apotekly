@@ -17,9 +17,11 @@ import (
 	infdb "github.com/ritchieridanko/apotekly/services/shared/infra/database"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/publisher"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/bcrypt"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/jwt"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/bcrypt"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/jwt"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/validator"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type Container struct {
@@ -28,6 +30,7 @@ type Container struct {
 	database   *infdb.Database
 	transactor *infdb.Transactor
 	logger     *logger.Logger
+	tracer     trace.Tracer
 
 	goa *oauth.OAuth
 
@@ -71,31 +74,32 @@ func Init(ctx context.Context, cfg *configs.Config, inf *infra.Infra) (*Containe
 	db := infdb.NewDatabase(inf.Database())
 	tx := infdb.NewTransactor(inf.Database())
 	l := logger.NewLogger(inf.Logger())
+	t := otel.Tracer(cfg.App.Name)
 
 	// OAuth
-	goa, err := oauth.NewOAuth(ctx, &cfg.OAuth.Google, nil, inf.Logger())
+	goa, err := oauth.NewOAuth(ctx, &cfg.OAuth.Google, nil, inf.Logger(), t)
 	if err != nil {
 		return nil, err
 	}
 
 	// Publishers
-	acp := publisher.NewPublisher(inf.PublisherAC())
-	aecrp := publisher.NewPublisher(inf.PublisherAECR())
-	aevrp := publisher.NewPublisher(inf.PublisherAEVR())
-	aprrp := publisher.NewPublisher(inf.PublisherAPRR())
+	acp := publisher.NewPublisher(inf.PublisherAC(), t)
+	aecrp := publisher.NewPublisher(inf.PublisherAECR(), t)
+	aevrp := publisher.NewPublisher(inf.PublisherAEVR(), t)
+	aprrp := publisher.NewPublisher(inf.PublisherAPRR(), t)
 
 	// Clients
-	pc := clients.NewPharmacyClient(inf.PharmacyService().PharmacyClient())
+	pc := clients.NewPharmacyClient(inf.PharmacyService().PharmacyClient(), t)
 
 	// Caches
-	acc := cache.NewAuthCache(cc)
-	oacc := cache.NewOAuthCache(cc)
-	tcc := cache.NewTokenCache(cc)
+	acc := cache.NewAuthCache(cc, t)
+	oacc := cache.NewOAuthCache(cc, t)
+	tcc := cache.NewTokenCache(cc, t)
 
 	// Databases
-	adb := database.NewAuthDatabase(db)
-	oadb := database.NewOAuthDatabase(db)
-	sdb := database.NewSessionDatabase(db)
+	adb := database.NewAuthDatabase(db, t)
+	oadb := database.NewOAuthDatabase(db, t)
+	sdb := database.NewSessionDatabase(db, t)
 
 	// Repositories
 	ar := repositories.NewAuthRepository(acc, adb)
@@ -103,23 +107,22 @@ func Init(ctx context.Context, cfg *configs.Config, inf *infra.Infra) (*Containe
 	sr := repositories.NewSessionRepository(sdb)
 	tr := repositories.NewTokenRepository(tcc)
 
-	// Utils
+	// Libs
 	b := bcrypt.Init(cfg.Auth.BCrypt.Cost)
 	j := jwt.Init(cfg.Auth.JWT.Issuer, cfg.Auth.JWT.Secret, cfg.Auth.JWT.Duration)
 	v := validator.Init()
 
 	// Usecases
-	su := usecases.NewSessionUsecase(cfg.App.Name, cfg.Auth.JWT.Duration, cfg.Auth.Duration.Session, sr, pc, tx, j)
+	su := usecases.NewSessionUsecase(cfg.Auth.JWT.Duration, cfg.Auth.Duration.Session, sr, pc, tx, j, t)
 	au := usecases.NewAuthUsecase(
-		cfg.App.Name,
 		cfg.Auth.Duration.EmailChange,
 		cfg.Auth.Duration.PasswordReset,
 		cfg.Auth.Duration.Verification,
 		su, ar, tr, tx,
 		acp, aecrp, aevrp, aprrp,
-		b, v, l,
+		b, v, l, t,
 	)
-	oau := usecases.NewOAuthUsecase(cfg.App.Name, cfg.Auth.Duration.OAuthState, su, ar, oar, tx, acp, goa, l)
+	oau := usecases.NewOAuthUsecase(cfg.Auth.Duration.OAuthState, su, ar, oar, tx, acp, goa, l, t)
 
 	// Handlers
 	ah := handlers.NewAuthHandler(au)
@@ -134,6 +137,7 @@ func Init(ctx context.Context, cfg *configs.Config, inf *infra.Infra) (*Containe
 		database:   db,
 		transactor: tx,
 		logger:     l,
+		tracer:     t,
 		goa:        goa,
 		acp:        acp,
 		aecrp:      aecrp,

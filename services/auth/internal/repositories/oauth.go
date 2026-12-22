@@ -6,12 +6,12 @@ import (
 	"github.com/ritchieridanko/apotekly/services/auth/internal/models"
 	"github.com/ritchieridanko/apotekly/services/auth/internal/repositories/cache"
 	"github.com/ritchieridanko/apotekly/services/auth/internal/repositories/database"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
 )
 
 type OAuthRepository interface {
-	Create(ctx context.Context, data *models.CreateOAuth) (oa *models.OAuth, err *ce.Error)
-	StoreState(ctx context.Context, data *models.StoreOAuthState) (err *ce.Error)
+	Create(ctx context.Context, data *models.CreateOAuth) (err *ce.Error)
+	SetState(ctx context.Context, data *models.SetOAuthState) (err *ce.Error)
 	UseState(ctx context.Context, state string) (provider string, err *ce.Error)
 }
 
@@ -24,12 +24,12 @@ func NewOAuthRepository(cc cache.OAuthCache, db database.OAuthDatabase) OAuthRep
 	return &oAuthRepository{cache: cc, database: db}
 }
 
-func (r *oAuthRepository) Create(ctx context.Context, data *models.CreateOAuth) (*models.OAuth, *ce.Error) {
+func (r *oAuthRepository) Create(ctx context.Context, data *models.CreateOAuth) *ce.Error {
 	return r.database.Create(ctx, data)
 }
 
-func (r *oAuthRepository) StoreState(ctx context.Context, data *models.StoreOAuthState) *ce.Error {
-	return r.cache.StoreState(ctx, data)
+func (r *oAuthRepository) SetState(ctx context.Context, data *models.SetOAuthState) *ce.Error {
+	return r.cache.SetState(ctx, data)
 }
 
 func (r *oAuthRepository) UseState(ctx context.Context, state string) (string, *ce.Error) {

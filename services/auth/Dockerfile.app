@@ -1,4 +1,4 @@
-# ---------- Build Stage ----------
+# ---------- BUILD STAGE ----------
 FROM golang:1.26.0-alpine3.22 AS builder
 
 # Install build dependencies
@@ -23,15 +23,21 @@ COPY services/shared/infra/logger ../shared/infra/logger
 COPY services/shared/infra/publisher ../shared/infra/publisher
 COPY services/shared/infra/services ../shared/infra/services
 COPY services/shared/infra/tracer ../shared/infra/tracer
-COPY services/shared/utils ../shared/utils
+COPY services/shared/libs/authorizer ../shared/libs/authorizer
+COPY services/shared/libs/bcrypt ../shared/libs/bcrypt
+COPY services/shared/libs/ce ../shared/libs/ce
+COPY services/shared/libs/interceptors ../shared/libs/interceptors
+COPY services/shared/libs/jwt ../shared/libs/jwt
+COPY services/shared/libs/utils ../shared/libs/utils
+COPY services/shared/libs/validator ../shared/libs/validator
 COPY services/auth/cmd/app ./cmd/app
 COPY services/auth/configs ./configs
 COPY services/auth/internal ./internal
 
-# Build binary
+# Build app binary
 RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o bin/app cmd/app/main.go
 
-# ---------- Runtime Stage ----------
+# ---------- RUNTIME STAGE ----------
 FROM alpine:3.22
 
 # Install runtime dependencies
@@ -40,12 +46,12 @@ RUN apk add --no-cache ca-certificates
 # Set work directory
 WORKDIR /root
 
-# Copy from the Build Stage
+# Copy from the build stage
 COPY --from=builder /app/auth/bin ./bin
 COPY --from=builder /app/auth/configs ./configs
 
 # Expose port
 EXPOSE 50051
 
-# Set entry point
+# Set entrypoint
 ENTRYPOINT ["./bin/app"]

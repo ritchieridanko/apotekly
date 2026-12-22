@@ -22,7 +22,9 @@ func (h *OAuthHandler) GetAuthURL(ctx context.Context, req *apis.GetAuthURLReque
 	if err != nil {
 		return nil, err
 	}
-	return &apis.GetAuthURLResponse{Url: url}, nil
+	return &apis.GetAuthURLResponse{
+		Url: url,
+	}, nil
 }
 
 func (h *OAuthHandler) Callback(ctx context.Context, req *apis.OAuthCallbackRequest) (*apis.OAuthCallbackResponse, error) {
@@ -37,7 +39,9 @@ func (h *OAuthHandler) Callback(ctx context.Context, req *apis.OAuthCallbackRequ
 	if err != nil {
 		return nil, err
 	}
-	return &apis.OAuthCallbackResponse{AuthToken: h.toAuthToken(at)}, nil
+	return &apis.OAuthCallbackResponse{
+		AuthToken: h.toAuthToken(at),
+	}, nil
 }
 
 func (h *OAuthHandler) toAuthToken(at *models.AuthToken) *apis.AuthToken {
@@ -55,8 +59,8 @@ func (h *OAuthHandler) toAccessToken(at *models.AccessToken) *apis.AccessToken {
 		return nil
 	}
 	return &apis.AccessToken{
-		Token:            at.Token,
-		ExpiresInSeconds: at.ExpiresInSeconds,
+		Token:      at.Token,
+		ExpiresInS: at.ExpiresInS,
 	}
 }
 
@@ -65,7 +69,7 @@ func (h *OAuthHandler) toRefreshToken(rt *models.RefreshToken) *apis.RefreshToke
 		return nil
 	}
 	return &apis.RefreshToken{
-		Token:            rt.Token,
-		ExpiresInSeconds: rt.ExpiresInSeconds,
+		Token:      rt.Token,
+		ExpiresInS: rt.ExpiresInS,
 	}
 }

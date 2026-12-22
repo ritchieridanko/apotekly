@@ -11,52 +11,52 @@ import (
 	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/database"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/jwt"
-	"go.opentelemetry.io/otel"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/jwt"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type SessionUsecase interface {
 	CreateSession(ctx context.Context, req *models.CreateSessionReq) (at *models.AuthToken, err *ce.Error)
-	GetSession(ctx context.Context, refreshToken string) (s *models.Session, err *ce.Error)
+	GetSessionByRefreshToken(ctx context.Context, refreshToken string) (s *models.Session, err *ce.Error)
 	RefreshSession(ctx context.Context, req *models.RefreshSessionReq) (at *models.AuthToken, err *ce.Error)
 	RevokeSession(ctx context.Context, refreshToken string) (err *ce.Error)
 	RevokeAllActiveSessions(ctx context.Context, authID uint64) (err *ce.Error)
 }
 
 type sessionUsecase struct {
-	appName      string
 	accessToken  time.Duration
 	refreshToken time.Duration
 	sr           repositories.SessionRepository
 	pc           clients.PharmacyClient
 	transactor   *database.Transactor
 	jwt          *jwt.JWT
+	tracer       trace.Tracer
 }
 
 func NewSessionUsecase(
-	appName string,
 	accessToken,
 	refreshToken time.Duration,
 	sr repositories.SessionRepository,
 	pc clients.PharmacyClient,
 	tx *database.Transactor,
 	j *jwt.JWT,
+	t trace.Tracer,
 ) SessionUsecase {
 	return &sessionUsecase{
-		appName:      appName,
 		accessToken:  accessToken,
 		refreshToken: refreshToken,
 		sr:           sr,
 		pc:           pc,
 		transactor:   tx,
 		jwt:          j,
+		tracer:       t,
 	}
 }
 
 func (u *sessionUsecase) CreateSession(ctx context.Context, req *models.CreateSessionReq) (*models.AuthToken, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "session.usecase.CreateSession")
+	ctx, span := u.tracer.Start(ctx, "CreateSession", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authIDField := logger.NewField("auth_id", req.AuthID)
@@ -64,11 +64,10 @@ func (u *sessionUsecase) CreateSession(ctx context.Context, req *models.CreateSe
 	// UUID Creation
 	uuid := utils.GenerateUUID()
 
-	// Pharmacy Role Check
 	var pharmacyID *string
 	if req.Role == constants.RolePharmacy {
 		// Pharmacy ID Fetching
-		id, err := u.pc.GetID(ctx, req.AuthID)
+		id, err := u.pc.GetPharmacyID(ctx, req.AuthID)
 		if err != nil && err.Code() == ce.CodeNotFound {
 			return nil, ce.NewError(
 				ce.CodeRoleMismatch,
@@ -151,22 +150,25 @@ func (u *sessionUsecase) CreateSession(ctx context.Context, req *models.CreateSe
 
 	return &models.AuthToken{
 		AccessToken: &models.AccessToken{
-			Token:            jwt,
-			ExpiresInSeconds: uint64(u.accessToken.Seconds()),
+			Token:      jwt,
+			ExpiresInS: uint64(u.accessToken.Seconds()),
 		},
 		RefreshToken: &models.RefreshToken{
-			Token:            uuid.String(),
-			ExpiresInSeconds: uint64(u.refreshToken.Seconds()),
+			Token:      uuid.String(),
+			ExpiresInS: uint64(u.refreshToken.Seconds()),
 		},
 	}, nil
 }
 
-func (u *sessionUsecase) GetSession(ctx context.Context, refreshToken string) (*models.Session, *ce.Error) {
+func (u *sessionUsecase) GetSessionByRefreshToken(ctx context.Context, refreshToken string) (*models.Session, *ce.Error) {
+	ctx, span := u.tracer.Start(ctx, "GetSessionByRefreshToken", constants.TraceAttrUsecase)
+	defer span.End()
+
 	return u.sr.GetByRefreshToken(ctx, refreshToken)
 }
 
 func (u *sessionUsecase) RefreshSession(ctx context.Context, req *models.RefreshSessionReq) (*models.AuthToken, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "session.usecase.RefreshSession")
+	ctx, span := u.tracer.Start(ctx, "RefreshSession", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authIDField := logger.NewField("auth_id", req.AuthID)
@@ -174,11 +176,10 @@ func (u *sessionUsecase) RefreshSession(ctx context.Context, req *models.Refresh
 	// UUID Creation
 	uuid := utils.GenerateUUID()
 
-	// Pharmacy Role Check
 	var pharmacyID *string
 	if req.Role == constants.RolePharmacy {
 		// Pharmacy ID Fetching
-		id, err := u.pc.GetID(ctx, req.AuthID)
+		id, err := u.pc.GetPharmacyID(ctx, req.AuthID)
 		if err != nil && err.Code() == ce.CodeNotFound {
 			return nil, ce.NewError(
 				ce.CodeRoleMismatch,
@@ -257,17 +258,20 @@ func (u *sessionUsecase) RefreshSession(ctx context.Context, req *models.Refresh
 
 	return &models.AuthToken{
 		AccessToken: &models.AccessToken{
-			Token:            jwt,
-			ExpiresInSeconds: uint64(u.accessToken.Seconds()),
+			Token:      jwt,
+			ExpiresInS: uint64(u.accessToken.Seconds()),
 		},
 		RefreshToken: &models.RefreshToken{
-			Token:            uuid.String(),
-			ExpiresInSeconds: uint64(u.refreshToken.Seconds()),
+			Token:      uuid.String(),
+			ExpiresInS: uint64(u.refreshToken.Seconds()),
 		},
 	}, nil
 }
 
 func (u *sessionUsecase) RevokeSession(ctx context.Context, refreshToken string) *ce.Error {
+	ctx, span := u.tracer.Start(ctx, "RevokeSession", constants.TraceAttrUsecase)
+	defer span.End()
+
 	_, err := u.sr.Revoke(
 		ctx,
 		&models.RevokeSession{
@@ -279,6 +283,9 @@ func (u *sessionUsecase) RevokeSession(ctx context.Context, refreshToken string)
 }
 
 func (u *sessionUsecase) RevokeAllActiveSessions(ctx context.Context, authID uint64) *ce.Error {
+	ctx, span := u.tracer.Start(ctx, "RevokeAllActiveSessions", constants.TraceAttrUsecase)
+	defer span.End()
+
 	return u.sr.RevokeAllActive(
 		ctx,
 		&models.RevokeAllActiveSessions{

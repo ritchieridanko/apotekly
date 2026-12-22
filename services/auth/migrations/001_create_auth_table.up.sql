@@ -1,6 +1,6 @@
 CREATE TABLE auth (
   id BIGSERIAL PRIMARY KEY,
-  
+
   email VARCHAR NOT NULL,
   password VARCHAR, -- hashed
   role VARCHAR NOT NULL,

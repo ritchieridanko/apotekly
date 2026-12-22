@@ -8,7 +8,7 @@ help:
 	@echo " make docker-down                  Drop the services"
 	@echo " make docker-migrator-up           Apply all up database migrations"
 	@echo " make docker-migrator-down         Apply all down database migrations"
-	@echo " make docker-start                 Build and run the services, and apply up migrations"
+	@echo " make docker-start                 Build and run the services"
 
 # ---------- Docker Commands ----------
 docker-build:
@@ -37,4 +37,3 @@ docker-migrator-down:
 docker-start:
 	make docker-build
 	make docker-up
-	make docker-migrator-up

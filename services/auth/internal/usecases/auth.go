@@ -14,11 +14,11 @@ import (
 	"github.com/ritchieridanko/apotekly/services/shared/infra/database"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/publisher"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/bcrypt"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
-	"go.opentelemetry.io/otel"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/bcrypt"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/validator"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -28,40 +28,40 @@ type AuthUsecase interface {
 	SignOut(ctx context.Context, refreshToken string) (err *ce.Error)
 	IsEmailAvailable(ctx context.Context, email string) (available bool, err *ce.Error)
 	RotateAuthToken(ctx context.Context, refreshToken string) (at *models.AuthToken, err *ce.Error)
-	ResendVerification(ctx context.Context) (email string, err *ce.Error)
+	ResendVerification(ctx context.Context) (recipient string, err *ce.Error)
 	VerifyEmail(ctx context.Context, req *models.VerifyEmailReq) (a *models.Auth, at *models.AuthToken, err *ce.Error)
-	ChangeEmail(ctx context.Context, req *models.ChangeEmailReq) (email string, err *ce.Error)
+	ChangeEmail(ctx context.Context, req *models.ChangeEmailReq) (recipient string, err *ce.Error)
 	ConfirmEmailChange(ctx context.Context, emailChangeToken string) (err *ce.Error)
 	ChangePassword(ctx context.Context, req *models.ChangePasswordReq) (err *ce.Error)
 	ResetPassword(ctx context.Context, email string) (recipient string, err *ce.Error)
 	ConfirmPasswordReset(ctx context.Context, req *models.ConfirmPasswordResetReq) (err *ce.Error)
 	IsPasswordResetTokenValid(ctx context.Context, token string) (valid bool, err *ce.Error)
+
 	SetRolePharmacy(ctx context.Context, authID uint64) (err *ce.Error)
 }
 
 type authUsecase struct {
-	appName            string
-	emailChangeToken   time.Duration
-	passwordResetToken time.Duration
-	verificationToken  time.Duration
-	su                 SessionUsecase
-	ar                 repositories.AuthRepository
-	tr                 repositories.TokenRepository
-	transactor         *database.Transactor
-	acp                *publisher.Publisher
-	aecrp              *publisher.Publisher
-	aevrp              *publisher.Publisher
-	aprrp              *publisher.Publisher
-	bcrypt             *bcrypt.BCrypt
-	validator          *validator.Validator
-	logger             *logger.Logger
+	emailChangeToken       time.Duration
+	passwordResetToken     time.Duration
+	emailVerificationToken time.Duration
+	su                     SessionUsecase
+	ar                     repositories.AuthRepository
+	tr                     repositories.TokenRepository
+	transactor             *database.Transactor
+	acp                    *publisher.Publisher
+	aecrp                  *publisher.Publisher
+	aevrp                  *publisher.Publisher
+	aprrp                  *publisher.Publisher
+	bcrypt                 *bcrypt.BCrypt
+	validator              *validator.Validator
+	logger                 *logger.Logger
+	tracer                 trace.Tracer
 }
 
 func NewAuthUsecase(
-	appName string,
 	emailChangeToken time.Duration,
 	passwordResetToken time.Duration,
-	verificationToken time.Duration,
+	emailVerificationToken time.Duration,
 	su SessionUsecase,
 	ar repositories.AuthRepository,
 	tr repositories.TokenRepository,
@@ -73,28 +73,29 @@ func NewAuthUsecase(
 	b *bcrypt.BCrypt,
 	v *validator.Validator,
 	l *logger.Logger,
+	t trace.Tracer,
 ) AuthUsecase {
 	return &authUsecase{
-		appName:            appName,
-		emailChangeToken:   emailChangeToken,
-		passwordResetToken: passwordResetToken,
-		verificationToken:  verificationToken,
-		su:                 su,
-		ar:                 ar,
-		tr:                 tr,
-		transactor:         tx,
-		acp:                acp,
-		aecrp:              aecrp,
-		aevrp:              aevrp,
-		aprrp:              aprrp,
-		bcrypt:             b,
-		validator:          v,
-		logger:             l,
+		emailChangeToken:       emailChangeToken,
+		passwordResetToken:     passwordResetToken,
+		emailVerificationToken: emailVerificationToken,
+		su:                     su,
+		ar:                     ar,
+		tr:                     tr,
+		transactor:             tx,
+		acp:                    acp,
+		aecrp:                  aecrp,
+		aevrp:                  aevrp,
+		aprrp:                  aprrp,
+		bcrypt:                 b,
+		validator:              v,
+		logger:                 l,
+		tracer:                 t,
 	}
 }
 
 func (u *authUsecase) SignUp(ctx context.Context, req *models.SignUpReq) (*models.Auth, *models.AuthToken, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "auth.usecase.SignUp")
+	ctx, span := u.tracer.Start(ctx, "SignUp", constants.TraceAttrUsecase)
 	defer span.End()
 
 	// Data Normalization
@@ -166,23 +167,24 @@ func (u *authUsecase) SignUp(ctx context.Context, req *models.SignUpReq) (*model
 		session = &at.RefreshToken.Token
 	}
 
-	// Verification Token Creation
-	// NOTE: Fail to create verification token does not fail SignUp usecase
+	// Email Verification Token Setting
+	// NOTE: Fail to set email verification token does not fail SignUp usecase
 	token := utils.GenerateUUID().String()
 	verificationToken := &token
-	err = u.tr.CreateVerification(
+	err = u.tr.SetEmailVerification(
 		ctx,
-		&models.CreateVerificationToken{
+		&models.SetEmailVerificationToken{
 			AuthID:   a.ID,
 			Token:    token,
-			Duration: u.verificationToken,
+			Duration: u.emailVerificationToken,
 		},
 	)
 	if err != nil {
 		verificationToken = nil
+
 		u.logger.Warn(
 			ctx,
-			"created auth. failed to create verification token",
+			"created auth. failed to set email verification token",
 			err.Append(
 				authIDField,
 				logger.NewField("error_code", err.Code()),
@@ -202,7 +204,7 @@ func (u *authUsecase) SignUp(ctx context.Context, req *models.SignUpReq) (*model
 			Id:                utils.GenerateUUID().String(),
 			AuthId:            a.ID,
 			Email:             a.Email,
-			Role:              a.Role,
+			Role:              string(a.Role),
 			EmailVerifiedAt:   utils.ToTimestamp(a.EmailVerifiedAt),
 			Session:           session,
 			VerificationToken: verificationToken,
@@ -218,21 +220,20 @@ func (u *authUsecase) SignUp(ctx context.Context, req *models.SignUpReq) (*model
 			logger.NewField("error_code", ce.CodeEventPublishingFailed),
 			logger.NewField("error", pubErr),
 		)
-		return a, at, nil
+	} else {
+		u.logger.Info(
+			ctx,
+			"EVENT PUBLISHED",
+			authIDField,
+			evtTopicField,
+		)
 	}
-
-	u.logger.Info(
-		ctx,
-		"EVENT PUBLISHED",
-		authIDField,
-		evtTopicField,
-	)
 
 	return a, at, nil
 }
 
 func (u *authUsecase) SignIn(ctx context.Context, req *models.SignInReq) (*models.Auth, *models.AuthToken, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "auth.usecase.SignIn")
+	ctx, span := u.tracer.Start(ctx, "SignIn", constants.TraceAttrUsecase)
 	defer span.End()
 
 	// Data Normalization
@@ -285,11 +286,17 @@ func (u *authUsecase) SignIn(ctx context.Context, req *models.SignInReq) (*model
 			IsEmailVerified: a.IsEmailVerified(),
 		},
 	)
+	if err != nil {
+		return nil, nil, err
+	}
 
-	return a, at, err
+	return a, at, nil
 }
 
 func (u *authUsecase) SignOut(ctx context.Context, refreshToken string) *ce.Error {
+	ctx, span := u.tracer.Start(ctx, "SignOut", constants.TraceAttrUsecase)
+	defer span.End()
+
 	// Data Normalization
 	token := strings.TrimSpace(refreshToken)
 
@@ -308,7 +315,7 @@ func (u *authUsecase) SignOut(ctx context.Context, refreshToken string) *ce.Erro
 }
 
 func (u *authUsecase) IsEmailAvailable(ctx context.Context, email string) (bool, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "auth.usecase.IsEmailAvailable")
+	ctx, span := u.tracer.Start(ctx, "CheckIsEmailAvailable", constants.TraceAttrUsecase)
 	defer span.End()
 
 	// Data Normalization
@@ -316,7 +323,7 @@ func (u *authUsecase) IsEmailAvailable(ctx context.Context, email string) (bool,
 
 	// Data Validation
 	if ok, why := u.validator.Email(em); !ok {
-		return false, ce.NewError(ce.CodeInvalidPayload, why, nil)
+		return false, ce.NewError(ce.CodeInvalidParams, why, nil)
 	}
 
 	// Email Availability Check
@@ -324,7 +331,7 @@ func (u *authUsecase) IsEmailAvailable(ctx context.Context, email string) (bool,
 }
 
 func (u *authUsecase) RotateAuthToken(ctx context.Context, refreshToken string) (*models.AuthToken, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "auth.usecase.RotateAuthToken")
+	ctx, span := u.tracer.Start(ctx, "RotateAuthToken", constants.TraceAttrUsecase)
 	defer span.End()
 
 	// Data Normalization
@@ -342,7 +349,7 @@ func (u *authUsecase) RotateAuthToken(ctx context.Context, refreshToken string) 
 	var at *models.AuthToken
 	err := u.transactor.WithTx(ctx, func(ctx context.Context) *ce.Error {
 		// Session Fetching
-		s, err := u.su.GetSession(ctx, token)
+		s, err := u.su.GetSessionByRefreshToken(ctx, token)
 		if err != nil && err.Code() == ce.CodeSessionNotFound {
 			return ce.NewError(ce.CodeInvalidSession, ce.MsgInvalidSession, err.Unwrap())
 		}
@@ -401,7 +408,7 @@ func (u *authUsecase) RotateAuthToken(ctx context.Context, refreshToken string) 
 }
 
 func (u *authUsecase) ResendVerification(ctx context.Context) (string, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "auth.usecase.ResendVerification")
+	ctx, span := u.tracer.Start(ctx, "ResendVerification", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -416,7 +423,7 @@ func (u *authUsecase) ResendVerification(ctx context.Context) (string, *ce.Error
 	authIDField := logger.NewField("auth_id", authCtx.AuthID)
 
 	// Auth Fetching
-	// NOTE: ResendVerification usecase is only allowed if not yet verified
+	// NOTE: ResendVerification usecase is only allowed if email is not yet verified
 	a, err := u.ar.GetByID(ctx, authCtx.AuthID)
 	if err != nil && err.Code() == ce.CodeAuthNotFound {
 		return "", ce.NewError(
@@ -438,14 +445,14 @@ func (u *authUsecase) ResendVerification(ctx context.Context) (string, *ce.Error
 		)
 	}
 
-	// Verification Token Creation
+	// Email Verification Token Setting
 	token := utils.GenerateUUID().String()
-	err = u.tr.CreateVerification(
+	err = u.tr.SetEmailVerification(
 		ctx,
-		&models.CreateVerificationToken{
+		&models.SetEmailVerificationToken{
 			AuthID:   a.ID,
 			Token:    token,
-			Duration: u.verificationToken,
+			Duration: u.emailVerificationToken,
 		},
 	)
 	if err != nil {
@@ -463,7 +470,7 @@ func (u *authUsecase) ResendVerification(ctx context.Context) (string, *ce.Error
 			Id:        id,
 			AuthId:    a.ID,
 			Email:     a.Email,
-			Role:      a.Role,
+			Role:      string(a.Role),
 			Token:     token,
 			CreatedAt: timestamppb.New(time.Now().UTC()),
 		},
@@ -489,7 +496,7 @@ func (u *authUsecase) ResendVerification(ctx context.Context) (string, *ce.Error
 }
 
 func (u *authUsecase) VerifyEmail(ctx context.Context, req *models.VerifyEmailReq) (*models.Auth, *models.AuthToken, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "auth.usecase.VerifyEmail")
+	ctx, span := u.tracer.Start(ctx, "VerifyEmail", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -518,28 +525,28 @@ func (u *authUsecase) VerifyEmail(ctx context.Context, req *models.VerifyEmailRe
 	}
 	if verificationToken == "" {
 		return nil, nil, ce.NewError(
-			ce.CodeInvalidPayload,
+			ce.CodeInvalidParams,
 			"Verification token is required",
-			nil,
+			errors.New("verification token is empty"),
 			authIDField,
 		)
 	}
 
-	// Verification Token Consumption
-	authID, err := u.tr.UseVerification(ctx, verificationToken)
+	// Email Verification Token Consumption
+	authID, err := u.tr.UseEmailVerification(ctx, verificationToken)
 	if err != nil {
 		return nil, nil, err.Append(authIDField)
 	}
 
-	// Verification Token Ownership Validation
-	// NOTE: Invalid ownership re-creates the verification token
+	// Email Verification Token Ownership Validation
+	// NOTE: Invalid ownership re-sets the email verification token
 	if authID != authCtx.AuthID {
-		err := u.tr.CreateVerification(
+		err := u.tr.SetEmailVerification(
 			ctx,
-			&models.CreateVerificationToken{
+			&models.SetEmailVerificationToken{
 				AuthID:   authID,
 				Token:    verificationToken,
-				Duration: u.verificationToken,
+				Duration: u.emailVerificationToken,
 			},
 		)
 		if err != nil {
@@ -554,8 +561,8 @@ func (u *authUsecase) VerifyEmail(ctx context.Context, req *models.VerifyEmailRe
 		)
 	}
 
-	// Verification Update
-	// NOTE: Fail to update verification status re-creates the verification token
+	// Auth Verification Update
+	// NOTE: Fail to set auth verified (if auth exists) re-sets the email verification token
 	a, err := u.ar.SetVerified(ctx, authID)
 	if err != nil && err.Code() == ce.CodeAuthNotFound {
 		return nil, nil, ce.NewError(
@@ -566,16 +573,16 @@ func (u *authUsecase) VerifyEmail(ctx context.Context, req *models.VerifyEmailRe
 		)
 	}
 	if err != nil {
-		createErr := u.tr.CreateVerification(
+		setErr := u.tr.SetEmailVerification(
 			ctx,
-			&models.CreateVerificationToken{
+			&models.SetEmailVerificationToken{
 				AuthID:   authID,
 				Token:    verificationToken,
-				Duration: u.verificationToken,
+				Duration: u.emailVerificationToken,
 			},
 		)
-		if createErr != nil {
-			return nil, nil, createErr.Append(authIDField)
+		if setErr != nil {
+			return nil, nil, setErr.Append(authIDField)
 		}
 		return nil, nil, err.Append(authIDField)
 	}
@@ -596,19 +603,17 @@ func (u *authUsecase) VerifyEmail(ctx context.Context, req *models.VerifyEmailRe
 			ctx,
 			"verified email. failed to refresh session",
 			err.Append(
-				authIDField,
 				logger.NewField("error_code", err.Code()),
 				logger.NewField("error", err.Unwrap()),
 			).Fields()...,
 		)
-		return a, nil, nil
 	}
 
 	return a, at, nil
 }
 
 func (u *authUsecase) ChangeEmail(ctx context.Context, req *models.ChangeEmailReq) (string, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "auth.usecase.ChangeEmail")
+	ctx, span := u.tracer.Start(ctx, "ChangeEmail", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -677,11 +682,11 @@ func (u *authUsecase) ChangeEmail(ctx context.Context, req *models.ChangeEmailRe
 		)
 	}
 
-	// Email Change Token Creation
+	// Email Change Token Setting
 	token := utils.GenerateUUID().String()
-	err = u.tr.CreateEmailChange(
+	err = u.tr.SetEmailChange(
 		ctx,
-		&models.CreateEmailChangeToken{
+		&models.SetEmailChangeToken{
 			AuthID:   a.ID,
 			NewEmail: newEmail,
 			Token:    token,
@@ -705,13 +710,13 @@ func (u *authUsecase) ChangeEmail(ctx context.Context, req *models.ChangeEmailRe
 			AuthId:    a.ID,
 			OldEmail:  a.Email,
 			NewEmail:  newEmail,
-			Role:      a.Role,
+			Role:      string(a.Role),
 			Token:     token,
 			CreatedAt: timestamppb.New(time.Now().UTC()),
 		},
 	)
 	if pubErr != nil {
-		if err := u.ar.UnreserveEmail(ctx, newEmail); err != nil {
+		if err := u.ar.ReleaseEmailReservation(ctx, newEmail); err != nil {
 			return "", err.Append(authIDField, evtTopicField)
 		}
 		return "", ce.NewError(
@@ -734,7 +739,7 @@ func (u *authUsecase) ChangeEmail(ctx context.Context, req *models.ChangeEmailRe
 }
 
 func (u *authUsecase) ConfirmEmailChange(ctx context.Context, emailChangeToken string) *ce.Error {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "auth.usecase.ConfirmEmailChange")
+	ctx, span := u.tracer.Start(ctx, "ConfirmEmailChange", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -754,9 +759,9 @@ func (u *authUsecase) ConfirmEmailChange(ctx context.Context, emailChangeToken s
 	// Data Validation
 	if token == "" {
 		return ce.NewError(
-			ce.CodeInvalidPayload,
+			ce.CodeInvalidParams,
 			"Email change token is required",
-			nil,
+			errors.New("email change token is empty"),
 			authIDField,
 		)
 	}
@@ -768,11 +773,11 @@ func (u *authUsecase) ConfirmEmailChange(ctx context.Context, emailChangeToken s
 	}
 
 	// Email Change Token Ownership Validation
-	// NOTE: Invalid ownership re-creates the email change token
+	// NOTE: Invalid ownership re-sets the email change token
 	if authID != authCtx.AuthID {
-		err := u.tr.CreateEmailChange(
+		err := u.tr.SetEmailChange(
 			ctx,
-			&models.CreateEmailChangeToken{
+			&models.SetEmailChangeToken{
 				AuthID:   authID,
 				NewEmail: newEmail,
 				Token:    token,
@@ -792,7 +797,7 @@ func (u *authUsecase) ConfirmEmailChange(ctx context.Context, emailChangeToken s
 	}
 
 	// Email Update
-	// NOTE: Fail to update email re-creates the email change token
+	// NOTE: Fail to update email (if auth exists) re-sets the email change token
 	err = u.ar.UpdateEmail(ctx, authID, newEmail)
 	if err != nil && err.Code() == ce.CodeAuthNotFound {
 		return ce.NewError(
@@ -803,23 +808,23 @@ func (u *authUsecase) ConfirmEmailChange(ctx context.Context, emailChangeToken s
 		)
 	}
 	if err != nil {
-		createErr := u.tr.CreateEmailChange(
+		setErr := u.tr.SetEmailChange(
 			ctx,
-			&models.CreateEmailChangeToken{
+			&models.SetEmailChangeToken{
 				AuthID:   authID,
 				NewEmail: newEmail,
 				Token:    token,
 				Duration: u.emailChangeToken,
 			},
 		)
-		if createErr != nil {
-			return createErr.Append(authIDField)
+		if setErr != nil {
+			return setErr.Append(authIDField)
 		}
 		return err.Append(authIDField)
 	}
 
-	// Email Unreservation
-	if err := u.ar.UnreserveEmail(ctx, newEmail); err != nil {
+	// Email Reservation Release
+	if err := u.ar.ReleaseEmailReservation(ctx, newEmail); err != nil {
 		return err.Append(authIDField)
 	}
 
@@ -838,7 +843,7 @@ func (u *authUsecase) ConfirmEmailChange(ctx context.Context, emailChangeToken s
 }
 
 func (u *authUsecase) ChangePassword(ctx context.Context, req *models.ChangePasswordReq) *ce.Error {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "auth.usecase.ChangePassword")
+	ctx, span := u.tracer.Start(ctx, "ChangePassword", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -897,7 +902,7 @@ func (u *authUsecase) ChangePassword(ctx context.Context, req *models.ChangePass
 }
 
 func (u *authUsecase) ResetPassword(ctx context.Context, email string) (string, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "auth.usecase.ResetPassword")
+	ctx, span := u.tracer.Start(ctx, "ResetPassword", constants.TraceAttrUsecase)
 	defer span.End()
 
 	// Data Normalization
@@ -910,7 +915,7 @@ func (u *authUsecase) ResetPassword(ctx context.Context, email string) (string, 
 
 	// Auth Fetching
 	// NOTE: ResetPassword usecase is not allowed for oauth account (password == nil)
-	//       and won't return error if oauth account or email is not registered
+	//       but won't return error if oauth account or email is not registered
 	a, err := u.ar.GetByEmail(ctx, em)
 	if err != nil && err.Code() == ce.CodeAuthNotFound {
 		u.logger.Warn(
@@ -919,6 +924,7 @@ func (u *authUsecase) ResetPassword(ctx context.Context, email string) (string, 
 			logger.NewField("error_code", err.Code()),
 			logger.NewField("error", err.Unwrap()),
 		)
+
 		return em, nil
 	}
 	if err != nil {
@@ -930,16 +936,17 @@ func (u *authUsecase) ResetPassword(ctx context.Context, email string) (string, 
 			"failed to reset password: oauth account",
 			logger.NewField("auth_id", a.ID),
 		)
+
 		return em, nil
 	}
 
 	authIDField := logger.NewField("auth_id", a.ID)
 
-	// Password Reset Token Creation
+	// Password Reset Token Setting
 	token := utils.GenerateUUID().String()
-	err = u.tr.CreatePasswordReset(
+	err = u.tr.SetPasswordReset(
 		ctx,
-		&models.CreatePasswordResetToken{
+		&models.SetPasswordResetToken{
 			AuthID:   a.ID,
 			Token:    token,
 			Duration: u.passwordResetToken,
@@ -960,7 +967,7 @@ func (u *authUsecase) ResetPassword(ctx context.Context, email string) (string, 
 			Id:        id,
 			AuthId:    a.ID,
 			Email:     a.Email,
-			Role:      a.Role,
+			Role:      string(a.Role),
 			Token:     token,
 			CreatedAt: timestamppb.New(time.Now().UTC()),
 		},
@@ -986,7 +993,7 @@ func (u *authUsecase) ResetPassword(ctx context.Context, email string) (string, 
 }
 
 func (u *authUsecase) ConfirmPasswordReset(ctx context.Context, req *models.ConfirmPasswordResetReq) *ce.Error {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "auth.usecase.ConfirmPasswordReset")
+	ctx, span := u.tracer.Start(ctx, "ConfirmPasswordReset", constants.TraceAttrUsecase)
 	defer span.End()
 
 	// Data Normalization
@@ -994,7 +1001,11 @@ func (u *authUsecase) ConfirmPasswordReset(ctx context.Context, req *models.Conf
 
 	// Data Validation
 	if token == "" {
-		return ce.NewError(ce.CodeInvalidPayload, "Password reset token is required", nil)
+		return ce.NewError(
+			ce.CodeInvalidPayload,
+			ce.MsgPasswordResetTokenRequired,
+			errors.New("password reset token is empty"),
+		)
 	}
 	if ok, why := u.validator.Password(req.NewPassword); !ok {
 		return ce.NewError(ce.CodeInvalidPayload, why, nil)
@@ -1009,12 +1020,12 @@ func (u *authUsecase) ConfirmPasswordReset(ctx context.Context, req *models.Conf
 	authIDField := logger.NewField("auth_id", authID)
 
 	// New Password Hashing
-	// NOTE: Fail to hash new password re-creates the password reset token
+	// NOTE: Fail to hash new password re-sets the password reset token
 	hash, hashErr := u.bcrypt.Hash(req.NewPassword)
 	if hashErr != nil {
-		err := u.tr.CreatePasswordReset(
+		err := u.tr.SetPasswordReset(
 			ctx,
-			&models.CreatePasswordResetToken{
+			&models.SetPasswordResetToken{
 				AuthID:   authID,
 				Token:    token,
 				Duration: u.passwordResetToken,
@@ -1032,7 +1043,7 @@ func (u *authUsecase) ConfirmPasswordReset(ctx context.Context, req *models.Conf
 	}
 
 	// Password Update
-	// NOTE: Fail to update password re-creates the password reset token
+	// NOTE: Fail to update password (if auth exists) re-sets the password reset token
 	err = u.ar.UpdatePassword(ctx, authID, hash)
 	if err != nil && err.Code() == ce.CodeAuthNotFound {
 		u.logger.Warn(
@@ -1042,19 +1053,20 @@ func (u *authUsecase) ConfirmPasswordReset(ctx context.Context, req *models.Conf
 			logger.NewField("error_code", err.Code()),
 			logger.NewField("error", err.Unwrap()),
 		)
+
 		return nil
 	}
 	if err != nil {
-		createErr := u.tr.CreatePasswordReset(
+		setErr := u.tr.SetPasswordReset(
 			ctx,
-			&models.CreatePasswordResetToken{
+			&models.SetPasswordResetToken{
 				AuthID:   authID,
 				Token:    token,
 				Duration: u.passwordResetToken,
 			},
 		)
-		if createErr != nil {
-			return createErr.Append(authIDField)
+		if setErr != nil {
+			return setErr.Append(authIDField)
 		}
 		return err.Append(authIDField)
 	}
@@ -1063,7 +1075,7 @@ func (u *authUsecase) ConfirmPasswordReset(ctx context.Context, req *models.Conf
 }
 
 func (u *authUsecase) IsPasswordResetTokenValid(ctx context.Context, token string) (bool, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "auth.usecase.IsPasswordResetTokenValid")
+	ctx, span := u.tracer.Start(ctx, "CheckIsPasswordResetTokenValid", constants.TraceAttrUsecase)
 	defer span.End()
 
 	// Data Normalization
@@ -1071,7 +1083,11 @@ func (u *authUsecase) IsPasswordResetTokenValid(ctx context.Context, token strin
 
 	// Data Validation
 	if t == "" {
-		return false, ce.NewError(ce.CodeInvalidPayload, "Password reset token is required", nil)
+		return false, ce.NewError(
+			ce.CodeInvalidParams,
+			ce.MsgPasswordResetTokenRequired,
+			errors.New("password reset token is empty"),
+		)
 	}
 
 	// Password Reset Token Validity Check
@@ -1079,5 +1095,8 @@ func (u *authUsecase) IsPasswordResetTokenValid(ctx context.Context, token strin
 }
 
 func (u *authUsecase) SetRolePharmacy(ctx context.Context, authID uint64) *ce.Error {
+	ctx, span := u.tracer.Start(ctx, "SetRolePharmacy", constants.TraceAttrUsecase)
+	defer span.End()
+
 	return u.ar.UpdateRole(ctx, authID, constants.RolePharmacy)
 }

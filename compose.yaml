@@ -59,7 +59,14 @@ services:
       user-service:
         condition: service_started
     healthcheck:
-      test: ["CMD", "wget", "--spider", "--quiet", "http://${GATEWAY_SERVICE_HOST}:${GATEWAY_SERVICE_PORT}/health"]
+      test:
+        [
+          "CMD",
+          "wget",
+          "--spider",
+          "--quiet",
+          "http://${GATEWAY_SERVICE_HOST}:${GATEWAY_SERVICE_PORT}/health",
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -132,7 +139,7 @@ services:
         condition: service_healthy
   
   auth-database:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     container_name: ${AUTH_DATABASE_HOST}
     networks:
       - apotekly-net
@@ -144,9 +151,13 @@ services:
       - POSTGRES_PASSWORD=${AUTH_DATABASE_PASS}
       - POSTGRES_DB=${AUTH_DATABASE_NAME}
     volumes:
-      - auth_db_data:/var/lib/postgresql/data
+      - auth_db_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${AUTH_DATABASE_USER} -d ${AUTH_DATABASE_NAME}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -p 5432 -U ${AUTH_DATABASE_USER} -d ${AUTH_DATABASE_NAME}",
+        ]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -175,6 +186,7 @@ services:
       auth-database:
         condition: service_healthy
     entrypoint: ["./bin/migrator"]
+    command: ["-up"]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "${AUTH_DATABASE_HOST}"]
       interval: 10s
@@ -228,7 +240,7 @@ services:
         condition: service_completed_successfully
 
   notification-database:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     container_name: ${NOTIFICATION_DATABASE_HOST}
     networks:
       - apotekly-net
@@ -240,9 +252,13 @@ services:
       - POSTGRES_PASSWORD=${NOTIFICATION_DATABASE_PASS}
       - POSTGRES_DB=${NOTIFICATION_DATABASE_NAME}
     volumes:
-      - notification_db_data:/var/lib/postgresql/data
+      - notification_db_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${NOTIFICATION_DATABASE_USER} -d ${NOTIFICATION_DATABASE_NAME}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -p 5432 -U ${NOTIFICATION_DATABASE_USER} -d ${NOTIFICATION_DATABASE_NAME}",
+        ]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -271,6 +287,7 @@ services:
       notification-database:
         condition: service_healthy
     entrypoint: ["./bin/migrator"]
+    command: ["-up"]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "${NOTIFICATION_DATABASE_HOST}"]
       interval: 10s
@@ -320,7 +337,7 @@ services:
         condition: service_completed_successfully
 
   pharmacy-database:
-    image: postgis/postgis:16-3.5-alpine
+    image: postgis/postgis:18-3.7-alpine
     container_name: ${PHARMACY_DATABASE_HOST}
     networks:
       - apotekly-net
@@ -332,9 +349,13 @@ services:
       - POSTGRES_PASSWORD=${PHARMACY_DATABASE_PASS}
       - POSTGRES_DB=${PHARMACY_DATABASE_NAME}
     volumes:
-      - pharmacy_db_data:/var/lib/postgresql/data
+      - pharmacy_db_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${PHARMACY_DATABASE_USER} -d ${PHARMACY_DATABASE_NAME}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -p 5432 -U ${PHARMACY_DATABASE_USER} -d ${PHARMACY_DATABASE_NAME}",
+        ]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -363,6 +384,7 @@ services:
       pharmacy-database:
         condition: service_healthy
     entrypoint: ["./bin/migrator"]
+    command: ["-up"]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "${PHARMACY_DATABASE_HOST}"]
       interval: 10s
@@ -399,15 +421,28 @@ services:
       - DATABASE_MIN_CONNS=${PRODUCT_DATABASE_MIN_CONNS}
       - DATABASE_MAX_CONN_LIFETIME=${PRODUCT_DATABASE_MAX_CONN_LIFETIME}
       - DATABASE_MAX_CONN_IDLE_TIME=${PRODUCT_DATABASE_MAX_CONN_IDLE_TIME}
+      - CACHE_HOST=${PRODUCT_CACHE_HOST}
+      - CACHE_PORT=${PRODUCT_CACHE_PORT}
+      - CACHE_PASS=${PRODUCT_CACHE_PASS}
+      - CACHE_POOL_SIZE=${PRODUCT_CACHE_POOL_SIZE}
+      - CACHE_MIN_IDLE_CONNS=${PRODUCT_CACHE_MIN_IDLE_CONNS}
+      - CACHE_MAX_ACTIVE_CONNS=${PRODUCT_CACHE_MAX_ACTIVE_CONNS}
+      - CACHE_CONN_MAX_LIFETIME=${PRODUCT_CACHE_CONN_MAX_LIFETIME}
+      - CACHE_CONN_MAX_IDLE_TIME=${PRODUCT_CACHE_CONN_MAX_IDLE_TIME}
+      - CACHE_TIMEOUT_DIAL=${PRODUCT_CACHE_TIMEOUT_DIAL}
+      - CACHE_TIMEOUT_READ=${PRODUCT_CACHE_TIMEOUT_READ}
+      - CACHE_TIMEOUT_WRITE=${PRODUCT_CACHE_TIMEOUT_WRITE}
       - IMAGE_PRODUCT_MAX_TOTAL=${PRODUCT_SERVICE_MAX_TOTAL_IMAGES}
     depends_on:
       product-database:
         condition: service_healthy
       product-migrator:
         condition: service_completed_successfully
+      product-cache:
+        condition: service_healthy
 
   product-database:
-    image: postgis/postgis:16-3.5-alpine
+    image: postgis/postgis:18-3.7-alpine
     container_name: ${PRODUCT_DATABASE_HOST}
     networks:
       - apotekly-net
@@ -419,9 +454,13 @@ services:
       - POSTGRES_PASSWORD=${PRODUCT_DATABASE_PASS}
       - POSTGRES_DB=${PRODUCT_DATABASE_NAME}
     volumes:
-      - product_db_data:/var/lib/postgresql/data
+      - product_db_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${PRODUCT_DATABASE_USER} -d ${PRODUCT_DATABASE_NAME}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -p 5432 -U ${PRODUCT_DATABASE_USER} -d ${PRODUCT_DATABASE_NAME}",
+        ]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -450,10 +489,27 @@ services:
       product-database:
         condition: service_healthy
     entrypoint: ["./bin/migrator"]
+    command: ["-up"]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "${PRODUCT_DATABASE_HOST}"]
       interval: 10s
       retries: 3
+  
+  product-cache:
+    image: redis:7.4-alpine
+    container_name: ${PRODUCT_CACHE_HOST}
+    networks:
+      - apotekly-net
+    restart: unless-stopped
+    env_file:
+      - .env
+    command: redis-server --requirepass "${PRODUCT_CACHE_PASS}"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${PRODUCT_CACHE_PASS}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
 
   # ---------- User ----------
   user-service:
@@ -490,7 +546,7 @@ services:
         condition: service_completed_successfully
 
   user-database:
-    image: postgis/postgis:16-3.5-alpine
+    image: postgis/postgis:18-3.7-alpine
     container_name: ${USER_DATABASE_HOST}
     networks:
       - apotekly-net
@@ -502,9 +558,13 @@ services:
       - POSTGRES_PASSWORD=${USER_DATABASE_PASS}
       - POSTGRES_DB=${USER_DATABASE_NAME}
     volumes:
-      - user_db_data:/var/lib/postgresql/data
+      - user_db_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${USER_DATABASE_USER} -d ${USER_DATABASE_NAME}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -p 5432 -U ${USER_DATABASE_USER} -d ${USER_DATABASE_NAME}",
+        ]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -533,6 +593,7 @@ services:
       user-database:
         condition: service_healthy
     entrypoint: ["./bin/migrator"]
+    command: ["-up"]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "${USER_DATABASE_HOST}"]
       interval: 10s
