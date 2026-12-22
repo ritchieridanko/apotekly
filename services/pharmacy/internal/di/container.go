@@ -12,7 +12,9 @@ import (
 	infdb "github.com/ritchieridanko/apotekly/services/shared/infra/database"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/storage"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/validator"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type Container struct {
@@ -21,6 +23,7 @@ type Container struct {
 	transactor *infdb.Transactor
 	logger     *logger.Logger
 	storage    *storage.Storage
+	tracer     trace.Tracer
 
 	ac  clients.AuthClient
 	pc  clients.ProductClient
@@ -46,24 +49,25 @@ func Init(cfg *configs.Config, inf *infra.Infra) *Container {
 	tx := infdb.NewTransactor(inf.Database())
 	l := logger.NewLogger(inf.Logger())
 	s := storage.NewStorage(inf.Storage(), l)
+	t := otel.Tracer(cfg.App.Name)
 
 	// Clients
-	ac := clients.NewAuthClient(inf.AuthService().AuthClient())
-	pc := clients.NewProductClient(inf.ProductService().ProductClient())
-	uc := clients.NewUserClient(inf.UserService().UserClient())
-	uac := clients.NewAddressClient(inf.UserService().AddressClient())
+	ac := clients.NewAuthClient(inf.AuthService().AuthClient(), t)
+	pc := clients.NewProductClient(inf.ProductService().ProductClient(), t)
+	uc := clients.NewUserClient(inf.UserService().UserClient(), t)
+	uac := clients.NewAddressClient(inf.UserService().AddressClient(), t)
 
 	// Databases
-	pdb := database.NewPharmacyDatabase(db)
+	pdb := database.NewPharmacyDatabase(db, t)
 
 	// Repositories
 	pr := repositories.NewPharmacyRepository(pdb)
 
-	// Utils
+	// Libs
 	v := validator.Init()
 
 	// Usecases
-	pu := usecases.NewPharmacyUsecase(cfg.App.Name, pr, ac, pc, uc, uac, tx, s, v, l)
+	pu := usecases.NewPharmacyUsecase(pr, ac, pc, uc, uac, tx, s, v, t)
 
 	// Handlers
 	ph := handlers.NewPharmacyHandler(pu)
@@ -77,6 +81,7 @@ func Init(cfg *configs.Config, inf *infra.Infra) *Container {
 		transactor: tx,
 		logger:     l,
 		storage:    s,
+		tracer:     t,
 		ac:         ac,
 		pc:         pc,
 		uc:         uc,

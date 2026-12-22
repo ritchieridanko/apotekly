@@ -1,12 +1,12 @@
 CREATE TABLE licenses (
-  id UUID PRIMARY KEY,
+  id UUID PRIMARY KEY DEFAULT UUIDV7(),
   pharmacy_id UUID NOT NULL,
 
   no VARCHAR NOT NULL,
-  authority VARCHAR NOT NULL,
+  issued_by VARCHAR NOT NULL,
   issued_at DATE NOT NULL,
-  expires_at DATE NOT NULL,
-  attachment VARCHAR,
+  expires_at DATE,
+  attachment_key VARCHAR,
   status VARCHAR NOT NULL DEFAULT 'pending', -- opts: "pending", "active", "rejected", "expired", "revoked", etc.
 
   verified_at TIMESTAMPTZ,
@@ -22,5 +22,5 @@ CREATE TABLE licenses (
 -- Index records by pharmacy if active (not deleted)
 CREATE INDEX idx_licenses_pharmacy ON licenses (pharmacy_id) WHERE deleted_at IS NULL;
 
--- Set license (by no and authority) unique for active (not deleted) records
-CREATE UNIQUE INDEX idx_licenses_unique ON licenses (no, authority) WHERE deleted_at IS NULL;
+-- Set license (by no and issuer) unique for active (not deleted) records
+CREATE UNIQUE INDEX idx_licenses_unique ON licenses (no, issued_by) WHERE deleted_at IS NULL;

@@ -13,29 +13,34 @@ import (
 	"github.com/ritchieridanko/apotekly/services/shared/infra/database"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/storage"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
-	"go.opentelemetry.io/otel"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/validator"
+	"go.opentelemetry.io/otel/trace"
+)
+
+const (
+	maxPharmacyCreationRetries int = 5
+	maxPharmacyUpdateRetries   int = 5
+	pharmacySlugSuffixBytes    int = 3
 )
 
 type PharmacyUsecase interface {
 	CreatePharmacy(ctx context.Context, req *models.CreatePharmacyReq) (p *models.Pharmacy, err *ce.Error)
+	GetPharmacyID(ctx context.Context, authID uint64) (pharmacyID uuid.UUID, err *ce.Error)
+	GetPharmacyIDBySlug(ctx context.Context, slug string) (pharmacyID uuid.UUID, err *ce.Error)
+	GetPharmacyStatus(ctx context.Context, authID uint64) (status string, err *ce.Error)
+	GetPharmacyStatusAndLocation(ctx context.Context, authID uint64) (status, location string, err *ce.Error)
+	GetPharmacyBySlug(ctx context.Context, slug string) (p *models.Pharmacy, err *ce.Error)
 	GetMe(ctx context.Context) (p *models.Pharmacy, err *ce.Error)
-	GetID(ctx context.Context, authID uint64) (pharmacyID uuid.UUID, err *ce.Error)
-	GetStatus(ctx context.Context, authID uint64) (status string, err *ce.Error)
-	GetStatusAndLocation(ctx context.Context, authID uint64) (status, location string, err *ce.Error)
-	GetActiveStatus(ctx context.Context, authID uint64) (active bool, err *ce.Error)
-	GetPharmacyByID(ctx context.Context, pharmacyID uuid.UUID) (p *models.Pharmacy, err *ce.Error)
-	GetAllPharmacies(ctx context.Context, req *models.GetAllPharmaciesReq) (pss []models.PharmacySummary, total int64, err *ce.Error)
+	GetAllPharmacies(ctx context.Context, req *models.GetAllPharmaciesReq) (pss []models.PharmacySummary, nextCursor string, hasMore bool, err *ce.Error)
 	UpdatePharmacy(ctx context.Context, req *models.UpdatePharmacyReq) (p *models.Pharmacy, err *ce.Error)
-	UpdateProfilePicture(ctx context.Context, profilePictureURL string) (p *models.Pharmacy, err *ce.Error)
-	UpdateProfileBanner(ctx context.Context, profileBannerURL string) (p *models.Pharmacy, err *ce.Error)
+	UpdatePharmacyAvatar(ctx context.Context, avatarURL string) (p *models.Pharmacy, err *ce.Error)
+	UpdatePharmacyBanner(ctx context.Context, bannerURL string) (p *models.Pharmacy, err *ce.Error)
 	VerifyPharmacy(ctx context.Context, pharmacyID uuid.UUID) (err *ce.Error)
 }
 
 type pharmacyUsecase struct {
-	appName    string
 	pr         repositories.PharmacyRepository
 	ac         clients.AuthClient
 	pc         clients.ProductClient
@@ -44,11 +49,10 @@ type pharmacyUsecase struct {
 	transactor *database.Transactor
 	storage    *storage.Storage
 	validator  *validator.Validator
-	logger     *logger.Logger
+	tracer     trace.Tracer
 }
 
 func NewPharmacyUsecase(
-	appName string,
 	pr repositories.PharmacyRepository,
 	ac clients.AuthClient,
 	pc clients.ProductClient,
@@ -57,10 +61,9 @@ func NewPharmacyUsecase(
 	tx *database.Transactor,
 	s *storage.Storage,
 	v *validator.Validator,
-	l *logger.Logger,
+	t trace.Tracer,
 ) PharmacyUsecase {
 	return &pharmacyUsecase{
-		appName:    appName,
 		pr:         pr,
 		ac:         ac,
 		pc:         pc,
@@ -69,12 +72,12 @@ func NewPharmacyUsecase(
 		transactor: tx,
 		storage:    s,
 		validator:  v,
-		logger:     l,
+		tracer:     t,
 	}
 }
 
 func (u *pharmacyUsecase) CreatePharmacy(ctx context.Context, req *models.CreatePharmacyReq) (*models.Pharmacy, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "pharmacy.usecase.CreatePharmacy")
+	ctx, span := u.tracer.Start(ctx, "CreatePharmacy", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -99,6 +102,8 @@ func (u *pharmacyUsecase) CreatePharmacy(ctx context.Context, req *models.Create
 	subdivision4 := utils.ToLowerPtr(utils.TrimSpacePtr(req.Subdivision4))
 	street := strings.TrimSpace(req.Street)
 	postalCode := strings.ToLower(strings.TrimSpace(req.PostalCode))
+	latitude := utils.Round(req.Latitude, constants.CoordinatePrecisionValue)
+	longitude := utils.Round(req.Longitude, constants.CoordinatePrecisionValue)
 	email := utils.ToLowerPtr(utils.TrimSpacePtr(req.Email))
 	phone := utils.TrimSpacePtr(req.Phone)
 	website := utils.TrimSpacePtr(req.Website)
@@ -146,16 +151,16 @@ func (u *pharmacyUsecase) CreatePharmacy(ctx context.Context, req *models.Create
 			return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 		}
 	}
-	if ok, why := u.validator.Name(street, "Street name"); !ok {
+	if ok, why := u.validator.Name(street, "Street"); !ok {
 		return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 	}
 	if ok, why := u.validator.PostalCode(postalCode); !ok {
 		return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 	}
-	if ok, why := u.validator.Latitude(req.Latitude); !ok {
+	if ok, why := u.validator.Latitude(latitude); !ok {
 		return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 	}
-	if ok, why := u.validator.Longitude(req.Longitude); !ok {
+	if ok, why := u.validator.Longitude(longitude); !ok {
 		return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 	}
 	if email != nil {
@@ -181,50 +186,67 @@ func (u *pharmacyUsecase) CreatePharmacy(ctx context.Context, req *models.Create
 
 	var p *models.Pharmacy
 	err := u.transactor.WithTx(ctx, func(ctx context.Context) *ce.Error {
-		// Pharmacy Creation
-		pharmacy, err := u.pr.Create(
-			ctx,
-			&models.CreatePharmacy{
-				ID:           utils.MustGenerateUUIDv7(),
-				AuthID:       authCtx.AuthID,
-				Name:         name,
-				LegalName:    legalName,
-				Description:  description,
-				OnlineHours:  req.OnlineHours,
-				Country:      country,
-				Subdivision1: subdivision1,
-				Subdivision2: subdivision2,
-				Subdivision3: subdivision3,
-				Subdivision4: subdivision4,
-				Street:       street,
-				PostalCode:   postalCode,
-				Latitude:     req.Latitude,
-				Longitude:    req.Longitude,
-				Email:        email,
-				Phone:        phone,
-				Website:      website,
-				Whatsapp:     whatsapp,
-			},
-		)
-		if err != nil {
-			return err
-		}
-
-		// New Role Setting
-		if err := u.ac.SetRolePharmacy(ctx, authCtx.AuthID); err != nil {
-			if err.Code() == ce.CodeNotFound {
-				return ce.NewError(
-					ce.CodeAuthNotRegistered,
-					ce.MsgInvalidCredentials,
-					err.Unwrap(),
-					err.Fields()...,
-				)
+		for attempt := 0; attempt < maxPharmacyCreationRetries; attempt++ {
+			// Slug Generation
+			slug, err := utils.Slugify(name, pharmacySlugSuffixBytes)
+			if err != nil {
+				return ce.NewError(ce.CodeSlugGenerationFailed, ce.MsgInternalServer, err)
 			}
-			return err
+
+			// Pharmacy Creation
+			pharmacy, createErr := u.pr.Create(
+				ctx,
+				&models.CreatePharmacy{
+					AuthID:       authCtx.AuthID,
+					Name:         name,
+					LegalName:    legalName,
+					Slug:         slug,
+					Description:  description,
+					OnlineHours:  req.OnlineHours,
+					Country:      country,
+					Subdivision1: subdivision1,
+					Subdivision2: subdivision2,
+					Subdivision3: subdivision3,
+					Subdivision4: subdivision4,
+					Street:       street,
+					PostalCode:   postalCode,
+					Latitude:     latitude,
+					Longitude:    longitude,
+					Email:        email,
+					Phone:        phone,
+					Website:      website,
+					Whatsapp:     whatsapp,
+				},
+			)
+			if createErr != nil && createErr.Code() == ce.CodeSlugAlreadyExists {
+				continue
+			}
+			if createErr != nil {
+				return createErr
+			}
+
+			// New Role Setting
+			if err := u.ac.SetRolePharmacy(ctx, authCtx.AuthID); err != nil {
+				if err.Code() == ce.CodeNotFound {
+					return ce.NewError(
+						ce.CodeAuthNotRegistered,
+						ce.MsgInvalidCredentials,
+						err.Unwrap(),
+						err.Fields()...,
+					)
+				}
+				return err
+			}
+
+			p = pharmacy
+			return nil
 		}
 
-		p = pharmacy
-		return nil
+		return ce.NewError(
+			ce.CodePharmacyCreationMaxRetriesReached,
+			ce.MsgInternalServer,
+			errors.New("max retries reached for pharmacy creation"),
+		)
 	})
 	if err != nil {
 		return nil, err.Append(authIDField)
@@ -233,8 +255,74 @@ func (u *pharmacyUsecase) CreatePharmacy(ctx context.Context, req *models.Create
 	return p, nil
 }
 
+func (u *pharmacyUsecase) GetPharmacyID(ctx context.Context, authID uint64) (uuid.UUID, *ce.Error) {
+	ctx, span := u.tracer.Start(ctx, "GetPharmacyID", constants.TraceAttrUsecase)
+	defer span.End()
+
+	return u.pr.GetID(ctx, authID)
+}
+
+func (u *pharmacyUsecase) GetPharmacyIDBySlug(ctx context.Context, slug string) (uuid.UUID, *ce.Error) {
+	ctx, span := u.tracer.Start(ctx, "GetPharmacyIDBySlug", constants.TraceAttrUsecase)
+	defer span.End()
+
+	return u.pr.GetIDBySlug(ctx, slug)
+}
+
+func (u *pharmacyUsecase) GetPharmacyStatus(ctx context.Context, authID uint64) (string, *ce.Error) {
+	ctx, span := u.tracer.Start(ctx, "GetPharmacyStatus", constants.TraceAttrUsecase)
+	defer span.End()
+
+	return u.pr.GetStatus(ctx, authID)
+}
+
+func (u *pharmacyUsecase) GetPharmacyStatusAndLocation(ctx context.Context, authID uint64) (string, string, *ce.Error) {
+	ctx, span := u.tracer.Start(ctx, "GetPharmacyStatusAndLocation", constants.TraceAttrUsecase)
+	defer span.End()
+
+	return u.pr.GetStatusAndLocation(ctx, authID)
+}
+
+func (u *pharmacyUsecase) GetPharmacyBySlug(ctx context.Context, slug string) (*models.Pharmacy, *ce.Error) {
+	ctx, span := u.tracer.Start(ctx, "GetPharmacyBySlug", constants.TraceAttrUsecase)
+	defer span.End()
+
+	// Data Normalization
+	s := strings.ToLower(strings.TrimSpace(slug))
+
+	// Data Validation
+	if ok, why := u.validator.Slug(s); !ok {
+		return nil, ce.NewError(ce.CodeInvalidParams, why, nil)
+	}
+
+	// Pharmacy Fetching
+	p, err := u.pr.GetBySlug(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	if p.AvatarKey != nil {
+		// Avatar URL Building
+		url, err := u.storage.BuildImageURL(*p.AvatarKey)
+		if err != nil {
+			return nil, ce.NewError(ce.CodeStorageURLBuildingFailed, ce.MsgInternalServer, err)
+		}
+
+		p.AvatarURL = &url
+	}
+	if p.BannerKey != nil {
+		// Banner URL Building
+		url, err := u.storage.BuildImageURL(*p.BannerKey)
+		if err != nil {
+			return nil, ce.NewError(ce.CodeStorageURLBuildingFailed, ce.MsgInternalServer, err)
+		}
+
+		p.BannerURL = &url
+	}
+	return p, nil
+}
+
 func (u *pharmacyUsecase) GetMe(ctx context.Context) (*models.Pharmacy, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "pharmacy.usecase.GetMe")
+	ctx, span := u.tracer.Start(ctx, "PharmacyGetMe", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -253,94 +341,75 @@ func (u *pharmacyUsecase) GetMe(ctx context.Context) (*models.Pharmacy, *ce.Erro
 	if err != nil {
 		return nil, err.Append(authIDField)
 	}
+	if p.AvatarKey != nil {
+		// Avatar URL Building
+		url, err := u.storage.BuildImageURL(*p.AvatarKey)
+		if err != nil {
+			return nil, ce.NewError(ce.CodeStorageURLBuildingFailed, ce.MsgInternalServer, err)
+		}
+
+		p.AvatarURL = &url
+	}
+	if p.BannerKey != nil {
+		// Banner URL Building
+		url, err := u.storage.BuildImageURL(*p.BannerKey)
+		if err != nil {
+			return nil, ce.NewError(ce.CodeStorageURLBuildingFailed, ce.MsgInternalServer, err)
+		}
+
+		p.BannerURL = &url
+	}
 	return p, nil
 }
 
-func (u *pharmacyUsecase) GetID(ctx context.Context, authID uint64) (uuid.UUID, *ce.Error) {
-	return u.pr.GetID(ctx, authID)
-}
-
-func (u *pharmacyUsecase) GetStatus(ctx context.Context, authID uint64) (string, *ce.Error) {
-	return u.pr.GetStatus(ctx, authID)
-}
-
-func (u *pharmacyUsecase) GetStatusAndLocation(ctx context.Context, authID uint64) (string, string, *ce.Error) {
-	return u.pr.GetStatusAndLocation(ctx, authID)
-}
-
-func (u *pharmacyUsecase) GetActiveStatus(ctx context.Context, authID uint64) (bool, *ce.Error) {
-	return u.pr.GetActiveStatus(ctx, authID)
-}
-
-func (u *pharmacyUsecase) GetPharmacyByID(ctx context.Context, pharmacyID uuid.UUID) (*models.Pharmacy, *ce.Error) {
-	return u.pr.GetByID(ctx, pharmacyID)
-}
-
-func (u *pharmacyUsecase) GetAllPharmacies(ctx context.Context, req *models.GetAllPharmaciesReq) ([]models.PharmacySummary, int64, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "pharmacy.usecase.GetAllPharmacies")
+func (u *pharmacyUsecase) GetAllPharmacies(ctx context.Context, req *models.GetAllPharmaciesReq) ([]models.PharmacySummary, string, bool, *ce.Error) {
+	ctx, span := u.tracer.Start(ctx, "GetAllPharmacies", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
 
 	// Data Normalization
-	search := utils.TrimSpacePtr(req.Search)
+	latitude := utils.RoundPtr(req.Latitude, constants.CoordinatePrecisionValue)
+	longitude := utils.RoundPtr(req.Longitude, constants.CoordinatePrecisionValue)
+	cursor := utils.TrimSpacePtr(req.Cursor)
 
 	// Data Validation
-	page := req.Page
-	pageSize := req.PageSize
-	if page < 1 {
-		page = 1
-	}
-	if pageSize <= 0 {
-		pageSize = constants.PageDefaultSizePharmacy
-	}
-	if pageSize > constants.PageMaxSizePharmacy {
-		pageSize = constants.PageMaxSizePharmacy
-	}
-	if search != nil {
-		if ok, why := u.validator.Search(*search); !ok {
-			return nil, 0, ce.NewError(ce.CodeInvalidParams, why, nil)
+	if latitude != nil && longitude != nil {
+		if ok, why := u.validator.Latitude(*latitude); !ok {
+			return nil, "", false, ce.NewError(ce.CodeInvalidParams, why, nil)
+		}
+		if ok, why := u.validator.Longitude(*longitude); !ok {
+			return nil, "", false, ce.NewError(ce.CodeInvalidParams, why, nil)
 		}
 	}
-	if req.RadiusM != nil {
-		if ok, why := u.validator.Radius(*req.RadiusM); !ok {
-			return nil, 0, ce.NewError(ce.CodeInvalidParams, why, nil)
-		}
+
+	limit := req.Limit
+	if limit < 1 {
+		limit = constants.PageDefaultLimitPharmacy
+	} else if limit > constants.PageMaxLimitPharmacy {
+		limit = constants.PageMaxLimitPharmacy
 	}
-	if req.RequireLocation() {
-		if req.Latitude != nil && req.Longitude != nil {
-			if ok, why := u.validator.Latitude(*req.Latitude); !ok {
-				return nil, 0, ce.NewError(ce.CodeInvalidParams, why, nil)
-			}
-			if ok, why := u.validator.Longitude(*req.Longitude); !ok {
-				return nil, 0, ce.NewError(ce.CodeInvalidParams, why, nil)
-			}
-		} else {
-			// Authentication Status Check
-			if authCtx == nil {
-				return nil, 0, ce.NewError(
-					ce.CodeLocationNotProvided,
-					ce.MsgLocationNotProvided,
-					nil,
-				)
-			}
 
-			// Primary Location Fetching
-			lat, lon, err := u.uac.GetPrimaryLocation(ctx, authCtx.AuthID)
-			if err != nil && err.Code() == ce.CodeNotFound {
-				return nil, 0, ce.NewError(
-					ce.CodeLocationNotProvided,
-					ce.MsgLocationNotProvided,
-					err.Unwrap(),
-					err.Fields()...,
-				)
-			}
-			if err != nil {
-				return nil, 0, err
-			}
+	var pc *models.PharmacyCursor
+	if cursor != nil {
+		// Cursor Decoding
+		c, err := utils.DecodeCursor[models.PharmacyCursor](*cursor)
+		if err != nil {
+			return nil, "", false, ce.NewError(ce.CodeCursorDecodingFailed, ce.MsgInternalServer, err)
+		}
 
-			req.Latitude = &lat
-			req.Longitude = &lon
+		pc = c
+	}
+
+	var location *string
+	if (latitude == nil || longitude == nil) && authCtx != nil {
+		// Primary Address Location Fetching
+		loc, err := u.uac.GetPrimaryAddressLocation(ctx, authCtx.AuthID)
+		if err != nil && err.Code() != ce.CodeNotFound {
+			return nil, "", false, err
+		}
+		if loc != "" {
+			location = &loc
 		}
 	}
 
@@ -348,27 +417,18 @@ func (u *pharmacyUsecase) GetAllPharmacies(ctx context.Context, req *models.GetA
 	return u.pr.GetAll(
 		ctx,
 		&models.GetAllPharmacies{
-			Search:    search,
-			RadiusM:   req.RadiusM,
-			Latitude:  req.Latitude,
-			Longitude: req.Longitude,
+			Latitude:  latitude,
+			Longitude: longitude,
+			Location:  location,
 
-			ByLocation: req.ByLocation,
-			DefaultSorters: utils.DefaultSorters{
-				ByCreatedAt: req.ByCreatedAt,
-				ByUpdatedAt: req.ByUpdatedAt,
-			},
-
-			OffsetPagination: utils.OffsetPagination{
-				Page:     page,
-				PageSize: pageSize,
-			},
+			PharmacyCursor: pc,
+			Limit:          limit,
 		},
 	)
 }
 
 func (u *pharmacyUsecase) UpdatePharmacy(ctx context.Context, req *models.UpdatePharmacyReq) (*models.Pharmacy, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "pharmacy.usecase.UpdatePharmacy")
+	ctx, span := u.tracer.Start(ctx, "UpdatePharmacy", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -393,6 +453,8 @@ func (u *pharmacyUsecase) UpdatePharmacy(ctx context.Context, req *models.Update
 	subdivision4 := utils.ToLowerPtr(utils.TrimSpacePtr(req.Subdivision4))
 	street := utils.TrimSpacePtr(req.Street)
 	postalCode := utils.ToLowerPtr(utils.TrimSpacePtr(req.PostalCode))
+	latitude := utils.RoundPtr(req.Latitude, constants.CoordinatePrecisionValue)
+	longitude := utils.RoundPtr(req.Longitude, constants.CoordinatePrecisionValue)
 	email := utils.ToLowerPtr(utils.TrimSpacePtr(req.Email))
 	phone := utils.TrimSpacePtr(req.Phone)
 	website := utils.TrimSpacePtr(req.Website)
@@ -445,7 +507,7 @@ func (u *pharmacyUsecase) UpdatePharmacy(ctx context.Context, req *models.Update
 		}
 	}
 	if street != nil {
-		if ok, why := u.validator.Name(*street, "Street name"); !ok {
+		if ok, why := u.validator.Name(*street, "Street"); !ok {
 			return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 		}
 	}
@@ -454,21 +516,16 @@ func (u *pharmacyUsecase) UpdatePharmacy(ctx context.Context, req *models.Update
 			return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 		}
 	}
-	if (req.Latitude != nil && req.Longitude == nil) || (req.Latitude == nil && req.Longitude != nil) {
-		return nil, ce.NewError(
-			ce.CodeInvalidPayload,
-			"Both latitude and longitude are required",
-			nil,
-			authIDField,
-		)
+	if (latitude != nil && longitude == nil) || (latitude == nil && longitude != nil) {
+		return nil, ce.NewError(ce.CodeInvalidPayload, ce.MsgLatAndLonRequired, nil, authIDField)
 	}
-	if req.Latitude != nil {
-		if ok, why := u.validator.Latitude(*req.Latitude); !ok {
+	if latitude != nil {
+		if ok, why := u.validator.Latitude(*latitude); !ok {
 			return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 		}
 	}
-	if req.Longitude != nil {
-		if ok, why := u.validator.Longitude(*req.Longitude); !ok {
+	if longitude != nil {
+		if ok, why := u.validator.Longitude(*longitude); !ok {
 			return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 		}
 	}
@@ -495,52 +552,93 @@ func (u *pharmacyUsecase) UpdatePharmacy(ctx context.Context, req *models.Update
 
 	var p *models.Pharmacy
 	err := u.transactor.WithTx(ctx, func(ctx context.Context) *ce.Error {
-		// Pharmacy Update
-		pharmacy, err := u.pr.Update(
-			ctx,
-			authCtx.AuthID,
-			&models.UpdatePharmacy{
-				Name:         name,
-				LegalName:    legalName,
-				Description:  description,
-				OnlineHours:  req.OnlineHours,
-				Country:      country,
-				Subdivision1: subdivision1,
-				Subdivision2: subdivision2,
-				Subdivision3: subdivision3,
-				Subdivision4: subdivision4,
-				Street:       street,
-				PostalCode:   postalCode,
-				Latitude:     req.Latitude,
-				Longitude:    req.Longitude,
-				Email:        email,
-				Phone:        phone,
-				Website:      website,
-				Whatsapp:     whatsapp,
-			},
-		)
-		if err != nil {
-			return err
-		}
+		for attempt := 0; attempt < maxPharmacyUpdateRetries; attempt++ {
+			var slug *string
+			if name != nil {
+				// Slug Generation
+				s, err := utils.Slugify(*name, pharmacySlugSuffixBytes)
+				if err != nil {
+					return ce.NewError(ce.CodeSlugGenerationFailed, ce.MsgInternalServer, err)
+				}
 
-		if req.Latitude != nil && req.Longitude != nil {
-			// Product Locations Update
-			err := u.pc.UpdateLocations(
+				slug = &s
+			}
+
+			// Pharmacy Update
+			pharmacy, err := u.pr.Update(
 				ctx,
-				&models.UpdateLocationsReq{
-					PharmacyID: pharmacy.ID,
-
-					Latitude:  *req.Latitude,
-					Longitude: *req.Longitude,
+				authCtx.AuthID,
+				&models.UpdatePharmacy{
+					Name:         name,
+					LegalName:    legalName,
+					Slug:         slug,
+					Description:  description,
+					OnlineHours:  req.OnlineHours,
+					Country:      country,
+					Subdivision1: subdivision1,
+					Subdivision2: subdivision2,
+					Subdivision3: subdivision3,
+					Subdivision4: subdivision4,
+					Street:       street,
+					PostalCode:   postalCode,
+					Latitude:     latitude,
+					Longitude:    longitude,
+					Email:        email,
+					Phone:        phone,
+					Website:      website,
+					Whatsapp:     whatsapp,
 				},
 			)
+			if err != nil && err.Code() == ce.CodeSlugAlreadyExists {
+				continue
+			}
 			if err != nil {
 				return err
 			}
+			if pharmacy.AvatarKey != nil {
+				// Avatar URL Building
+				url, err := u.storage.BuildImageURL(*pharmacy.AvatarKey)
+				if err != nil {
+					return ce.NewError(ce.CodeStorageURLBuildingFailed, ce.MsgInternalServer, err)
+				}
+
+				pharmacy.AvatarURL = &url
+			}
+			if pharmacy.BannerKey != nil {
+				// Banner URL Building
+				url, err := u.storage.BuildImageURL(*pharmacy.BannerKey)
+				if err != nil {
+					return ce.NewError(ce.CodeStorageURLBuildingFailed, ce.MsgInternalServer, err)
+				}
+
+				pharmacy.BannerURL = &url
+			}
+
+			if latitude != nil && longitude != nil {
+				// Product Locations Update
+				err := u.pc.UpdateProductLocations(
+					ctx,
+					&models.UpdateProductLocationsReq{
+						PharmacyID: pharmacy.ID,
+
+						Latitude:  *latitude,
+						Longitude: *longitude,
+					},
+				)
+				if err != nil {
+					return err
+				}
+			}
+
+			p = pharmacy
+			return nil
 		}
 
-		p = pharmacy
-		return nil
+		return ce.NewError(
+			ce.CodePharmacyUpdateMaxRetriesReached,
+			ce.MsgInternalServer,
+			errors.New("max retries reached for pharmacy update"),
+		)
 	})
 	if err != nil {
 		return nil, err.Append(authIDField)
@@ -549,8 +647,8 @@ func (u *pharmacyUsecase) UpdatePharmacy(ctx context.Context, req *models.Update
 	return p, nil
 }
 
-func (u *pharmacyUsecase) UpdateProfilePicture(ctx context.Context, profilePictureURL string) (*models.Pharmacy, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "pharmacy.usecase.UpdateProfilePicture")
+func (u *pharmacyUsecase) UpdatePharmacyAvatar(ctx context.Context, avatarURL string) (*models.Pharmacy, *ce.Error) {
+	ctx, span := u.tracer.Start(ctx, "UpdatePharmacyAvatar", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -575,7 +673,7 @@ func (u *pharmacyUsecase) UpdateProfilePicture(ctx context.Context, profilePictu
 	}
 
 	// Data Normalization
-	url := strings.TrimSpace(profilePictureURL)
+	url := strings.TrimSpace(avatarURL)
 
 	// Data Validation
 	if ok, why := u.validator.StorageURL(url); !ok {
@@ -597,7 +695,7 @@ func (u *pharmacyUsecase) UpdateProfilePicture(ctx context.Context, profilePictu
 	res, err := u.storage.Rename(
 		ctx,
 		publicID,
-		"pharmacies/profile_pictures/"+authCtx.PharmacyID.String(),
+		"pharmacies/avatars/"+authCtx.PharmacyID.String(),
 		true,
 		true,
 	)
@@ -610,23 +708,35 @@ func (u *pharmacyUsecase) UpdateProfilePicture(ctx context.Context, profilePictu
 		)
 	}
 
-	// Pharmacy Update
-	p, updateErr := u.pr.Update(
-		ctx,
-		authCtx.AuthID,
-		&models.UpdatePharmacy{
-			ProfilePicture: &res.SecureURL,
-		},
-	)
+	// Pharmacy Avatar Update
+	p, updateErr := u.pr.UpdateAvatarKey(ctx, authCtx.AuthID, res.PublicID)
 	if updateErr != nil {
 		return nil, updateErr.Append(authFields...)
+	}
+	if p.AvatarKey != nil {
+		// Avatar URL Building
+		url, err := u.storage.BuildImageURL(*p.AvatarKey)
+		if err != nil {
+			return nil, ce.NewError(ce.CodeStorageURLBuildingFailed, ce.MsgInternalServer, err)
+		}
+
+		p.AvatarURL = &url
+	}
+	if p.BannerKey != nil {
+		// Banner URL Building
+		url, err := u.storage.BuildImageURL(*p.BannerKey)
+		if err != nil {
+			return nil, ce.NewError(ce.CodeStorageURLBuildingFailed, ce.MsgInternalServer, err)
+		}
+
+		p.BannerURL = &url
 	}
 
 	return p, nil
 }
 
-func (u *pharmacyUsecase) UpdateProfileBanner(ctx context.Context, profileBannerURL string) (*models.Pharmacy, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "pharmacy.usecase.UpdateProfileBanner")
+func (u *pharmacyUsecase) UpdatePharmacyBanner(ctx context.Context, bannerURL string) (*models.Pharmacy, *ce.Error) {
+	ctx, span := u.tracer.Start(ctx, "UpdatePharmacyBanner", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -651,7 +761,7 @@ func (u *pharmacyUsecase) UpdateProfileBanner(ctx context.Context, profileBanner
 	}
 
 	// Data Normalization
-	url := strings.TrimSpace(profileBannerURL)
+	url := strings.TrimSpace(bannerURL)
 
 	// Data Validation
 	if ok, why := u.validator.StorageURL(url); !ok {
@@ -673,7 +783,7 @@ func (u *pharmacyUsecase) UpdateProfileBanner(ctx context.Context, profileBanner
 	res, err := u.storage.Rename(
 		ctx,
 		publicID,
-		"pharmacies/profile_banners/"+authCtx.PharmacyID.String(),
+		"pharmacies/banners/"+authCtx.PharmacyID.String(),
 		true,
 		true,
 	)
@@ -686,23 +796,35 @@ func (u *pharmacyUsecase) UpdateProfileBanner(ctx context.Context, profileBanner
 		)
 	}
 
-	// Pharmacy Update
-	p, updateErr := u.pr.Update(
-		ctx,
-		authCtx.AuthID,
-		&models.UpdatePharmacy{
-			ProfileBanner: &res.SecureURL,
-		},
-	)
+	// Pharmacy Banner Update
+	p, updateErr := u.pr.UpdateBannerKey(ctx, authCtx.AuthID, res.PublicID)
 	if updateErr != nil {
 		return nil, updateErr.Append(authFields...)
+	}
+	if p.AvatarKey != nil {
+		// Avatar URL Building
+		url, err := u.storage.BuildImageURL(*p.AvatarKey)
+		if err != nil {
+			return nil, ce.NewError(ce.CodeStorageURLBuildingFailed, ce.MsgInternalServer, err)
+		}
+
+		p.AvatarURL = &url
+	}
+	if p.BannerKey != nil {
+		// Banner URL Building
+		url, err := u.storage.BuildImageURL(*p.BannerKey)
+		if err != nil {
+			return nil, ce.NewError(ce.CodeStorageURLBuildingFailed, ce.MsgInternalServer, err)
+		}
+
+		p.BannerURL = &url
 	}
 
 	return p, nil
 }
 
 func (u *pharmacyUsecase) VerifyPharmacy(ctx context.Context, pharmacyID uuid.UUID) *ce.Error {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "pharmacy.usecase.VerifyPharmacy")
+	ctx, span := u.tracer.Start(ctx, "VerifyPharmacy", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -717,7 +839,7 @@ func (u *pharmacyUsecase) VerifyPharmacy(ctx context.Context, pharmacyID uuid.UU
 	authIDField := logger.NewField("auth_id", authCtx.AuthID)
 
 	// User ID Fetching
-	userID, err := u.uc.GetID(ctx, authCtx.AuthID)
+	userID, err := u.uc.GetUserID(ctx, authCtx.AuthID)
 	if err != nil && err.Code() == ce.CodeNotFound {
 		return ce.NewError(
 			ce.CodeAuthNotRegistered,
@@ -732,7 +854,7 @@ func (u *pharmacyUsecase) VerifyPharmacy(ctx context.Context, pharmacyID uuid.UU
 		return err.Append(authIDField)
 	}
 
-	// Verification Update
+	// Pharmacy Status Update
 	err = u.pr.SetVerified(
 		ctx,
 		pharmacyID,

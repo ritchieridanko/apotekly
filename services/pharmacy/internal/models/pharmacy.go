@@ -5,53 +5,55 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
 )
 
 type (
 	Pharmacy struct {
-		ID             uuid.UUID
-		Name           string
-		LegalName      *string
-		Description    *string
-		Status         string
-		OnlineHours    *json.RawMessage
-		Country        string
-		Subdivision1   *string
-		Subdivision2   *string
-		Subdivision3   *string
-		Subdivision4   *string
-		Street         string
-		PostalCode     string
-		Latitude       float64
-		Longitude      float64
-		Email          *string
-		Phone          *string
-		Website        *string
-		Whatsapp       *string
-		ProfilePicture *string
-		ProfileBanner  *string
-		VerifiedAt     *time.Time
-		CreatedAt      time.Time
-		UpdatedAt      time.Time
+		ID            uuid.UUID
+		Name          string
+		LegalName     *string
+		Slug          string
+		Description   *string
+		Status        string
+		IsOperational bool
+		OnlineHours   *json.RawMessage
+		Country       string
+		Subdivision1  *string
+		Subdivision2  *string
+		Subdivision3  *string
+		Subdivision4  *string
+		Street        string
+		PostalCode    string
+		Latitude      float64
+		Longitude     float64
+		Email         *string
+		Phone         *string
+		Website       *string
+		Whatsapp      *string
+		AvatarKey     *string
+		AvatarURL     *string
+		BannerKey     *string
+		BannerURL     *string
+		VerifiedAt    *time.Time
+		CreatedAt     time.Time
 	}
 
 	PharmacySummary struct {
-		ID             uuid.UUID
-		Name           string
-		LegalName      *string
-		OnlineHours    *json.RawMessage
-		ProfilePicture *string
-		DistanceM      *float64
-		CreatedAt      time.Time
-		UpdatedAt      time.Time
+		ID          uuid.UUID
+		Name        string
+		Slug        string
+		OnlineHours *json.RawMessage
+		DistanceM   *float64
+		AvatarKey   *string
+		AvatarURL   *string
+		CreatedAt   time.Time
 	}
 
 	CreatePharmacy struct {
-		ID           uuid.UUID
 		AuthID       uint64
 		Name         string
 		LegalName    *string
+		Slug         string
 		Description  *string
 		OnlineHours  *json.RawMessage
 		Country      string
@@ -71,39 +73,34 @@ type (
 
 	GetAllPharmacies struct {
 		// Queries
-		Search    *string
-		RadiusM   *uint32
 		Latitude  *float64
 		Longitude *float64
-
-		// Sorters
-		ByLocation *utils.Sorter
-		utils.DefaultSorters
+		Location  *string
 
 		// Pagination
-		utils.OffsetPagination
+		*PharmacyCursor
+		Limit int
 	}
 
 	UpdatePharmacy struct {
-		Name           *string
-		LegalName      *string
-		Description    *string
-		OnlineHours    *json.RawMessage
-		Country        *string
-		Subdivision1   *string
-		Subdivision2   *string
-		Subdivision3   *string
-		Subdivision4   *string
-		Street         *string
-		PostalCode     *string
-		Latitude       *float64
-		Longitude      *float64
-		Email          *string
-		Phone          *string
-		Website        *string
-		Whatsapp       *string
-		ProfilePicture *string
-		ProfileBanner  *string
+		Name         *string
+		LegalName    *string
+		Slug         *string
+		Description  *string
+		OnlineHours  *json.RawMessage
+		Country      *string
+		Subdivision1 *string
+		Subdivision2 *string
+		Subdivision3 *string
+		Subdivision4 *string
+		Street       *string
+		PostalCode   *string
+		Latitude     *float64
+		Longitude    *float64
+		Email        *string
+		Phone        *string
+		Website      *string
+		Whatsapp     *string
 	}
 
 	SetPharmacyVerified struct {
@@ -112,6 +109,14 @@ type (
 	}
 )
 
-func (p *GetAllPharmacies) RequireLocation() bool {
-	return p.RadiusM != nil || p.ByLocation != nil
+func (p *GetAllPharmacies) HasLocation() bool {
+	return p.WithCoordinates() || p.WithLocationPoint()
+}
+
+func (p *GetAllPharmacies) WithCoordinates() bool {
+	return p.Latitude != nil && p.Longitude != nil
+}
+
+func (p *GetAllPharmacies) WithLocationPoint() bool {
+	return p.Location != nil
 }

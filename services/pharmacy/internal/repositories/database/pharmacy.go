@@ -10,35 +10,44 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/ritchieridanko/apotekly/services/pharmacy/internal/models"
+	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	db "github.com/ritchieridanko/apotekly/services/shared/infra/database"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type PharmacyDatabase interface {
 	Create(ctx context.Context, data *models.CreatePharmacy) (p *models.Pharmacy, err *ce.Error)
 	GetID(ctx context.Context, authID uint64) (pharmacyID uuid.UUID, err *ce.Error)
+	GetIDBySlug(ctx context.Context, slug string) (pharmacyID uuid.UUID, err *ce.Error)
 	GetStatus(ctx context.Context, authID uint64) (status string, err *ce.Error)
 	GetStatusAndLocation(ctx context.Context, authID uint64) (status, location string, err *ce.Error)
-	GetActiveStatus(ctx context.Context, authID uint64) (active bool, err *ce.Error)
-	GetByID(ctx context.Context, pharmacyID uuid.UUID) (p *models.Pharmacy, err *ce.Error)
+	GetBySlug(ctx context.Context, slug string) (p *models.Pharmacy, err *ce.Error)
 	GetByAuthID(ctx context.Context, authID uint64) (p *models.Pharmacy, err *ce.Error)
-	GetAll(ctx context.Context, params *models.GetAllPharmacies) (pss []models.PharmacySummary, total int64, err *ce.Error)
+	GetAll(ctx context.Context, params *models.GetAllPharmacies) (pss []models.PharmacySummary, nextCursor string, hasMore bool, err *ce.Error)
 	Update(ctx context.Context, authID uint64, data *models.UpdatePharmacy) (p *models.Pharmacy, err *ce.Error)
+	UpdateAvatarKey(ctx context.Context, authID uint64, avatarKey string) (p *models.Pharmacy, err *ce.Error)
+	UpdateBannerKey(ctx context.Context, authID uint64, bannerKey string) (p *models.Pharmacy, err *ce.Error)
 	SetVerified(ctx context.Context, pharmacyID uuid.UUID, data *models.SetPharmacyVerified) (err *ce.Error)
 }
 
 type pharmacyDatabase struct {
 	database *db.Database
+	tracer   trace.Tracer
 }
 
-func NewPharmacyDatabase(db *db.Database) PharmacyDatabase {
-	return &pharmacyDatabase{database: db}
+func NewPharmacyDatabase(db *db.Database, t trace.Tracer) PharmacyDatabase {
+	return &pharmacyDatabase{database: db, tracer: t}
 }
 
 func (d *pharmacyDatabase) Create(ctx context.Context, data *models.CreatePharmacy) (*models.Pharmacy, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "CreatePharmacy", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		INSERT INTO pharmacies (
-			id, auth_id, name, legal_name, description, online_hours, country,
+			auth_id, name, legal_name, slug, description, online_hours, country,
 			subdivision_1, subdivision_2, subdivision_3, subdivision_4, street,
 			postal_code, latitude, longitude, location, email, phone, website, whatsapp
 		)
@@ -47,19 +56,19 @@ func (d *pharmacyDatabase) Create(ctx context.Context, data *models.CreatePharma
 			ST_SetSRID(ST_MakePoint($15, $14), 4326), $16, $17, $18, $19
 		)
 		RETURNING
-			id, name, legal_name, description, status, online_hours, country,
-			subdivision_1, subdivision_2, subdivision_3, subdivision_4, street,
-			postal_code, latitude, longitude, email, phone, website, whatsapp,
-			profile_picture, profile_banner, verified_at, created_at, updated_at
+			id, name, legal_name, slug, description, status, is_operational,
+			online_hours, country, subdivision_1, subdivision_2, subdivision_3,
+			subdivision_4, street, postal_code, latitude, longitude, email, phone,
+			website, whatsapp, avatar_key, banner_key, verified_at, created_at
 	`
 
 	var p models.Pharmacy
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
-		data.ID,
 		data.AuthID,
 		data.Name,
 		data.LegalName,
+		data.Slug,
 		data.Description,
 		data.OnlineHours,
 		data.Country,
@@ -79,8 +88,10 @@ func (d *pharmacyDatabase) Create(ctx context.Context, data *models.CreatePharma
 		&p.ID,
 		&p.Name,
 		&p.LegalName,
+		&p.Slug,
 		&p.Description,
 		&p.Status,
+		&p.IsOperational,
 		&p.OnlineHours,
 		&p.Country,
 		&p.Subdivision1,
@@ -95,23 +106,32 @@ func (d *pharmacyDatabase) Create(ctx context.Context, data *models.CreatePharma
 		&p.Phone,
 		&p.Website,
 		&p.Whatsapp,
-		&p.ProfilePicture,
-		&p.ProfileBanner,
+		&p.AvatarKey,
+		&p.BannerKey,
 		&p.VerifiedAt,
 		&p.CreatedAt,
-		&p.UpdatedAt,
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to create pharmacy: %w", err)
 
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			// Auth ID already exists
-			return nil, ce.NewError(
-				ce.CodePharmacyAlreadyExists,
-				ce.MsgPharmacyAlreadyExists,
-				wrappedErr,
-			)
+			if pgErr.ConstraintName == "idx_pharmacies_unique_auth" {
+				// Auth ID already exists
+				return nil, ce.NewError(
+					ce.CodePharmacyAlreadyExists,
+					ce.MsgPharmacyAlreadyExists,
+					wrappedErr,
+				)
+			}
+			if pgErr.ConstraintName == "idx_pharmacies_unique_slug" {
+				// Slug already exists
+				return nil, ce.NewError(
+					ce.CodeSlugAlreadyExists,
+					ce.MsgInternalServer,
+					wrappedErr,
+				)
+			}
 		}
 		return nil, ce.NewError(
 			ce.CodeDBQueryExec,
@@ -124,13 +144,16 @@ func (d *pharmacyDatabase) Create(ctx context.Context, data *models.CreatePharma
 }
 
 func (d *pharmacyDatabase) GetID(ctx context.Context, authID uint64) (uuid.UUID, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetPharmacyID", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := "SELECT id FROM pharmacies WHERE auth_id = $1 AND deleted_at IS NULL"
 	if d.database.WithinTx(ctx) {
 		query += " FOR UPDATE"
 	}
 
 	var pharmacyID uuid.UUID
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		authID,
 	).Scan(
@@ -138,6 +161,43 @@ func (d *pharmacyDatabase) GetID(ctx context.Context, authID uint64) (uuid.UUID,
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to get pharmacy id: %w", err)
+
+		if errors.Is(err, ce.ErrDBQueryNoRows) {
+			return uuid.Nil, ce.NewError(
+				ce.CodePharmacyNotFound,
+				ce.MsgPharmacyNotFound,
+				wrappedErr,
+			)
+		}
+		return uuid.Nil, ce.NewError(
+			ce.CodeDBQueryExec,
+			ce.MsgInternalServer,
+			wrappedErr,
+		)
+	}
+
+	return pharmacyID, nil
+}
+
+func (d *pharmacyDatabase) GetIDBySlug(ctx context.Context, slug string) (uuid.UUID, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetPharmacyIDBySlug", constants.TraceAttrDatabase)
+	defer span.End()
+
+	query := "SELECT id FROM pharmacies WHERE slug = $1 AND deleted_at IS NULL"
+	if d.database.WithinTx(ctx) {
+		query += " FOR UPDATE"
+	}
+
+	var pharmacyID uuid.UUID
+	err := d.database.QueryOne(
+		ctx, query,
+		slug,
+	).Scan(
+		&pharmacyID,
+	)
+	if err != nil {
+		wrappedErr := fmt.Errorf("failed to get pharmacy id by slug: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return uuid.Nil, ce.NewError(
 				ce.CodePharmacyNotFound,
@@ -156,13 +216,16 @@ func (d *pharmacyDatabase) GetID(ctx context.Context, authID uint64) (uuid.UUID,
 }
 
 func (d *pharmacyDatabase) GetStatus(ctx context.Context, authID uint64) (string, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetPharmacyStatus", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := "SELECT status FROM pharmacies WHERE auth_id = $1 AND deleted_at IS NULL"
 	if d.database.WithinTx(ctx) {
 		query += " FOR UPDATE"
 	}
 
 	var status string
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		authID,
 	).Scan(
@@ -170,6 +233,7 @@ func (d *pharmacyDatabase) GetStatus(ctx context.Context, authID uint64) (string
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to get pharmacy status: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return "", ce.NewError(
 				ce.CodePharmacyNotFound,
@@ -188,6 +252,9 @@ func (d *pharmacyDatabase) GetStatus(ctx context.Context, authID uint64) (string
 }
 
 func (d *pharmacyDatabase) GetStatusAndLocation(ctx context.Context, authID uint64) (string, string, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetPharmacyStatusAndLocation", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		SELECT
 			status, ST_AsText(location)
@@ -202,7 +269,7 @@ func (d *pharmacyDatabase) GetStatusAndLocation(ctx context.Context, authID uint
 	}
 
 	var status, location string
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		authID,
 	).Scan(
@@ -211,6 +278,7 @@ func (d *pharmacyDatabase) GetStatusAndLocation(ctx context.Context, authID uint
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to get pharmacy status and location: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return "", "", ce.NewError(
 				ce.CodePharmacyNotFound,
@@ -228,49 +296,20 @@ func (d *pharmacyDatabase) GetStatusAndLocation(ctx context.Context, authID uint
 	return status, location, nil
 }
 
-func (d *pharmacyDatabase) GetActiveStatus(ctx context.Context, authID uint64) (bool, *ce.Error) {
-	query := "SELECT is_active FROM pharmacies WHERE auth_id = $1 AND deleted_at IS NULL"
-	if d.database.WithinTx(ctx) {
-		query += " FOR UPDATE"
-	}
+func (d *pharmacyDatabase) GetBySlug(ctx context.Context, slug string) (*models.Pharmacy, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetPharmacyBySlug", constants.TraceAttrDatabase)
+	defer span.End()
 
-	var active bool
-	err := d.database.Query(
-		ctx, query,
-		authID,
-	).Scan(
-		&active,
-	)
-	if err != nil {
-		wrappedErr := fmt.Errorf("failed to get pharmacy active status: %w", err)
-		if errors.Is(err, ce.ErrDBQueryNoRows) {
-			return false, ce.NewError(
-				ce.CodePharmacyNotFound,
-				ce.MsgPharmacyNotFound,
-				wrappedErr,
-			)
-		}
-		return false, ce.NewError(
-			ce.CodeDBQueryExec,
-			ce.MsgInternalServer,
-			wrappedErr,
-		)
-	}
-
-	return active, nil
-}
-
-func (d *pharmacyDatabase) GetByID(ctx context.Context, pharmacyID uuid.UUID) (*models.Pharmacy, *ce.Error) {
 	query := `
 		SELECT
-			id, name, legal_name, description, status, online_hours, country,
-			subdivision_1, subdivision_2, subdivision_3, subdivision_4, street,
-			postal_code, latitude, longitude, email, phone, website, whatsapp,
-			profile_picture, profile_banner, verified_at, created_at, updated_at
+			id, name, legal_name, slug, description, status, is_operational,
+			online_hours, country, subdivision_1, subdivision_2, subdivision_3,
+			subdivision_4, street, postal_code, latitude, longitude, email, phone,
+			website, whatsapp, avatar_key, banner_key, verified_at, created_at
 		FROM
 			pharmacies
 		WHERE
-			id = $1
+			slug = $1
 			AND deleted_at IS NULL
 	`
 	if d.database.WithinTx(ctx) {
@@ -278,15 +317,17 @@ func (d *pharmacyDatabase) GetByID(ctx context.Context, pharmacyID uuid.UUID) (*
 	}
 
 	var p models.Pharmacy
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
-		pharmacyID,
+		slug,
 	).Scan(
 		&p.ID,
 		&p.Name,
 		&p.LegalName,
+		&p.Slug,
 		&p.Description,
 		&p.Status,
+		&p.IsOperational,
 		&p.OnlineHours,
 		&p.Country,
 		&p.Subdivision1,
@@ -301,14 +342,14 @@ func (d *pharmacyDatabase) GetByID(ctx context.Context, pharmacyID uuid.UUID) (*
 		&p.Phone,
 		&p.Website,
 		&p.Whatsapp,
-		&p.ProfilePicture,
-		&p.ProfileBanner,
+		&p.AvatarKey,
+		&p.BannerKey,
 		&p.VerifiedAt,
 		&p.CreatedAt,
-		&p.UpdatedAt,
 	)
 	if err != nil {
-		wrappedErr := fmt.Errorf("failed to get pharmacy by id: %w", err)
+		wrappedErr := fmt.Errorf("failed to get pharmacy by slug: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return nil, ce.NewError(
 				ce.CodePharmacyNotFound,
@@ -327,12 +368,15 @@ func (d *pharmacyDatabase) GetByID(ctx context.Context, pharmacyID uuid.UUID) (*
 }
 
 func (d *pharmacyDatabase) GetByAuthID(ctx context.Context, authID uint64) (*models.Pharmacy, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetPharmacyByAuthID", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		SELECT
-			id, name, legal_name, description, status, online_hours, country,
-			subdivision_1, subdivision_2, subdivision_3, subdivision_4, street,
-			postal_code, latitude, longitude, email, phone, website, whatsapp,
-			profile_picture, profile_banner, verified_at, created_at, updated_at
+			id, name, legal_name, slug, description, status, is_operational,
+			online_hours, country, subdivision_1, subdivision_2, subdivision_3,
+			subdivision_4, street, postal_code, latitude, longitude, email, phone,
+			website, whatsapp, avatar_key, banner_key, verified_at, created_at
 		FROM
 			pharmacies
 		WHERE
@@ -344,15 +388,17 @@ func (d *pharmacyDatabase) GetByAuthID(ctx context.Context, authID uint64) (*mod
 	}
 
 	var p models.Pharmacy
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		authID,
 	).Scan(
 		&p.ID,
 		&p.Name,
 		&p.LegalName,
+		&p.Slug,
 		&p.Description,
 		&p.Status,
+		&p.IsOperational,
 		&p.OnlineHours,
 		&p.Country,
 		&p.Subdivision1,
@@ -367,14 +413,14 @@ func (d *pharmacyDatabase) GetByAuthID(ctx context.Context, authID uint64) (*mod
 		&p.Phone,
 		&p.Website,
 		&p.Whatsapp,
-		&p.ProfilePicture,
-		&p.ProfileBanner,
+		&p.AvatarKey,
+		&p.BannerKey,
 		&p.VerifiedAt,
 		&p.CreatedAt,
-		&p.UpdatedAt,
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to get pharmacy by auth id: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return nil, ce.NewError(
 				ce.CodePharmacyNotFound,
@@ -392,88 +438,82 @@ func (d *pharmacyDatabase) GetByAuthID(ctx context.Context, authID uint64) (*mod
 	return &p, nil
 }
 
-func (d *pharmacyDatabase) GetAll(ctx context.Context, params *models.GetAllPharmacies) ([]models.PharmacySummary, int64, *ce.Error) {
-	query := ""
+func (d *pharmacyDatabase) GetAll(ctx context.Context, params *models.GetAllPharmacies) ([]models.PharmacySummary, string, bool, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetAllPharmacies", constants.TraceAttrDatabase)
+	defer span.End()
+
+	ctes := []string{}
 	args := []any{}
 	argPos := 1
-	hasLocation := params.RequireLocation()
-	if hasLocation {
-		query += "WITH user AS (SELECT ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography AS location) "
-		args = append(args, *params.Latitude, *params.Longitude)
-		argPos += 2
+
+	if params.HasLocation() {
+		if params.WithCoordinates() {
+			ctes = append(ctes, "user_loc AS (SELECT ST_SetSRID(ST_MakePoint($"+strconv.Itoa(argPos+1)+", $"+strconv.Itoa(argPos)+"), 4326)::GEOGRAPHY AS location)")
+
+			args = append(args, *params.Latitude, *params.Longitude)
+			argPos += 2
+		} else if params.WithLocationPoint() {
+			ctes = append(ctes, "user_loc AS (SELECT ST_GeogFromText($"+strconv.Itoa(argPos)+") AS location)")
+			args = append(args, *params.Location)
+			argPos++
+		}
 	}
 
-	query += `
-		SELECT
-			p.id, p.name, p.legal_name, p.online_hours, p.profile_picture,
-			p.created_at, p.updated_at,
-	`
-	if hasLocation {
-		query += "ST_Distance(p.location, u.location) AS distance_m,"
+	distExpr := " NULL::DOUBLE PRECISION AS distance_m"
+	joinClause := ""
+	if params.HasLocation() {
+		distExpr = " ST_Distance(p.location, u.location) AS distance_m"
+		joinClause = " JOIN user_loc u ON TRUE"
+	}
+
+	baseSelectClause := fmt.Sprintf(
+		`
+			SELECT
+				p.id, p.name, p.slug, p.online_hours, p.avatar_key, p.created_at,
+				%s
+			FROM
+				pharmacies p
+				%s
+			WHERE
+				p.is_operational = TRUE
+				AND p.deleted_at IS NULL
+		`,
+		distExpr, joinClause,
+	)
+
+	var query string
+	if params.HasLocation() {
+		ctes = append(ctes, "ranked AS ("+baseSelectClause+")")
+		query = "WITH " + strings.Join(ctes, ", ") + " SELECT id, name, slug, online_hours, avatar_key, created_at, distance_m FROM ranked WHERE TRUE"
+
+		if params.AfterDistanceM != nil && params.AfterID != nil {
+			query += " AND (distance_m, id) > ($" + strconv.Itoa(argPos) + ", $" + strconv.Itoa(argPos+1) + ")"
+			args = append(args, *params.AfterDistanceM, *params.AfterID)
+			argPos += 2
+		}
+
+		query += " ORDER BY distance_m ASC, id ASC"
 	} else {
-		query += "NULL::DOUBLE PRECISION AS distance_m,"
-	}
+		query = baseSelectClause
 
-	query += "COUNT(*) OVER() AS total FROM pharmacies p"
-	if hasLocation {
-		query += " JOIN user u ON TRUE"
-	}
-
-	query += " WHERE p.deleted_at IS NULL AND p.is_active = TRUE"
-	searchArgPos := -1
-	if params.Search != nil {
-		query += " AND (p.name <% $" + strconv.Itoa(argPos) + " OR p.legal_name <% $" + strconv.Itoa(argPos) + ")"
-		args = append(args, *params.Search)
-		searchArgPos = argPos
-		argPos++
-	}
-	if params.RadiusM != nil {
-		query += " AND ST_DWithin(p.location, u.location, $" + strconv.Itoa(argPos) + ")"
-		args = append(args, *params.RadiusM)
-		argPos++
-	}
-
-	sortClauses := []string{}
-	if params.Search != nil {
-		sortClauses = append(
-			sortClauses,
-			"GREATEST(word_similarity(p.name, $"+strconv.Itoa(searchArgPos)+"), word_similarity(p.legal_name, $"+strconv.Itoa(searchArgPos)+")) DESC",
-		)
-	}
-	if params.ByLocation != nil {
-		if params.ByLocation.IsAsc {
-			sortClauses = append(sortClauses, "p.location <-> u.location ASC")
-		} else {
-			sortClauses = append(sortClauses, "p.location <-> u.location DESC")
+		if params.AfterCreatedAt != nil && params.AfterID != nil {
+			query += " AND (p.created_at, p.id) < ($" + strconv.Itoa(argPos) + ", $" + strconv.Itoa(argPos+1) + ")"
+			args = append(args, *params.AfterCreatedAt, *params.AfterID)
+			argPos += 2
 		}
-	}
-	if params.ByCreatedAt != nil {
-		if params.ByCreatedAt.IsAsc {
-			sortClauses = append(sortClauses, "p.created_at ASC")
-		} else {
-			sortClauses = append(sortClauses, "p.created_at DESC")
-		}
-	}
-	if params.ByUpdatedAt != nil {
-		if params.ByUpdatedAt.IsAsc {
-			sortClauses = append(sortClauses, "p.updated_at ASC")
-		} else {
-			sortClauses = append(sortClauses, "p.updated_at DESC")
-		}
-	}
-	if len(sortClauses) > 0 {
-		query += " ORDER BY " + strings.Join(sortClauses, ", ")
+
+		query += " ORDER BY p.created_at DESC, p.id DESC"
 	}
 
-	query += " LIMIT $" + strconv.Itoa(argPos) + " OFFSET $" + strconv.Itoa(argPos+1)
-	args = append(args, params.PageSize, params.Offset())
+	query += " LIMIT $" + strconv.Itoa(argPos)
+	args = append(args, params.Limit+1)
 
 	rows, err := d.database.QueryAll(
 		ctx, query,
 		args...,
 	)
 	if err != nil {
-		return nil, 0, ce.NewError(
+		return nil, "", false, ce.NewError(
 			ce.CodeDBQueryExec,
 			ce.MsgInternalServer,
 			fmt.Errorf("failed to get all pharmacies: %w", err),
@@ -481,24 +521,20 @@ func (d *pharmacyDatabase) GetAll(ctx context.Context, params *models.GetAllPhar
 	}
 	defer rows.Close()
 
-	var total int64
-	pss := make([]models.PharmacySummary, 0, params.PageSize)
-
+	pss := make([]models.PharmacySummary, 0, params.Limit+1)
 	for rows.Next() {
 		var ps models.PharmacySummary
 		err := rows.Scan(
 			&ps.ID,
 			&ps.Name,
-			&ps.LegalName,
+			&ps.Slug,
 			&ps.OnlineHours,
-			&ps.ProfilePicture,
+			&ps.AvatarKey,
 			&ps.CreatedAt,
-			&ps.UpdatedAt,
 			&ps.DistanceM,
-			&total,
 		)
 		if err != nil {
-			return nil, 0, ce.NewError(
+			return nil, "", false, ce.NewError(
 				ce.CodeDBQueryExec,
 				ce.MsgInternalServer,
 				fmt.Errorf("failed to get all pharmacies: %w", err),
@@ -508,58 +544,55 @@ func (d *pharmacyDatabase) GetAll(ctx context.Context, params *models.GetAllPhar
 		pss = append(pss, ps)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, 0, ce.NewError(
+		return nil, "", false, ce.NewError(
 			ce.CodeDBQueryExec,
 			ce.MsgInternalServer,
 			fmt.Errorf("failed to get all pharmacies: %w", err),
 		)
 	}
-	if len(pss) == 0 {
-		countQuery := ""
-		countArgs := []any{}
-		countArgPos := 1
-		if params.RadiusM != nil {
-			countQuery += "WITH user AS (SELECT ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography AS location) "
-			countArgs = append(countArgs, *params.Latitude, *params.Longitude)
-			countArgPos += 2
-		}
 
-		countQuery += "SELECT COUNT(*) FROM pharmacies p"
-		if params.RadiusM != nil {
-			countQuery += " JOIN user u ON TRUE"
-		}
-
-		countQuery += " WHERE p.deleted_at IS NULL AND p.is_active = TRUE"
-		if params.Search != nil {
-			countQuery += " AND (p.name <% $" + strconv.Itoa(countArgPos) + " OR p.legal_name <% $" + strconv.Itoa(countArgPos) + ")"
-			countArgs = append(countArgs, *params.Search)
-			countArgPos++
-		}
-		if params.RadiusM != nil {
-			countQuery += " AND ST_DWithin(p.location, u.location, $" + strconv.Itoa(countArgPos) + ")"
-			countArgs = append(countArgs, *params.RadiusM)
-			countArgPos++
-		}
-
-		err := d.database.Query(
-			ctx, countQuery,
-			countArgs...,
-		).Scan(
-			&total,
-		)
-		if err != nil {
-			return nil, 0, ce.NewError(
-				ce.CodeDBQueryExec,
-				ce.MsgInternalServer,
-				fmt.Errorf("failed to get total pharmacies count: %w", err),
-			)
-		}
+	hasMore := false
+	if len(pss) > params.Limit {
+		pss = pss[:params.Limit]
+		hasMore = true
 	}
 
-	return pss, total, nil
+	nextCursor := ""
+	if hasMore && len(pss) > 0 {
+		last := pss[len(pss)-1]
+
+		var pc models.PharmacyCursor
+		if params.HasLocation() {
+			pc = models.PharmacyCursor{
+				AfterDistanceM: last.DistanceM,
+				AfterID:        &last.ID,
+			}
+		} else {
+			pc = models.PharmacyCursor{
+				AfterCreatedAt: &last.CreatedAt,
+				AfterID:        &last.ID,
+			}
+		}
+
+		c, err := utils.EncodeCursor(pc)
+		if err != nil {
+			return nil, "", false, ce.NewError(
+				ce.CodeCursorEncodingFailed,
+				ce.MsgInternalServer,
+				fmt.Errorf("failed to get all pharmacies: %w", err),
+			)
+		}
+
+		nextCursor = c
+	}
+
+	return pss, nextCursor, hasMore, nil
 }
 
 func (d *pharmacyDatabase) Update(ctx context.Context, authID uint64, data *models.UpdatePharmacy) (*models.Pharmacy, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "UpdatePharmacy", constants.TraceAttrDatabase)
+	defer span.End()
+
 	setClauses := []string{}
 	args := []any{}
 	argPos := 1
@@ -572,6 +605,11 @@ func (d *pharmacyDatabase) Update(ctx context.Context, authID uint64, data *mode
 	if data.LegalName != nil {
 		setClauses = append(setClauses, "legal_name = $"+strconv.Itoa(argPos))
 		args = append(args, *data.LegalName)
+		argPos++
+	}
+	if data.Slug != nil {
+		setClauses = append(setClauses, "slug = $"+strconv.Itoa(argPos))
+		args = append(args, *data.Slug)
 		argPos++
 	}
 	if data.Description != nil {
@@ -626,6 +664,7 @@ func (d *pharmacyDatabase) Update(ctx context.Context, authID uint64, data *mode
 			"longitude = $"+strconv.Itoa(argPos+1),
 			"location = ST_SetSRID(ST_MakePoint($"+strconv.Itoa(argPos+1)+", $"+strconv.Itoa(argPos)+"), 4326)",
 		)
+
 		args = append(args, *data.Latitude, *data.Longitude)
 		argPos += 2
 	}
@@ -649,22 +688,13 @@ func (d *pharmacyDatabase) Update(ctx context.Context, authID uint64, data *mode
 		args = append(args, *data.Whatsapp)
 		argPos++
 	}
-	if data.ProfilePicture != nil {
-		setClauses = append(setClauses, "profile_picture = $"+strconv.Itoa(argPos))
-		args = append(args, *data.ProfilePicture)
-		argPos++
-	}
-	if data.ProfileBanner != nil {
-		setClauses = append(setClauses, "profile_banner = $"+strconv.Itoa(argPos))
-		args = append(args, *data.ProfileBanner)
-		argPos++
-	}
 	if len(setClauses) == 0 {
-		return nil, ce.NewError(ce.CodeInvalidPayload, ce.MsgInvalidPayload, nil)
+		return nil, ce.NewError(ce.CodeNoUpdatedFieldsProvided, ce.MsgNoUpdatedFieldsProvided, nil)
 	}
 
 	setClauses = append(setClauses, "updated_at = NOW()")
 	args = append(args, authID)
+
 	query := fmt.Sprintf(
 		`
 			UPDATE
@@ -675,24 +705,26 @@ func (d *pharmacyDatabase) Update(ctx context.Context, authID uint64, data *mode
 				auth_id = $%d
 				AND deleted_at IS NULL
 			RETURNING
-				id, name, legal_name, description, status, online_hours, country,
-				subdivision_1, subdivision_2, subdivision_3, subdivision_4, street,
-				postal_code, latitude, longitude, email, phone, website, whatsapp,
-				profile_picture, profile_banner, verified_at, created_at, updated_at
+				id, name, legal_name, slug, description, status, is_operational,
+				online_hours, country, subdivision_1, subdivision_2, subdivision_3,
+				subdivision_4, street, postal_code, latitude, longitude, email, phone,
+				website, whatsapp, avatar_key, banner_key, verified_at, created_at
 		`,
 		strings.Join(setClauses, ", "), argPos,
 	)
 
 	var p models.Pharmacy
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		args...,
 	).Scan(
 		&p.ID,
 		&p.Name,
 		&p.LegalName,
+		&p.Slug,
 		&p.Description,
 		&p.Status,
+		&p.IsOperational,
 		&p.OnlineHours,
 		&p.Country,
 		&p.Subdivision1,
@@ -707,14 +739,167 @@ func (d *pharmacyDatabase) Update(ctx context.Context, authID uint64, data *mode
 		&p.Phone,
 		&p.Website,
 		&p.Whatsapp,
-		&p.ProfilePicture,
-		&p.ProfileBanner,
+		&p.AvatarKey,
+		&p.BannerKey,
 		&p.VerifiedAt,
 		&p.CreatedAt,
-		&p.UpdatedAt,
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to update pharmacy: %w", err)
+
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			// Slug already exists
+			return nil, ce.NewError(
+				ce.CodeSlugAlreadyExists,
+				ce.MsgInternalServer,
+				wrappedErr,
+			)
+		}
+		if errors.Is(err, ce.ErrDBQueryNoRows) {
+			return nil, ce.NewError(
+				ce.CodePharmacyNotFound,
+				ce.MsgPharmacyNotFound,
+				wrappedErr,
+			)
+		}
+		return nil, ce.NewError(
+			ce.CodeDBQueryExec,
+			ce.MsgInternalServer,
+			wrappedErr,
+		)
+	}
+
+	return &p, nil
+}
+
+func (d *pharmacyDatabase) UpdateAvatarKey(ctx context.Context, authID uint64, avatarKey string) (*models.Pharmacy, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "UpdatePharmacyAvatarKey", constants.TraceAttrDatabase)
+	defer span.End()
+
+	query := `
+		UPDATE
+			pharmacies
+		SET
+			avatar_key = $2,
+			updated_at = NOW()
+		WHERE
+			auth_id = $1
+			AND deleted_at IS NULL
+		RETURNING
+			id, name, legal_name, slug, description, status, is_operational,
+			online_hours, country, subdivision_1, subdivision_2, subdivision_3,
+			subdivision_4, street, postal_code, latitude, longitude, email, phone,
+			website, whatsapp, avatar_key, banner_key, verified_at, created_at
+	`
+
+	var p models.Pharmacy
+	err := d.database.QueryOne(
+		ctx, query,
+		authID,
+		avatarKey,
+	).Scan(
+		&p.ID,
+		&p.Name,
+		&p.LegalName,
+		&p.Slug,
+		&p.Description,
+		&p.Status,
+		&p.IsOperational,
+		&p.OnlineHours,
+		&p.Country,
+		&p.Subdivision1,
+		&p.Subdivision2,
+		&p.Subdivision3,
+		&p.Subdivision4,
+		&p.Street,
+		&p.PostalCode,
+		&p.Latitude,
+		&p.Longitude,
+		&p.Email,
+		&p.Phone,
+		&p.Website,
+		&p.Whatsapp,
+		&p.AvatarKey,
+		&p.BannerKey,
+		&p.VerifiedAt,
+		&p.CreatedAt,
+	)
+	if err != nil {
+		wrappedErr := fmt.Errorf("failed to update pharmacy avatar key: %w", err)
+
+		if errors.Is(err, ce.ErrDBQueryNoRows) {
+			return nil, ce.NewError(
+				ce.CodePharmacyNotFound,
+				ce.MsgPharmacyNotFound,
+				wrappedErr,
+			)
+		}
+		return nil, ce.NewError(
+			ce.CodeDBQueryExec,
+			ce.MsgInternalServer,
+			wrappedErr,
+		)
+	}
+
+	return &p, nil
+}
+
+func (d *pharmacyDatabase) UpdateBannerKey(ctx context.Context, authID uint64, bannerKey string) (*models.Pharmacy, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "UpdatePharmacyBannerKey", constants.TraceAttrDatabase)
+	defer span.End()
+
+	query := `
+		UPDATE
+			pharmacies
+		SET
+			banner_key = $2,
+			updated_at = NOW()
+		WHERE
+			auth_id = $1
+			AND deleted_at IS NULL
+		RETURNING
+			id, name, legal_name, slug, description, status, is_operational,
+			online_hours, country, subdivision_1, subdivision_2, subdivision_3,
+			subdivision_4, street, postal_code, latitude, longitude, email, phone,
+			website, whatsapp, avatar_key, banner_key, verified_at, created_at
+	`
+
+	var p models.Pharmacy
+	err := d.database.QueryOne(
+		ctx, query,
+		authID,
+		bannerKey,
+	).Scan(
+		&p.ID,
+		&p.Name,
+		&p.LegalName,
+		&p.Slug,
+		&p.Description,
+		&p.Status,
+		&p.IsOperational,
+		&p.OnlineHours,
+		&p.Country,
+		&p.Subdivision1,
+		&p.Subdivision2,
+		&p.Subdivision3,
+		&p.Subdivision4,
+		&p.Street,
+		&p.PostalCode,
+		&p.Latitude,
+		&p.Longitude,
+		&p.Email,
+		&p.Phone,
+		&p.Website,
+		&p.Whatsapp,
+		&p.AvatarKey,
+		&p.BannerKey,
+		&p.VerifiedAt,
+		&p.CreatedAt,
+	)
+	if err != nil {
+		wrappedErr := fmt.Errorf("failed to update pharmacy banner key: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return nil, ce.NewError(
 				ce.CodePharmacyNotFound,
@@ -733,6 +918,9 @@ func (d *pharmacyDatabase) Update(ctx context.Context, authID uint64, data *mode
 }
 
 func (d *pharmacyDatabase) SetVerified(ctx context.Context, pharmacyID uuid.UUID, data *models.SetPharmacyVerified) *ce.Error {
+	ctx, span := d.tracer.Start(ctx, "SetPharmacyVerified", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		UPDATE
 			pharmacies
@@ -740,7 +928,6 @@ func (d *pharmacyDatabase) SetVerified(ctx context.Context, pharmacyID uuid.UUID
 			verified_at = NOW(),
 			verified_by = $2,
 			status = $3,
-			is_active = TRUE,
 			updated_at = NOW()
 		WHERE
 			id = $1
@@ -755,6 +942,7 @@ func (d *pharmacyDatabase) SetVerified(ctx context.Context, pharmacyID uuid.UUID
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to set pharmacy verified: %w", err)
+
 		if errors.Is(err, ce.ErrDBAffectNoRows) {
 			return ce.NewError(
 				ce.CodePharmacyNotFound,
