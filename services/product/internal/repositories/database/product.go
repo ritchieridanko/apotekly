@@ -8,33 +8,40 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/ritchieridanko/apotekly/services/product/internal/models"
+	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	db "github.com/ritchieridanko/apotekly/services/shared/infra/database"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type ProductDatabase interface {
 	Create(ctx context.Context, data *models.CreateProduct) (p *models.Product, err *ce.Error)
 	GetPharmacyID(ctx context.Context, productID uuid.UUID) (pharmacyID uuid.UUID, err *ce.Error)
 	GetCurrency(ctx context.Context, productID uuid.UUID) (currency string, err *ce.Error)
-	GetByID(ctx context.Context, productID uuid.UUID) (p *models.Product, err *ce.Error)
+	GetBySlug(ctx context.Context, params *models.GetProductBySlug) (p *models.Product, err *ce.Error)
 	Update(ctx context.Context, params *models.UpdateProductP, data *models.UpdateProductD) (p *models.Product, err *ce.Error)
-	UpdateLocations(ctx context.Context, pharmacyID uuid.UUID, data *models.UpdateLocations) (err *ce.Error)
+	UpdateLocations(ctx context.Context, pharmacyID uuid.UUID, data *models.UpdateProductLocations) (err *ce.Error)
 	Delete(ctx context.Context, params *models.DeleteProduct) (err *ce.Error)
 }
 
 type productDatabase struct {
 	database *db.Database
+	tracer   trace.Tracer
 }
 
-func NewProductDatabase(db *db.Database) ProductDatabase {
-	return &productDatabase{database: db}
+func NewProductDatabase(db *db.Database, t trace.Tracer) ProductDatabase {
+	return &productDatabase{database: db, tracer: t}
 }
 
 func (d *productDatabase) Create(ctx context.Context, data *models.CreateProduct) (*models.Product, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "CreateProduct", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		INSERT INTO products (
-			id, pharmacy_id, brand_name, generic_name, description, requires_rx,
+			pharmacy_id, brand_name, generic_name, slug, description, requires_rx,
 			dosage_form, strength, pack_unit, pack_size, height_cm, length_cm,
 			width_cm, weight_g, price, currency, quantity, is_active, location,
 			manufactured_by, manufactured_in, reg_authority, reg_identifier
@@ -44,19 +51,19 @@ func (d *productDatabase) Create(ctx context.Context, data *models.CreateProduct
 			$15, $16, $17, $18, ST_GeogFromText($19), $20, $21, $22, $23
 		)
 		RETURNING
-			id, pharmacy_id, brand_name, generic_name, description, requires_rx,
-			dosage_form, strength, pack_unit, pack_size, height_cm, length_cm,
-			width_cm, weight_g, price, currency, quantity, is_active, manufactured_by,
-			manufactured_in, reg_authority, reg_identifier, created_at, updated_at
+			id, pharmacy_id, brand_name, generic_name, slug, description, requires_rx,
+			dosage_form, strength, pack_unit, pack_size, height_cm, length_cm, width_cm,
+			weight_g, price, currency, quantity, is_active, manufactured_by, manufactured_in,
+			reg_authority, reg_identifier, created_at
 	`
 
 	var p models.Product
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
-		data.ID,
 		data.PharmacyID,
 		data.BrandName,
 		data.GenericName,
+		data.Slug,
 		data.Description,
 		data.RequiresRX,
 		data.DosageForm,
@@ -81,6 +88,7 @@ func (d *productDatabase) Create(ctx context.Context, data *models.CreateProduct
 		&p.PharmacyID,
 		&p.BrandName,
 		&p.GenericName,
+		&p.Slug,
 		&p.Description,
 		&p.RequiresRX,
 		&p.DosageForm,
@@ -100,13 +108,23 @@ func (d *productDatabase) Create(ctx context.Context, data *models.CreateProduct
 		&p.RegAuthority,
 		&p.RegIdentifier,
 		&p.CreatedAt,
-		&p.UpdatedAt,
 	)
 	if err != nil {
+		wrappedErr := fmt.Errorf("failed to create product: %w", err)
+
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			// Slug already exists
+			return nil, ce.NewError(
+				ce.CodeSlugAlreadyExists,
+				ce.MsgInternalServer,
+				wrappedErr,
+			)
+		}
 		return nil, ce.NewError(
 			ce.CodeDBQueryExec,
 			ce.MsgInternalServer,
-			fmt.Errorf("failed to create product: %w", err),
+			wrappedErr,
 		)
 	}
 
@@ -114,13 +132,16 @@ func (d *productDatabase) Create(ctx context.Context, data *models.CreateProduct
 }
 
 func (d *productDatabase) GetPharmacyID(ctx context.Context, productID uuid.UUID) (uuid.UUID, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetProductPharmacyID", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := "SELECT pharmacy_id FROM products WHERE id = $1 AND deleted_at IS NULL"
 	if d.database.WithinTx(ctx) {
 		query += " FOR UPDATE"
 	}
 
 	var pharmacyID uuid.UUID
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		productID,
 	).Scan(
@@ -128,6 +149,7 @@ func (d *productDatabase) GetPharmacyID(ctx context.Context, productID uuid.UUID
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to get product pharmacy id: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return uuid.Nil, ce.NewError(
 				ce.CodeProductNotFound,
@@ -146,13 +168,16 @@ func (d *productDatabase) GetPharmacyID(ctx context.Context, productID uuid.UUID
 }
 
 func (d *productDatabase) GetCurrency(ctx context.Context, productID uuid.UUID) (string, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetProductCurrency", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := "SELECT currency FROM products WHERE id = $1 AND deleted_at IS NULL"
 	if d.database.WithinTx(ctx) {
 		query += " FOR UPDATE"
 	}
 
 	var currency string
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		productID,
 	).Scan(
@@ -160,6 +185,7 @@ func (d *productDatabase) GetCurrency(ctx context.Context, productID uuid.UUID) 
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to get product currency: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return "", ce.NewError(
 				ce.CodeProductNotFound,
@@ -177,17 +203,21 @@ func (d *productDatabase) GetCurrency(ctx context.Context, productID uuid.UUID) 
 	return currency, nil
 }
 
-func (d *productDatabase) GetByID(ctx context.Context, productID uuid.UUID) (*models.Product, *ce.Error) {
+func (d *productDatabase) GetBySlug(ctx context.Context, params *models.GetProductBySlug) (*models.Product, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetProductBySlug", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		SELECT
-			id, pharmacy_id, brand_name, generic_name, description, requires_rx,
-			dosage_form, strength, pack_unit, pack_size, height_cm, length_cm,
-			width_cm, weight_g, price, currency, quantity, is_active, manufactured_by,
-			manufactured_in, reg_authority, reg_identifier, created_at, updated_at
+			id, pharmacy_id, brand_name, generic_name, slug, description, requires_rx,
+			dosage_form, strength, pack_unit, pack_size, height_cm, length_cm, width_cm,
+			weight_g, price, currency, quantity, is_active, manufactured_by, manufactured_in,
+			reg_authority, reg_identifier, created_at
 		FROM
 			products
 		WHERE
-			id = $1
+			slug = $1
+			AND pharmacy_id = $2
 			AND deleted_at IS NULL
 	`
 	if d.database.WithinTx(ctx) {
@@ -195,14 +225,16 @@ func (d *productDatabase) GetByID(ctx context.Context, productID uuid.UUID) (*mo
 	}
 
 	var p models.Product
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
-		productID,
+		params.Slug,
+		params.PharmacyID,
 	).Scan(
 		&p.ID,
 		&p.PharmacyID,
 		&p.BrandName,
 		&p.GenericName,
+		&p.Slug,
 		&p.Description,
 		&p.RequiresRX,
 		&p.DosageForm,
@@ -222,10 +254,10 @@ func (d *productDatabase) GetByID(ctx context.Context, productID uuid.UUID) (*mo
 		&p.RegAuthority,
 		&p.RegIdentifier,
 		&p.CreatedAt,
-		&p.UpdatedAt,
 	)
 	if err != nil {
-		wrappedErr := fmt.Errorf("failed to get product by id: %w", err)
+		wrappedErr := fmt.Errorf("failed to get product by slug: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return nil, ce.NewError(
 				ce.CodeProductNotFound,
@@ -244,6 +276,9 @@ func (d *productDatabase) GetByID(ctx context.Context, productID uuid.UUID) (*mo
 }
 
 func (d *productDatabase) Update(ctx context.Context, params *models.UpdateProductP, data *models.UpdateProductD) (*models.Product, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "UpdateProduct", constants.TraceAttrDatabase)
+	defer span.End()
+
 	setClauses := []string{}
 	args := []any{}
 	argPos := 1
@@ -256,6 +291,11 @@ func (d *productDatabase) Update(ctx context.Context, params *models.UpdateProdu
 	if data.GenericName != nil {
 		setClauses = append(setClauses, "generic_name = $"+strconv.Itoa(argPos))
 		args = append(args, *data.GenericName)
+		argPos++
+	}
+	if data.Slug != nil {
+		setClauses = append(setClauses, "slug = $"+strconv.Itoa(argPos))
+		args = append(args, *data.Slug)
 		argPos++
 	}
 	if data.Description != nil {
@@ -344,11 +384,12 @@ func (d *productDatabase) Update(ctx context.Context, params *models.UpdateProdu
 		argPos++
 	}
 	if len(setClauses) == 0 {
-		return nil, ce.NewError(ce.CodeInvalidPayload, ce.MsgInvalidPayload, nil)
+		return nil, ce.NewError(ce.CodeNoUpdatedFieldsProvided, ce.MsgNoUpdatedFieldsProvided, nil)
 	}
 
 	setClauses = append(setClauses, "updated_at = NOW()")
 	args = append(args, params.ProductID, params.PharmacyID)
+
 	query := fmt.Sprintf(
 		`
 			UPDATE
@@ -360,16 +401,16 @@ func (d *productDatabase) Update(ctx context.Context, params *models.UpdateProdu
 				AND pharmacy_id = $%d
 				AND deleted_at IS NULL
 			RETURNING
-				id, pharmacy_id, brand_name, generic_name, description, requires_rx,
-				dosage_form, strength, pack_unit, pack_size, height_cm, length_cm,
-				width_cm, weight_g, price, currency, quantity, is_active, manufactured_by,
-				manufactured_in, reg_authority, reg_identifier, created_at, updated_at
+				id, pharmacy_id, brand_name, generic_name, slug, description, requires_rx,
+				dosage_form, strength, pack_unit, pack_size, height_cm, length_cm, width_cm,
+				weight_g, price, currency, quantity, is_active, manufactured_by, manufactured_in,
+				reg_authority, reg_identifier, created_at
 		`,
 		strings.Join(setClauses, ", "), argPos, argPos+1,
 	)
 
 	var p models.Product
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		args...,
 	).Scan(
@@ -377,6 +418,7 @@ func (d *productDatabase) Update(ctx context.Context, params *models.UpdateProdu
 		&p.PharmacyID,
 		&p.BrandName,
 		&p.GenericName,
+		&p.Slug,
 		&p.Description,
 		&p.RequiresRX,
 		&p.DosageForm,
@@ -396,10 +438,19 @@ func (d *productDatabase) Update(ctx context.Context, params *models.UpdateProdu
 		&p.RegAuthority,
 		&p.RegIdentifier,
 		&p.CreatedAt,
-		&p.UpdatedAt,
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to update product: %w", err)
+
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			// Slug already exists
+			return nil, ce.NewError(
+				ce.CodeSlugAlreadyExists,
+				ce.MsgInternalServer,
+				wrappedErr,
+			)
+		}
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return nil, ce.NewError(
 				ce.CodeProductNotFound,
@@ -417,7 +468,10 @@ func (d *productDatabase) Update(ctx context.Context, params *models.UpdateProdu
 	return &p, nil
 }
 
-func (d *productDatabase) UpdateLocations(ctx context.Context, pharmacyID uuid.UUID, data *models.UpdateLocations) *ce.Error {
+func (d *productDatabase) UpdateLocations(ctx context.Context, pharmacyID uuid.UUID, data *models.UpdateProductLocations) *ce.Error {
+	ctx, span := d.tracer.Start(ctx, "UpdateProductLocations", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		UPDATE
 			products
@@ -447,6 +501,9 @@ func (d *productDatabase) UpdateLocations(ctx context.Context, pharmacyID uuid.U
 }
 
 func (d *productDatabase) Delete(ctx context.Context, params *models.DeleteProduct) *ce.Error {
+	ctx, span := d.tracer.Start(ctx, "DeleteProduct", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		UPDATE
 			products
@@ -464,6 +521,7 @@ func (d *productDatabase) Delete(ctx context.Context, params *models.DeleteProdu
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to delete product: %w", err)
+
 		if errors.Is(err, ce.ErrDBAffectNoRows) {
 			return ce.NewError(
 				ce.CodeProductNotFound,

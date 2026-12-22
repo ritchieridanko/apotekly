@@ -6,16 +6,16 @@ import (
 	"github.com/google/uuid"
 	"github.com/ritchieridanko/apotekly/services/product/internal/models"
 	"github.com/ritchieridanko/apotekly/services/product/internal/repositories/database"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
 )
 
 type ProductRepository interface {
 	Create(ctx context.Context, data *models.CreateProduct) (p *models.Product, err *ce.Error)
 	GetPharmacyID(ctx context.Context, productID uuid.UUID) (pharmacyID uuid.UUID, err *ce.Error)
 	GetCurrency(ctx context.Context, productID uuid.UUID) (currency string, err *ce.Error)
-	GetByID(ctx context.Context, productID uuid.UUID) (p *models.Product, err *ce.Error)
+	GetBySlug(ctx context.Context, params *models.GetProductBySlug) (p *models.Product, err *ce.Error)
 	Update(ctx context.Context, params *models.UpdateProductP, data *models.UpdateProductD) (p *models.Product, err *ce.Error)
-	UpdateLocations(ctx context.Context, pharmacyID uuid.UUID, data *models.UpdateLocations) (err *ce.Error)
+	UpdateLocations(ctx context.Context, pharmacyID uuid.UUID, data *models.UpdateProductLocations) (err *ce.Error)
 	Delete(ctx context.Context, params *models.DeleteProduct) (err *ce.Error)
 }
 
@@ -39,15 +39,15 @@ func (r *productRepository) GetCurrency(ctx context.Context, productID uuid.UUID
 	return r.database.GetCurrency(ctx, productID)
 }
 
-func (r *productRepository) GetByID(ctx context.Context, productID uuid.UUID) (*models.Product, *ce.Error) {
-	return r.database.GetByID(ctx, productID)
+func (r *productRepository) GetBySlug(ctx context.Context, params *models.GetProductBySlug) (*models.Product, *ce.Error) {
+	return r.database.GetBySlug(ctx, params)
 }
 
 func (r *productRepository) Update(ctx context.Context, params *models.UpdateProductP, data *models.UpdateProductD) (*models.Product, *ce.Error) {
 	return r.database.Update(ctx, params, data)
 }
 
-func (r *productRepository) UpdateLocations(ctx context.Context, pharmacyID uuid.UUID, data *models.UpdateLocations) *ce.Error {
+func (r *productRepository) UpdateLocations(ctx context.Context, pharmacyID uuid.UUID, data *models.UpdateProductLocations) *ce.Error {
 	return r.database.UpdateLocations(ctx, pharmacyID, data)
 }
 

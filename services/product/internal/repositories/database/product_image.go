@@ -9,33 +9,39 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/ritchieridanko/apotekly/services/product/internal/models"
+	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	db "github.com/ritchieridanko/apotekly/services/shared/infra/database"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type ProductImageDatabase interface {
 	CreateMany(ctx context.Context, data *models.CreateProductImages) (pis []models.ProductImage, err *ce.Error)
 	GetAll(ctx context.Context, productID uuid.UUID) (pis []models.ProductImage, err *ce.Error)
+	CountAll(ctx context.Context, productID uuid.UUID) (total int64, highestSortOrder int16, err *ce.Error)
 	Update(ctx context.Context, params *models.UpdateProductImageP, data *models.UpdateProductImageD) (pi *models.ProductImage, err *ce.Error)
 	DeleteAll(ctx context.Context, productID uuid.UUID) (err *ce.Error)
-	CountAll(ctx context.Context, productID uuid.UUID) (total int64, highestSortOrder int16, err *ce.Error)
 
 	// NOTE: Shall be placed WITHIN a transaction
-	Delete(ctx context.Context, params *models.DeleteProductImage) (image string, err *ce.Error)
 	Reorder(ctx context.Context, params *models.ReorderProductImage, newSortOrder int16) (pi *models.ProductImage, err *ce.Error)
+	Delete(ctx context.Context, params *models.DeleteProductImage) (imageKey string, err *ce.Error)
 }
 
 type productImageDatabase struct {
 	database *db.Database
+	tracer   trace.Tracer
 }
 
-func NewProductImageDatabase(db *db.Database) ProductImageDatabase {
-	return &productImageDatabase{database: db}
+func NewProductImageDatabase(db *db.Database, t trace.Tracer) ProductImageDatabase {
+	return &productImageDatabase{database: db, tracer: t}
 }
 
 func (d *productImageDatabase) CreateMany(ctx context.Context, data *models.CreateProductImages) ([]models.ProductImage, *ce.Error) {
-	totalImages := len(data.Images)
-	if totalImages == 0 {
+	ctx, span := d.tracer.Start(ctx, "CreateManyProductImages", constants.TraceAttrDatabase)
+	defer span.End()
+
+	total := len(data.Images)
+	if total == 0 {
 		return nil, ce.NewError(ce.CodeInvalidPayload, ce.MsgInvalidPayload, nil)
 	}
 
@@ -52,11 +58,12 @@ func (d *productImageDatabase) CreateMany(ctx context.Context, data *models.Crea
 				base+1, base+2, base+3, base+4, base+5, base+6,
 			),
 		)
+
 		args = append(args,
 			image.ID,
 			data.ProductID,
 			image.Name,
-			image.URL,
+			image.ImageKey,
 			image.AltText,
 			image.SortOrder,
 		)
@@ -64,13 +71,12 @@ func (d *productImageDatabase) CreateMany(ctx context.Context, data *models.Crea
 
 	query := fmt.Sprintf(
 		`
-			INSERT INTO product_images (
-				id, product_id, name, image, alt_text, sort_order
-			)
+			INSERT INTO product_images
+				(id, product_id, name, image_key, alt_text, sort_order)
 			VALUES
 				%s
 			RETURNING
-				id, product_id, name, image, alt_text, sort_order
+				id, name, image_key, alt_text, sort_order
 		`,
 		strings.Join(valClauses, ", "),
 	)
@@ -83,20 +89,19 @@ func (d *productImageDatabase) CreateMany(ctx context.Context, data *models.Crea
 		return nil, ce.NewError(
 			ce.CodeDBQueryExec,
 			ce.MsgInternalServer,
-			fmt.Errorf("failed to create product images: %w", err),
+			fmt.Errorf("failed to create many product images: %w", err),
 		)
 	}
 	defer rows.Close()
 
-	pis := make([]models.ProductImage, 0, totalImages)
+	pis := make([]models.ProductImage, 0, total)
 
 	for rows.Next() {
 		var pi models.ProductImage
 		err := rows.Scan(
 			&pi.ID,
-			&pi.ProductID,
 			&pi.Name,
-			&pi.Image,
+			&pi.ImageKey,
 			&pi.AltText,
 			&pi.SortOrder,
 		)
@@ -104,7 +109,7 @@ func (d *productImageDatabase) CreateMany(ctx context.Context, data *models.Crea
 			return nil, ce.NewError(
 				ce.CodeDBQueryExec,
 				ce.MsgInternalServer,
-				fmt.Errorf("failed to create product images: %w", err),
+				fmt.Errorf("failed to create many product images: %w", err),
 			)
 		}
 
@@ -114,7 +119,7 @@ func (d *productImageDatabase) CreateMany(ctx context.Context, data *models.Crea
 		return nil, ce.NewError(
 			ce.CodeDBQueryExec,
 			ce.MsgInternalServer,
-			fmt.Errorf("failed to create product images: %w", err),
+			fmt.Errorf("failed to create many product images: %w", err),
 		)
 	}
 
@@ -122,9 +127,12 @@ func (d *productImageDatabase) CreateMany(ctx context.Context, data *models.Crea
 }
 
 func (d *productImageDatabase) GetAll(ctx context.Context, productID uuid.UUID) ([]models.ProductImage, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetAllProductImages", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		SELECT
-			id, product_id, name, image, alt_text, sort_order
+			id, name, image_key, alt_text, sort_order
 		FROM
 			product_images
 		WHERE
@@ -152,9 +160,8 @@ func (d *productImageDatabase) GetAll(ctx context.Context, productID uuid.UUID) 
 		var pi models.ProductImage
 		err := rows.Scan(
 			&pi.ID,
-			&pi.ProductID,
 			&pi.Name,
-			&pi.Image,
+			&pi.ImageKey,
 			&pi.AltText,
 			&pi.SortOrder,
 		)
@@ -179,144 +186,10 @@ func (d *productImageDatabase) GetAll(ctx context.Context, productID uuid.UUID) 
 	return pis, nil
 }
 
-func (d *productImageDatabase) Update(ctx context.Context, params *models.UpdateProductImageP, data *models.UpdateProductImageD) (*models.ProductImage, *ce.Error) {
-	setClauses := []string{}
-	args := []any{}
-	argPos := 1
-
-	if data.Name != nil {
-		setClauses = append(setClauses, "name = $"+strconv.Itoa(argPos))
-		args = append(args, *data.Name)
-		argPos++
-	}
-	if data.AltText != nil {
-		setClauses = append(setClauses, "alt_text = $"+strconv.Itoa(argPos))
-		args = append(args, *data.AltText)
-		argPos++
-	}
-	if len(setClauses) == 0 {
-		return nil, ce.NewError(ce.CodeInvalidPayload, ce.MsgInvalidPayload, nil)
-	}
-
-	setClauses = append(setClauses, "updated_at = NOW()")
-	args = append(args, params.ProductImageID, params.ProductID)
-	query := fmt.Sprintf(
-		`
-			UPDATE
-				product_images
-			SET
-				%s
-			WHERE
-				id = $%d
-				AND product_id = $%d
-			RETURNING
-				id, product_id, name, image, alt_text, sort_order
-		`,
-		strings.Join(setClauses, ", "), argPos, argPos+1,
-	)
-
-	var pi models.ProductImage
-	err := d.database.Query(
-		ctx, query,
-		args...,
-	).Scan(
-		&pi.ID,
-		&pi.ProductID,
-		&pi.Name,
-		&pi.Image,
-		&pi.AltText,
-		&pi.SortOrder,
-	)
-	if err != nil {
-		wrappedErr := fmt.Errorf("failed to update product image: %w", err)
-		if errors.Is(err, ce.ErrDBQueryNoRows) {
-			return nil, ce.NewError(
-				ce.CodeProductImageNotFound,
-				ce.MsgProductImageNotFound,
-				wrappedErr,
-			)
-		}
-		return nil, ce.NewError(
-			ce.CodeDBQueryExec,
-			ce.MsgInternalServer,
-			wrappedErr,
-		)
-	}
-
-	return &pi, nil
-}
-
-func (d *productImageDatabase) Delete(ctx context.Context, params *models.DeleteProductImage) (string, *ce.Error) {
-	query := `
-		WITH
-			deleted AS (
-				DELETE FROM
-					product_images
-				WHERE
-					id = $1
-					AND product_id = $2
-				RETURNING
-					image, sort_order
-			),
-			updated AS (
-				UPDATE
-					product_images
-				SET
-					sort_order = sort_order - 1
-				WHERE
-					product_id = $2
-					AND sort_order > (SELECT sort_order FROM deleted)
-			)
-		
-		SELECT image FROM deleted
-	`
-
-	var image string
-	err := d.database.Query(
-		ctx, query,
-		params.ProductImageID,
-		params.ProductID,
-	).Scan(
-		&image,
-	)
-	if err != nil {
-		wrappedErr := fmt.Errorf("failed to delete product image: %w", err)
-		if errors.Is(err, ce.ErrDBQueryNoRows) {
-			return "", ce.NewError(
-				ce.CodeProductImageNotFound,
-				ce.MsgProductImageNotFound,
-				wrappedErr,
-			)
-		}
-		return "", ce.NewError(
-			ce.CodeDBQueryExec,
-			ce.MsgInternalServer,
-			wrappedErr,
-		)
-	}
-
-	return image, nil
-}
-
-func (d *productImageDatabase) DeleteAll(ctx context.Context, productID uuid.UUID) *ce.Error {
-	query := "DELETE FROM product_images WHERE product_id = $1"
-
-	err := d.database.Execute(
-		ctx, query,
-		productID,
-	)
-	if err != nil && !errors.Is(err, ce.ErrDBAffectNoRows) {
-		return ce.NewError(
-			ce.CodeDBQueryExec,
-			ce.MsgInternalServer,
-			fmt.Errorf("failed to delete all product images: %w", err),
-		)
-	}
-
-	return nil
-}
-
 func (d *productImageDatabase) CountAll(ctx context.Context, productID uuid.UUID) (int64, int16, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "CountAllProductImages", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		SELECT
 			sort_order,
@@ -335,13 +208,13 @@ func (d *productImageDatabase) CountAll(ctx context.Context, productID uuid.UUID
 		query += " FOR UPDATE"
 	}
 
-	var sortOrder int16
 	var total int64
-	err := d.database.Query(
+	var highestSortOrder int16
+	err := d.database.QueryOne(
 		ctx, query,
 		productID,
 	).Scan(
-		&sortOrder,
+		&highestSortOrder,
 		&total,
 	)
 	if err != nil {
@@ -355,10 +228,84 @@ func (d *productImageDatabase) CountAll(ctx context.Context, productID uuid.UUID
 		)
 	}
 
-	return total, sortOrder, nil
+	return total, highestSortOrder, nil
+}
+
+func (d *productImageDatabase) Update(ctx context.Context, params *models.UpdateProductImageP, data *models.UpdateProductImageD) (*models.ProductImage, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "UpdateProductImage", constants.TraceAttrDatabase)
+	defer span.End()
+
+	setClauses := []string{}
+	args := []any{}
+	argPos := 1
+
+	if data.Name != nil {
+		setClauses = append(setClauses, "name = $"+strconv.Itoa(argPos))
+		args = append(args, *data.Name)
+		argPos++
+	}
+	if data.AltText != nil {
+		setClauses = append(setClauses, "alt_text = $"+strconv.Itoa(argPos))
+		args = append(args, *data.AltText)
+		argPos++
+	}
+	if len(setClauses) == 0 {
+		return nil, ce.NewError(ce.CodeNoUpdatedFieldsProvided, ce.MsgNoUpdatedFieldsProvided, nil)
+	}
+
+	setClauses = append(setClauses, "updated_at = NOW()")
+	args = append(args, params.ProductImageID, params.ProductID)
+
+	query := fmt.Sprintf(
+		`
+			UPDATE
+				product_images
+			SET
+				%s
+			WHERE
+				id = $%d
+				AND product_id = $%d
+			RETURNING
+				id, name, image_key, alt_text, sort_order
+		`,
+		strings.Join(setClauses, ", "), argPos, argPos+1,
+	)
+
+	var pi models.ProductImage
+	err := d.database.QueryOne(
+		ctx, query,
+		args...,
+	).Scan(
+		&pi.ID,
+		&pi.Name,
+		&pi.ImageKey,
+		&pi.AltText,
+		&pi.SortOrder,
+	)
+	if err != nil {
+		wrappedErr := fmt.Errorf("failed to update product image: %w", err)
+
+		if errors.Is(err, ce.ErrDBQueryNoRows) {
+			return nil, ce.NewError(
+				ce.CodeProductImageNotFound,
+				ce.MsgProductImageNotFound,
+				wrappedErr,
+			)
+		}
+		return nil, ce.NewError(
+			ce.CodeDBQueryExec,
+			ce.MsgInternalServer,
+			wrappedErr,
+		)
+	}
+
+	return &pi, nil
 }
 
 func (d *productImageDatabase) Reorder(ctx context.Context, params *models.ReorderProductImage, newSortOrder int16) (*models.ProductImage, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "ReorderProductImage", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		WITH
 			target AS (
@@ -405,25 +352,25 @@ func (d *productImageDatabase) Reorder(ctx context.Context, params *models.Reord
 			id = $1
 			AND product_id = $2
 		RETURNING
-			id, product_id, name, image, alt_text, sort_order
+			id, name, image_key, alt_text, sort_order
 	`
 
 	var pi models.ProductImage
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		params.ProductImageID,
 		params.ProductID,
 		newSortOrder,
 	).Scan(
 		&pi.ID,
-		&pi.ProductID,
 		&pi.Name,
-		&pi.Image,
+		&pi.ImageKey,
 		&pi.AltText,
 		&pi.SortOrder,
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to reorder product image: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return nil, ce.NewError(
 				ce.CodeProductImageNotFound,
@@ -439,4 +386,81 @@ func (d *productImageDatabase) Reorder(ctx context.Context, params *models.Reord
 	}
 
 	return &pi, nil
+}
+
+func (d *productImageDatabase) Delete(ctx context.Context, params *models.DeleteProductImage) (string, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "DeleteProductImage", constants.TraceAttrDatabase)
+	defer span.End()
+
+	query := `
+		WITH
+			deleted AS (
+				DELETE FROM
+					product_images
+				WHERE
+					id = $1
+					AND product_id = $2
+				RETURNING
+					image_key, sort_order
+			),
+			updated AS (
+				UPDATE
+					product_images
+				SET
+					sort_order = sort_order - 1
+				WHERE
+					product_id = $2
+					AND sort_order > (SELECT sort_order FROM deleted)
+			)
+		
+		SELECT image_key FROM deleted
+	`
+
+	var imageKey string
+	err := d.database.QueryOne(
+		ctx, query,
+		params.ProductImageID,
+		params.ProductID,
+	).Scan(
+		&imageKey,
+	)
+	if err != nil {
+		wrappedErr := fmt.Errorf("failed to delete product image: %w", err)
+
+		if errors.Is(err, ce.ErrDBQueryNoRows) {
+			return "", ce.NewError(
+				ce.CodeProductImageNotFound,
+				ce.MsgProductImageNotFound,
+				wrappedErr,
+			)
+		}
+		return "", ce.NewError(
+			ce.CodeDBQueryExec,
+			ce.MsgInternalServer,
+			wrappedErr,
+		)
+	}
+
+	return imageKey, nil
+}
+
+func (d *productImageDatabase) DeleteAll(ctx context.Context, productID uuid.UUID) *ce.Error {
+	ctx, span := d.tracer.Start(ctx, "DeleteAllProductImages", constants.TraceAttrDatabase)
+	defer span.End()
+
+	query := "DELETE FROM product_images WHERE product_id = $1"
+
+	err := d.database.Execute(
+		ctx, query,
+		productID,
+	)
+	if err != nil && !errors.Is(err, ce.ErrDBAffectNoRows) {
+		return ce.NewError(
+			ce.CodeDBQueryExec,
+			ce.MsgInternalServer,
+			fmt.Errorf("failed to delete all product images: %w", err),
+		)
+	}
+
+	return nil
 }

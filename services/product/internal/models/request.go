@@ -28,6 +28,11 @@ type (
 		Images         []ProductImageReq
 	}
 
+	GetProductBySlugReq struct {
+		ProductSlug  string
+		PharmacySlug string
+	}
+
 	UpdateProductReq struct {
 		// Params
 		ProductID uuid.UUID
@@ -54,7 +59,7 @@ type (
 		RegIdentifier  *string
 	}
 
-	UpdateLocationsReq struct {
+	UpdateProductLocationsReq struct {
 		// Params
 		PharmacyID uuid.UUID
 
@@ -67,14 +72,17 @@ type (
 // Product Image
 type (
 	ProductImageReq struct {
-		Name    string
-		URL     string
-		AltText *string
+		Name     string
+		ImageURL string
+		AltText  *string
 	}
 
 	CreateProductImagesReq struct {
+		// Params
 		ProductID uuid.UUID
-		Images    []ProductImageReq
+
+		// Data
+		Images []ProductImageReq
 	}
 
 	UploadProductImagesReq struct {
@@ -95,11 +103,6 @@ type (
 		AltText *string
 	}
 
-	DeleteProductImageReq struct {
-		ProductImageID uuid.UUID
-		ProductID      uuid.UUID
-	}
-
 	ReorderProductImageReq struct {
 		// Params
 		ProductImageID uuid.UUID
@@ -107,5 +110,10 @@ type (
 
 		// Data
 		NewSortOrder int16
+	}
+
+	DeleteProductImageReq struct {
+		ProductImageID uuid.UUID
+		ProductID      uuid.UUID
 	}
 )

@@ -5,24 +5,32 @@ import (
 	"github.com/ritchieridanko/apotekly/services/product/internal/clients"
 	"github.com/ritchieridanko/apotekly/services/product/internal/infra"
 	"github.com/ritchieridanko/apotekly/services/product/internal/repositories"
+	"github.com/ritchieridanko/apotekly/services/product/internal/repositories/cache"
 	"github.com/ritchieridanko/apotekly/services/product/internal/repositories/database"
 	"github.com/ritchieridanko/apotekly/services/product/internal/transport/rpc/handlers"
 	"github.com/ritchieridanko/apotekly/services/product/internal/transport/rpc/server"
 	"github.com/ritchieridanko/apotekly/services/product/internal/usecases"
+	infcc "github.com/ritchieridanko/apotekly/services/shared/infra/cache"
 	infdb "github.com/ritchieridanko/apotekly/services/shared/infra/database"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/storage"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/validator"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type Container struct {
 	config     *configs.Config
+	cache      *infcc.Cache
 	database   *infdb.Database
 	transactor *infdb.Transactor
 	logger     *logger.Logger
 	storage    *storage.Storage
+	tracer     trace.Tracer
 
-	pc clients.PharmacyClient
+	pcl clients.PharmacyClient
+
+	pcc cache.PharmacyCache
 
 	pdb  database.ProductDatabase
 	pidb database.ProductImageDatabase
@@ -43,28 +51,33 @@ type Container struct {
 
 func Init(cfg *configs.Config, inf *infra.Infra) *Container {
 	// Infra
+	cc := infcc.NewCache(inf.Cache())
 	db := infdb.NewDatabase(inf.Database())
 	tx := infdb.NewTransactor(inf.Database())
 	l := logger.NewLogger(inf.Logger())
 	s := storage.NewStorage(inf.Storage(), l)
+	t := otel.Tracer(cfg.App.Name)
 
 	// Clients
-	pc := clients.NewPharmacyClient(inf.PharmacyService().PharmacyClient())
+	pcl := clients.NewPharmacyClient(inf.PharmacyService().PharmacyClient(), t)
+
+	// Caches
+	pcc := cache.NewPharmacyCache(cc, t)
 
 	// Databases
-	pdb := database.NewProductDatabase(db)
-	pidb := database.NewProductImageDatabase(db)
+	pdb := database.NewProductDatabase(db, t)
+	pidb := database.NewProductImageDatabase(db, t)
 
 	// Repositories
 	pr := repositories.NewProductRepository(pdb)
 	pir := repositories.NewProductImageRepository(pidb)
 
-	// Utils
+	// Libs
 	v := validator.Init()
 
 	// Usecases
-	piu := usecases.NewProductImageUsecase(cfg.App.Name, int64(cfg.Image.Product.MaxTotal), pr, pir, pc, tx, s, v, l)
-	pu := usecases.NewProductUsecase(cfg.App.Name, piu, pr, pc, tx, v, l)
+	piu := usecases.NewProductImageUsecase(int64(cfg.Image.Product.MaxTotal), pr, pir, pcl, tx, s, v, l, t)
+	pu := usecases.NewProductUsecase(piu, pr, pcc, pcl, tx, v, l, t)
 
 	// Handlers
 	ph := handlers.NewProductHandler(pu)
@@ -75,11 +88,14 @@ func Init(cfg *configs.Config, inf *infra.Infra) *Container {
 
 	return &Container{
 		config:     cfg,
+		cache:      cc,
 		database:   db,
 		transactor: tx,
 		logger:     l,
 		storage:    s,
-		pc:         pc,
+		tracer:     t,
+		pcl:        pcl,
+		pcc:        pcc,
 		pdb:        pdb,
 		pidb:       pidb,
 		pr:         pr,

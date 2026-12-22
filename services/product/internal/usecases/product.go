@@ -7,57 +7,68 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/ritchieridanko/apotekly/services/product/internal/clients"
+	cst "github.com/ritchieridanko/apotekly/services/product/internal/constants"
 	"github.com/ritchieridanko/apotekly/services/product/internal/models"
 	"github.com/ritchieridanko/apotekly/services/product/internal/repositories"
+	"github.com/ritchieridanko/apotekly/services/product/internal/repositories/cache"
 	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/database"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
-	"go.opentelemetry.io/otel"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/validator"
+	"go.opentelemetry.io/otel/trace"
+)
+
+const (
+	maxProductCreationRetries int = 5
+	maxProductUpdateRetries   int = 5
+	productSlugSuffixBytes    int = -1
 )
 
 type ProductUsecase interface {
 	CreateProduct(ctx context.Context, req *models.CreateProductReq) (p *models.Product, err *ce.Error)
-	GetProductByID(ctx context.Context, productID uuid.UUID) (p *models.Product, err *ce.Error)
+	GetProductBySlug(ctx context.Context, req *models.GetProductBySlugReq) (p *models.Product, err *ce.Error)
 	UpdateProduct(ctx context.Context, req *models.UpdateProductReq) (p *models.Product, err *ce.Error)
-	UpdateLocations(ctx context.Context, req *models.UpdateLocationsReq) (err *ce.Error)
+	UpdateProductLocations(ctx context.Context, req *models.UpdateProductLocationsReq) (err *ce.Error)
 	DeleteProduct(ctx context.Context, productID uuid.UUID) (err *ce.Error)
 }
 
 type productUsecase struct {
-	appName    string
 	piu        ProductImageUsecase
 	pr         repositories.ProductRepository
-	pc         clients.PharmacyClient
+	pcc        cache.PharmacyCache
+	pcl        clients.PharmacyClient
 	transactor *database.Transactor
 	validator  *validator.Validator
 	logger     *logger.Logger
+	tracer     trace.Tracer
 }
 
 func NewProductUsecase(
-	appName string,
 	piu ProductImageUsecase,
 	pr repositories.ProductRepository,
-	pc clients.PharmacyClient,
+	pcc cache.PharmacyCache,
+	pcl clients.PharmacyClient,
 	tx *database.Transactor,
 	v *validator.Validator,
 	l *logger.Logger,
+	t trace.Tracer,
 ) ProductUsecase {
 	return &productUsecase{
-		appName:    appName,
 		piu:        piu,
 		pr:         pr,
-		pc:         pc,
+		pcc:        pcc,
+		pcl:        pcl,
 		transactor: tx,
 		validator:  v,
 		logger:     l,
+		tracer:     t,
 	}
 }
 
 func (u *productUsecase) CreateProduct(ctx context.Context, req *models.CreateProductReq) (*models.Product, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "product.usecase.CreateProduct")
+	ctx, span := u.tracer.Start(ctx, "CreateProduct", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -82,7 +93,7 @@ func (u *productUsecase) CreateProduct(ctx context.Context, req *models.CreatePr
 	}
 
 	// Pharmacy Status And Location Fetching
-	status, location, err := u.pc.GetStatusAndLocation(ctx, authCtx.AuthID)
+	status, location, err := u.pcl.GetPharmacyStatusAndLocation(ctx, authCtx.AuthID)
 	if err != nil && err.Code() == ce.CodeNotFound {
 		return nil, ce.NewError(
 			ce.CodeRoleMismatch,
@@ -99,7 +110,7 @@ func (u *productUsecase) CreateProduct(ctx context.Context, req *models.CreatePr
 	if status != constants.PharmacyStatusActive {
 		return nil, ce.NewError(
 			ce.CodePharmacyNotActive,
-			"Pharmacy account is "+status,
+			ce.MsgPharmacyAccountIs+status,
 			nil,
 			authFields...,
 		)
@@ -196,56 +207,74 @@ func (u *productUsecase) CreateProduct(ctx context.Context, req *models.CreatePr
 
 	var p *models.Product
 	err = u.transactor.WithTx(ctx, func(ctx context.Context) *ce.Error {
-		// Product Creation
-		p, err = u.pr.Create(
-			ctx,
-			&models.CreateProduct{
-				ID:             utils.MustGenerateUUIDv7(),
-				PharmacyID:     *authCtx.PharmacyID,
-				BrandName:      brandName,
-				GenericName:    genericName,
-				Description:    description,
-				RequiresRX:     req.RequiresRX,
-				DosageForm:     dosageForm,
-				Strength:       strength,
-				PackUnit:       packUnit,
-				PackSize:       req.PackSize,
-				HeightCM:       heightCM,
-				LengthCM:       lengthCM,
-				WidthCM:        widthCM,
-				WeightG:        weightG,
-				Price:          productPrice,
-				Currency:       currency,
-				Quantity:       req.Quantity,
-				IsActive:       req.IsActive,
-				Location:       location,
-				ManufacturedBy: manufacturedBy,
-				ManufacturedIn: manufacturedIn,
-				RegAuthority:   regAuthority,
-				RegIdentifier:  regIdentifier,
-			},
-		)
-		if err != nil {
-			return err
-		}
-
-		if len(req.Images) > 0 {
-			// Product Images Creation
-			pis, err := u.piu.CreateProductImages(
-				ctx,
-				&models.CreateProductImagesReq{
-					ProductID: p.ID,
-					Images:    req.Images,
-				},
-			)
+		for attempt := 0; attempt < maxProductCreationRetries; attempt++ {
+			// Slug Generation
+			slug, err := utils.Slugify(brandName, productSlugSuffixBytes)
 			if err != nil {
-				return err
+				return ce.NewError(ce.CodeSlugGenerationFailed, ce.MsgInternalServer, err)
 			}
 
-			p.Images = pis
+			// Product Creation
+			product, createErr := u.pr.Create(
+				ctx,
+				&models.CreateProduct{
+					PharmacyID:     *authCtx.PharmacyID,
+					BrandName:      brandName,
+					GenericName:    genericName,
+					Slug:           slug,
+					Description:    description,
+					RequiresRX:     req.RequiresRX,
+					DosageForm:     dosageForm,
+					Strength:       strength,
+					PackUnit:       packUnit,
+					PackSize:       req.PackSize,
+					HeightCM:       heightCM,
+					LengthCM:       lengthCM,
+					WidthCM:        widthCM,
+					WeightG:        weightG,
+					Price:          productPrice,
+					Currency:       currency,
+					Quantity:       req.Quantity,
+					IsActive:       req.IsActive,
+					Location:       location,
+					ManufacturedBy: manufacturedBy,
+					ManufacturedIn: manufacturedIn,
+					RegAuthority:   regAuthority,
+					RegIdentifier:  regIdentifier,
+				},
+			)
+			if createErr != nil && createErr.Code() == ce.CodeSlugAlreadyExists {
+				continue
+			}
+			if createErr != nil {
+				return createErr
+			}
+
+			if len(req.Images) > 0 {
+				// Product Images Creation
+				pis, err := u.piu.CreateProductImages(
+					ctx,
+					&models.CreateProductImagesReq{
+						ProductID: product.ID,
+						Images:    req.Images,
+					},
+				)
+				if err != nil {
+					return err
+				}
+
+				product.Images = pis
+			}
+
+			p = product
+			return nil
 		}
 
-		return nil
+		return ce.NewError(
+			ce.CodeProductCreationMaxRetriesReached,
+			ce.MsgInternalServer,
+			errors.New("max retries reached for product creation"),
+		)
 	})
 	if err != nil {
 		return nil, err.Append(authFields...)
@@ -254,20 +283,94 @@ func (u *productUsecase) CreateProduct(ctx context.Context, req *models.CreatePr
 	return p, nil
 }
 
-func (u *productUsecase) GetProductByID(ctx context.Context, productID uuid.UUID) (*models.Product, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "product.usecase.GetProductByID")
+func (u *productUsecase) GetProductBySlug(ctx context.Context, req *models.GetProductBySlugReq) (*models.Product, *ce.Error) {
+	ctx, span := u.tracer.Start(ctx, "GetProductBySlug", constants.TraceAttrUsecase)
 	defer span.End()
 
+	// Data Normalization
+	productSlug := strings.ToLower(strings.TrimSpace(req.ProductSlug))
+	pharmacySlug := strings.ToLower(strings.TrimSpace(req.PharmacySlug))
+
+	// Data Validation
+	if ok, why := u.validator.Slug(productSlug); !ok {
+		return nil, ce.NewError(ce.CodeInvalidParams, why, nil)
+	}
+	if ok, why := u.validator.Slug(pharmacySlug); !ok {
+		return nil, ce.NewError(ce.CodeInvalidParams, why, nil)
+	}
+
+	// Pharmacy ID Fetching (Cache)
+	pharmacyID, err := u.pcc.GetIDBySlug(ctx, pharmacySlug)
+	if err != nil || pharmacyID == uuid.Nil {
+		if err != nil {
+			u.logger.Warn(
+				ctx,
+				"failed to fetch pharmacy_id from cache",
+				logger.NewField("pharmacy_slug", pharmacySlug),
+				logger.NewField("error_code", err.Code()),
+				logger.NewField("error", err.Unwrap()),
+			)
+		}
+
+		// Pharmacy ID Fetching (Pharmacy Service)
+		pharmacyID, err = u.pcl.GetPharmacyIDBySlug(ctx, pharmacySlug)
+		if err != nil && err.Code() == ce.CodeNotFound {
+			return nil, ce.NewError(
+				ce.CodePharmacyNotFound,
+				ce.MsgPharmacyNotFound,
+				err.Unwrap(),
+				err.Fields()...,
+			)
+		}
+		if err != nil {
+			return nil, err
+		}
+
+		// Pharmacy ID Setting
+		err = u.pcc.SetIDBySlug(
+			ctx,
+			&models.SetPharmacyIDBySlug{
+				Slug:       pharmacySlug,
+				PharmacyID: pharmacyID,
+				Duration:   cst.CacheDurationPharmacy,
+			},
+		)
+		if err != nil {
+			u.logger.Warn(
+				ctx,
+				"fetched pharmacy_id from pharmacy service. failed to set in cache",
+				logger.NewField("pharmacy_slug", pharmacySlug),
+				logger.NewField("error_code", err.Code()),
+				logger.NewField("error", err.Unwrap()),
+			)
+		}
+	}
+
 	// Product Fetching
-	p, err := u.pr.GetByID(ctx, productID)
+	p, err := u.pr.GetBySlug(
+		ctx,
+		&models.GetProductBySlug{
+			Slug:       productSlug,
+			PharmacyID: pharmacyID,
+		},
+	)
 	if err != nil {
 		return nil, err
 	}
 
 	// All Product Images Fetching
+	// NOTE: Fail to fetch all product images does not fail GetProductBySlug usecase
 	pis, err := u.piu.GetAllProductImages(ctx, p.ID)
 	if err != nil {
-		return nil, err
+		u.logger.Warn(
+			ctx,
+			"fetched product. failed to fetch all product images",
+			logger.NewField("product_id", p.ID.String()),
+			logger.NewField("error_code", err.Code()),
+			logger.NewField("error", err.Unwrap()),
+		)
+
+		return p, nil
 	}
 
 	p.Images = pis
@@ -275,7 +378,7 @@ func (u *productUsecase) GetProductByID(ctx context.Context, productID uuid.UUID
 }
 
 func (u *productUsecase) UpdateProduct(ctx context.Context, req *models.UpdateProductReq) (*models.Product, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "product.usecase.UpdateProduct")
+	ctx, span := u.tracer.Start(ctx, "UpdateProduct", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -300,7 +403,7 @@ func (u *productUsecase) UpdateProduct(ctx context.Context, req *models.UpdatePr
 	}
 
 	// Pharmacy Status Fetching
-	status, err := u.pc.GetStatus(ctx, authCtx.AuthID)
+	status, err := u.pcl.GetPharmacyStatus(ctx, authCtx.AuthID)
 	if err != nil && err.Code() == ce.CodeNotFound {
 		return nil, ce.NewError(
 			ce.CodeRoleMismatch,
@@ -317,7 +420,7 @@ func (u *productUsecase) UpdateProduct(ctx context.Context, req *models.UpdatePr
 	if status != constants.PharmacyStatusActive {
 		return nil, ce.NewError(
 			ce.CodePharmacyNotActive,
-			"Pharmacy account is "+status,
+			ce.MsgPharmacyAccountIs+status,
 			nil,
 			authFields...,
 		)
@@ -461,38 +564,61 @@ func (u *productUsecase) UpdateProduct(ctx context.Context, req *models.UpdatePr
 			productPrice = &money
 		}
 
-		// Product Update
-		product, err := u.pr.Update(
-			ctx,
-			&models.UpdateProductP{
-				ProductID:  req.ProductID,
-				PharmacyID: *authCtx.PharmacyID,
-			},
-			&models.UpdateProductD{
-				BrandName:      brandName,
-				GenericName:    genericName,
-				Description:    description,
-				RequiresRX:     req.RequiresRX,
-				DosageForm:     dosageForm,
-				Strength:       strength,
-				PackUnit:       packUnit,
-				PackSize:       req.PackSize,
-				HeightCM:       heightCM,
-				LengthCM:       lengthCM,
-				WidthCM:        widthCM,
-				WeightG:        weightG,
-				Price:          productPrice,
-				Currency:       currency,
-				Quantity:       req.Quantity,
-				ManufacturedBy: manufacturedBy,
-				ManufacturedIn: manufacturedIn,
-				RegAuthority:   regAuthority,
-				RegIdentifier:  regIdentifier,
-			},
-		)
+		for attempt := 0; attempt < maxProductUpdateRetries; attempt++ {
+			var slug *string
+			if brandName != nil {
+				// Slug Generation
+				s, err := utils.Slugify(*brandName, productSlugSuffixBytes)
+				if err != nil {
+					return ce.NewError(ce.CodeSlugGenerationFailed, ce.MsgInternalServer, err)
+				}
 
-		p = product
-		return err
+				slug = &s
+			}
+
+			// Product Update
+			product, err := u.pr.Update(
+				ctx,
+				&models.UpdateProductP{
+					ProductID:  req.ProductID,
+					PharmacyID: *authCtx.PharmacyID,
+				},
+				&models.UpdateProductD{
+					BrandName:      brandName,
+					GenericName:    genericName,
+					Slug:           slug,
+					Description:    description,
+					RequiresRX:     req.RequiresRX,
+					DosageForm:     dosageForm,
+					Strength:       strength,
+					PackUnit:       packUnit,
+					PackSize:       req.PackSize,
+					HeightCM:       heightCM,
+					LengthCM:       lengthCM,
+					WidthCM:        widthCM,
+					WeightG:        weightG,
+					Price:          productPrice,
+					Currency:       currency,
+					Quantity:       req.Quantity,
+					ManufacturedBy: manufacturedBy,
+					ManufacturedIn: manufacturedIn,
+					RegAuthority:   regAuthority,
+					RegIdentifier:  regIdentifier,
+				},
+			)
+			if err != nil && err.Code() == ce.CodeSlugAlreadyExists {
+				continue
+			}
+
+			p = product
+			return err
+		}
+
+		return ce.NewError(
+			ce.CodeProductUpdateMaxRetriesReached,
+			ce.MsgInternalServer,
+			errors.New("max retries reached for product update"),
+		)
 	})
 	if err != nil {
 		return nil, err.Append(authFields...)
@@ -505,12 +631,12 @@ func (u *productUsecase) UpdateProduct(ctx context.Context, req *models.UpdatePr
 		u.logger.Warn(
 			ctx,
 			"updated product. failed to fetch all product images",
-			err.Append(
-				authFields...,
-			).Append(
+			append(
+				authFields,
+				logger.NewField("product_id", p.ID.String()),
 				logger.NewField("error_code", err.Code()),
 				logger.NewField("error", err.Unwrap()),
-			).Fields()...,
+			)...,
 		)
 
 		return p, nil
@@ -520,11 +646,14 @@ func (u *productUsecase) UpdateProduct(ctx context.Context, req *models.UpdatePr
 	return p, nil
 }
 
-func (u *productUsecase) UpdateLocations(ctx context.Context, req *models.UpdateLocationsReq) *ce.Error {
+func (u *productUsecase) UpdateProductLocations(ctx context.Context, req *models.UpdateProductLocationsReq) *ce.Error {
+	ctx, span := u.tracer.Start(ctx, "UpdateProductLocations", constants.TraceAttrUsecase)
+	defer span.End()
+
 	return u.pr.UpdateLocations(
 		ctx,
 		req.PharmacyID,
-		&models.UpdateLocations{
+		&models.UpdateProductLocations{
 			Latitude:  req.Latitude,
 			Longitude: req.Longitude,
 		},
@@ -532,7 +661,7 @@ func (u *productUsecase) UpdateLocations(ctx context.Context, req *models.Update
 }
 
 func (u *productUsecase) DeleteProduct(ctx context.Context, productID uuid.UUID) *ce.Error {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "product.usecase.DeleteProduct")
+	ctx, span := u.tracer.Start(ctx, "DeleteProduct", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -557,7 +686,7 @@ func (u *productUsecase) DeleteProduct(ctx context.Context, productID uuid.UUID)
 	}
 
 	// Pharmacy Status Fetching
-	status, err := u.pc.GetStatus(ctx, authCtx.AuthID)
+	status, err := u.pcl.GetPharmacyStatus(ctx, authCtx.AuthID)
 	if err != nil && err.Code() == ce.CodeNotFound {
 		return ce.NewError(
 			ce.CodeRoleMismatch,
@@ -574,7 +703,7 @@ func (u *productUsecase) DeleteProduct(ctx context.Context, productID uuid.UUID)
 	if status != constants.PharmacyStatusActive {
 		return ce.NewError(
 			ce.CodePharmacyNotActive,
-			"Pharmacy account is "+status,
+			ce.MsgPharmacyAccountIs+status,
 			nil,
 			authFields...,
 		)

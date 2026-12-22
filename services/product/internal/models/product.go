@@ -12,6 +12,7 @@ type (
 		PharmacyID     uuid.UUID
 		BrandName      string
 		GenericName    string
+		Slug           string
 		Description    *string
 		RequiresRX     bool
 		DosageForm     string
@@ -32,14 +33,13 @@ type (
 		RegIdentifier  string
 		Images         []ProductImage
 		CreatedAt      time.Time
-		UpdatedAt      time.Time
 	}
 
 	CreateProduct struct {
-		ID             uuid.UUID
 		PharmacyID     uuid.UUID
 		BrandName      string
 		GenericName    string
+		Slug           string
 		Description    *string
 		RequiresRX     bool
 		DosageForm     string
@@ -61,6 +61,11 @@ type (
 		RegIdentifier  string
 	}
 
+	GetProductBySlug struct {
+		Slug       string
+		PharmacyID uuid.UUID
+	}
+
 	UpdateProductP struct {
 		ProductID  uuid.UUID
 		PharmacyID uuid.UUID
@@ -69,6 +74,7 @@ type (
 	UpdateProductD struct {
 		BrandName      *string
 		GenericName    *string
+		Slug           *string
 		Description    *string
 		RequiresRX     *bool
 		DosageForm     *string
@@ -88,7 +94,7 @@ type (
 		RegIdentifier  *string
 	}
 
-	UpdateLocations struct {
+	UpdateProductLocations struct {
 		Latitude  float64
 		Longitude float64
 	}

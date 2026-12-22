@@ -13,10 +13,10 @@ import (
 	"github.com/ritchieridanko/apotekly/services/shared/infra/database"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/storage"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
-	"go.opentelemetry.io/otel"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/validator"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type ProductImageUsecase interface {
@@ -24,52 +24,52 @@ type ProductImageUsecase interface {
 	UploadProductImages(ctx context.Context, req *models.UploadProductImagesReq) (pis []models.ProductImage, err *ce.Error)
 	GetAllProductImages(ctx context.Context, productID uuid.UUID) (pis []models.ProductImage, err *ce.Error)
 	UpdateProductImage(ctx context.Context, req *models.UpdateProductImageReq) (pi *models.ProductImage, err *ce.Error)
+	ReorderProductImage(ctx context.Context, req *models.ReorderProductImageReq) (pi *models.ProductImage, err *ce.Error)
 	DeleteProductImage(ctx context.Context, req *models.DeleteProductImageReq) (err *ce.Error)
 	DeleteAllProductImages(ctx context.Context, productID uuid.UUID) (err *ce.Error)
-	ReorderProductImage(ctx context.Context, req *models.ReorderProductImageReq) (pi *models.ProductImage, err *ce.Error)
 }
 
 type productImageUsecase struct {
-	appName        string
 	maxTotalImages int64
 	pr             repositories.ProductRepository
 	pir            repositories.ProductImageRepository
-	pc             clients.PharmacyClient
+	pcl            clients.PharmacyClient
 	transactor     *database.Transactor
 	storage        *storage.Storage
 	validator      *validator.Validator
 	logger         *logger.Logger
+	tracer         trace.Tracer
 }
 
 func NewProductImageUsecase(
-	appName string,
 	maxTotalImages int64,
 	pr repositories.ProductRepository,
 	pir repositories.ProductImageRepository,
-	pc clients.PharmacyClient,
+	pcl clients.PharmacyClient,
 	tx *database.Transactor,
 	s *storage.Storage,
 	v *validator.Validator,
 	l *logger.Logger,
+	t trace.Tracer,
 ) ProductImageUsecase {
 	return &productImageUsecase{
-		appName:        appName,
 		maxTotalImages: maxTotalImages,
 		pr:             pr,
 		pir:            pir,
-		pc:             pc,
+		pcl:            pcl,
 		transactor:     tx,
 		storage:        s,
 		validator:      v,
 		logger:         l,
+		tracer:         t,
 	}
 }
 
 func (u *productImageUsecase) CreateProductImages(ctx context.Context, req *models.CreateProductImagesReq) ([]models.ProductImage, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "productImage.usecase.CreateProductImages")
+	ctx, span := u.tracer.Start(ctx, "CreateProductImages", constants.TraceAttrUsecase)
 	defer span.End()
 
-	// Images Total Length Validation
+	// Total Images Validation
 	if int64(len(req.Images)) > u.maxTotalImages {
 		return nil, ce.NewError(ce.CodeMaxTotalImagesExceeded, ce.MsgMaxTotalImagesExceeded, nil)
 	}
@@ -77,7 +77,7 @@ func (u *productImageUsecase) CreateProductImages(ctx context.Context, req *mode
 	for i, image := range req.Images {
 		// Data Normalization
 		name := strings.TrimSpace(image.Name)
-		url := strings.TrimSpace(image.URL)
+		url := strings.TrimSpace(image.ImageURL)
 		altText := utils.TrimSpacePtr(image.AltText)
 
 		// Data Validation
@@ -94,7 +94,7 @@ func (u *productImageUsecase) CreateProductImages(ctx context.Context, req *mode
 		}
 
 		req.Images[i].Name = name
-		req.Images[i].URL = url
+		req.Images[i].ImageURL = url
 		req.Images[i].AltText = altText
 	}
 
@@ -102,7 +102,7 @@ func (u *productImageUsecase) CreateProductImages(ctx context.Context, req *mode
 	images := make([]models.CreateProductImage, 0, len(req.Images))
 	for _, image := range req.Images {
 		// URL Public ID Extraction
-		publicID, err := u.storage.ExtractPublicID(image.URL, constants.StorageFilePathTempImages)
+		publicID, err := u.storage.ExtractPublicID(image.ImageURL, constants.StorageFilePathTempImages)
 		if err != nil {
 			return nil, ce.NewError(ce.CodeInvalidPayload, ce.MsgInvalidPayload, err)
 		}
@@ -125,7 +125,7 @@ func (u *productImageUsecase) CreateProductImages(ctx context.Context, req *mode
 			models.CreateProductImage{
 				ID:        productImageID,
 				Name:      image.Name,
-				URL:       res.SecureURL,
+				ImageKey:  res.PublicID,
 				AltText:   image.AltText,
 				SortOrder: sortOrder,
 			},
@@ -133,17 +133,43 @@ func (u *productImageUsecase) CreateProductImages(ctx context.Context, req *mode
 	}
 
 	// Product Images Creation
-	return u.pir.CreateMany(
+	pis, err := u.pir.CreateMany(
 		ctx,
 		&models.CreateProductImages{
 			ProductID: req.ProductID,
 			Images:    images,
 		},
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	for i, pi := range pis {
+		// Image URL Building
+		// NOTE: Fail to build image url does not fail CreateProductImages usecase
+		url, err := u.storage.BuildImageURL(pi.ImageKey)
+		if err != nil {
+			u.logger.Warn(
+				ctx,
+				"created product image. failed to build image url",
+				logger.NewField("product_id", req.ProductID.String()),
+				logger.NewField("product_image_id", pi.ID.String()),
+				logger.NewField("image_key", pi.ImageKey),
+				logger.NewField("error_code", ce.CodeStorageURLBuildingFailed),
+				logger.NewField("error", err.Error()),
+			)
+
+			continue
+		}
+
+		pis[i].ImageURL = url
+	}
+
+	return pis, nil
 }
 
 func (u *productImageUsecase) UploadProductImages(ctx context.Context, req *models.UploadProductImagesReq) ([]models.ProductImage, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "productImage.usecase.UploadProductImages")
+	ctx, span := u.tracer.Start(ctx, "UploadProductImages", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -168,7 +194,7 @@ func (u *productImageUsecase) UploadProductImages(ctx context.Context, req *mode
 	}
 
 	// Pharmacy Status Fetching
-	status, err := u.pc.GetStatus(ctx, authCtx.AuthID)
+	status, err := u.pcl.GetPharmacyStatus(ctx, authCtx.AuthID)
 	if err != nil && err.Code() == ce.CodeNotFound {
 		return nil, ce.NewError(
 			ce.CodeRoleMismatch,
@@ -185,7 +211,7 @@ func (u *productImageUsecase) UploadProductImages(ctx context.Context, req *mode
 	if status != constants.PharmacyStatusActive {
 		return nil, ce.NewError(
 			ce.CodePharmacyNotActive,
-			"Pharmacy account is "+status,
+			ce.MsgPharmacyAccountIs+status,
 			nil,
 			authFields...,
 		)
@@ -208,7 +234,7 @@ func (u *productImageUsecase) UploadProductImages(ctx context.Context, req *mode
 		)
 	}
 
-	// Images Total Length Validation
+	// Total Images Validation
 	totalImages := len(req.Images)
 	if totalImages == 0 {
 		return nil, ce.NewError(
@@ -221,7 +247,7 @@ func (u *productImageUsecase) UploadProductImages(ctx context.Context, req *mode
 
 	var pis []models.ProductImage
 	err = u.transactor.WithTx(ctx, func(ctx context.Context) *ce.Error {
-		// Product Images Total Count
+		// Max Total Images Validation
 		total, highestSortOrder, err := u.pir.CountAll(ctx, req.ProductID)
 		if err != nil {
 			return err
@@ -233,7 +259,7 @@ func (u *productImageUsecase) UploadProductImages(ctx context.Context, req *mode
 		for i, image := range req.Images {
 			// Data Normalization
 			name := strings.TrimSpace(image.Name)
-			url := strings.TrimSpace(image.URL)
+			url := strings.TrimSpace(image.ImageURL)
 			altText := utils.TrimSpacePtr(image.AltText)
 
 			// Data Validation
@@ -250,14 +276,14 @@ func (u *productImageUsecase) UploadProductImages(ctx context.Context, req *mode
 			}
 
 			req.Images[i].Name = name
-			req.Images[i].URL = url
+			req.Images[i].ImageURL = url
 			req.Images[i].AltText = altText
 		}
 
 		images := make([]models.CreateProductImage, 0, totalImages)
 		for _, image := range req.Images {
 			// URL Public ID Extraction
-			publicID, err := u.storage.ExtractPublicID(image.URL, constants.StorageFilePathTempImages)
+			publicID, err := u.storage.ExtractPublicID(image.ImageURL, constants.StorageFilePathTempImages)
 			if err != nil {
 				return ce.NewError(ce.CodeInvalidPayload, ce.MsgInvalidPayload, err)
 			}
@@ -280,7 +306,7 @@ func (u *productImageUsecase) UploadProductImages(ctx context.Context, req *mode
 				models.CreateProductImage{
 					ID:        productImageID,
 					Name:      image.Name,
-					URL:       res.SecureURL,
+					ImageKey:  res.PublicID,
 					AltText:   image.AltText,
 					SortOrder: highestSortOrder,
 				},
@@ -301,15 +327,69 @@ func (u *productImageUsecase) UploadProductImages(ctx context.Context, req *mode
 		return nil, err.Append(authFields...)
 	}
 
+	for i, pi := range pis {
+		// Image URL Building
+		// NOTE: Fail to build image url does not fail UploadProductImages usecase
+		url, err := u.storage.BuildImageURL(pi.ImageKey)
+		if err != nil {
+			u.logger.Warn(
+				ctx,
+				"uploaded product image. failed to build image url",
+				append(
+					authFields,
+					logger.NewField("product_id", req.ProductID.String()),
+					logger.NewField("product_image_id", pi.ID.String()),
+					logger.NewField("image_key", pi.ImageKey),
+					logger.NewField("error_code", ce.CodeStorageURLBuildingFailed),
+					logger.NewField("error", err.Error()),
+				)...,
+			)
+
+			continue
+		}
+
+		pis[i].ImageURL = url
+	}
+
 	return pis, nil
 }
 
 func (u *productImageUsecase) GetAllProductImages(ctx context.Context, productID uuid.UUID) ([]models.ProductImage, *ce.Error) {
-	return u.pir.GetAll(ctx, productID)
+	ctx, span := u.tracer.Start(ctx, "GetAllProductImages", constants.TraceAttrUsecase)
+	defer span.End()
+
+	// All Product Images Fetching
+	pis, err := u.pir.GetAll(ctx, productID)
+	if err != nil {
+		return nil, err
+	}
+
+	for i, pi := range pis {
+		// Image URL Building
+		// NOTE: Fail to build image url does not fail GetAllProductImages usecase
+		url, err := u.storage.BuildImageURL(pi.ImageKey)
+		if err != nil {
+			u.logger.Warn(
+				ctx,
+				"fetched product image. failed to build image url",
+				logger.NewField("product_id", productID.String()),
+				logger.NewField("product_image_id", pi.ID.String()),
+				logger.NewField("image_key", pi.ImageKey),
+				logger.NewField("error_code", ce.CodeStorageURLBuildingFailed),
+				logger.NewField("error", err.Error()),
+			)
+
+			continue
+		}
+
+		pis[i].ImageURL = url
+	}
+
+	return pis, nil
 }
 
 func (u *productImageUsecase) UpdateProductImage(ctx context.Context, req *models.UpdateProductImageReq) (*models.ProductImage, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "productImage.usecase.UpdateProductImage")
+	ctx, span := u.tracer.Start(ctx, "UpdateProductImage", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -334,7 +414,7 @@ func (u *productImageUsecase) UpdateProductImage(ctx context.Context, req *model
 	}
 
 	// Pharmacy Status Fetching
-	status, err := u.pc.GetStatus(ctx, authCtx.AuthID)
+	status, err := u.pcl.GetPharmacyStatus(ctx, authCtx.AuthID)
 	if err != nil && err.Code() == ce.CodeNotFound {
 		return nil, ce.NewError(
 			ce.CodeRoleMismatch,
@@ -351,7 +431,7 @@ func (u *productImageUsecase) UpdateProductImage(ctx context.Context, req *model
 	if status != constants.PharmacyStatusActive {
 		return nil, ce.NewError(
 			ce.CodePharmacyNotActive,
-			"Pharmacy account is "+status,
+			ce.MsgPharmacyAccountIs+status,
 			nil,
 			authFields...,
 		)
@@ -406,118 +486,28 @@ func (u *productImageUsecase) UpdateProductImage(ctx context.Context, req *model
 		return nil, err.Append(authFields...)
 	}
 
+	// Image URL Building
+	// NOTE: Fail to build image url does not fail UpdateProductImage usecase
+	url, buildErr := u.storage.BuildImageURL(pi.ImageKey)
+	if buildErr != nil {
+		u.logger.Warn(
+			ctx,
+			"updated product image. failed to build image url",
+			logger.NewField("product_id", req.ProductID.String()),
+			logger.NewField("product_image_id", pi.ID.String()),
+			logger.NewField("image_key", pi.ImageKey),
+			logger.NewField("error_code", ce.CodeStorageURLBuildingFailed),
+			logger.NewField("error", buildErr.Error()),
+		)
+	} else {
+		pi.ImageURL = url
+	}
+
 	return pi, nil
 }
 
-func (u *productImageUsecase) DeleteProductImage(ctx context.Context, req *models.DeleteProductImageReq) *ce.Error {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "productImage.usecase.DeleteProductImage")
-	defer span.End()
-
-	authCtx := utils.CtxAuth(ctx)
-	if authCtx == nil {
-		return ce.NewError(
-			ce.CodeMissingContextValue,
-			ce.MsgInternalServer,
-			errors.New("auth missing from context"),
-		)
-	}
-	if authCtx.PharmacyID == nil {
-		return ce.NewError(
-			ce.CodeMissingContextValue,
-			ce.MsgInternalServer,
-			errors.New("pharmacy_id missing from auth context"),
-		)
-	}
-
-	authFields := []logger.Field{
-		logger.NewField("auth_id", authCtx.AuthID),
-		logger.NewField("pharmacy_id", authCtx.PharmacyID.String()),
-	}
-
-	// Pharmacy Status Fetching
-	status, err := u.pc.GetStatus(ctx, authCtx.AuthID)
-	if err != nil && err.Code() == ce.CodeNotFound {
-		return ce.NewError(
-			ce.CodeRoleMismatch,
-			ce.MsgInternalServer,
-			err.Unwrap(),
-			err.Append(
-				authFields...,
-			).Fields()...,
-		)
-	}
-	if err != nil {
-		return err.Append(authFields...)
-	}
-	if status != constants.PharmacyStatusActive {
-		return ce.NewError(
-			ce.CodePharmacyNotActive,
-			"Pharmacy account is "+status,
-			nil,
-			authFields...,
-		)
-	}
-
-	// Pharmacy ID Check
-	pharmacyID, err := u.pr.GetPharmacyID(ctx, req.ProductID)
-	if err != nil {
-		return err.Append(authFields...)
-	}
-	if *authCtx.PharmacyID != pharmacyID {
-		return ce.NewError(
-			ce.CodeProductPharmacyIDMismatch,
-			ce.MsgProductNotFound,
-			nil,
-			append(
-				authFields,
-				logger.NewField("product_pharmacy_id", pharmacyID.String()),
-			)...,
-		)
-	}
-
-	err = u.transactor.WithTx(ctx, func(ctx context.Context) *ce.Error {
-		// Product Image Deletion
-		image, err := u.pir.Delete(
-			ctx,
-			&models.DeleteProductImage{
-				ProductImageID: req.ProductImageID,
-				ProductID:      req.ProductID,
-			},
-		)
-		if err != nil {
-			return err
-		}
-
-		// Image File Deletion
-		_, delErr := u.storage.Delete(ctx, image, true)
-		if delErr != nil {
-			return ce.NewError(ce.CodeStorageFileDeletionFailed, ce.MsgInternalServer, delErr)
-		}
-
-		return nil
-	})
-	if err != nil {
-		return err.Append(authFields...)
-	}
-
-	return nil
-}
-
-func (u *productImageUsecase) DeleteAllProductImages(ctx context.Context, productID uuid.UUID) *ce.Error {
-	// All Product Images Deletion
-	if err := u.pir.DeleteAll(ctx, productID); err != nil {
-		return err
-	}
-
-	// Image Files Deletion
-	if err := u.storage.DeleteAll(ctx, "products/"+productID.String()+"/", true); err != nil {
-		return ce.NewError(ce.CodeStorageFileDeletionFailed, ce.MsgInternalServer, err)
-	}
-	return nil
-}
-
 func (u *productImageUsecase) ReorderProductImage(ctx context.Context, req *models.ReorderProductImageReq) (*models.ProductImage, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "productImage.usecase.ReorderProductImage")
+	ctx, span := u.tracer.Start(ctx, "ReorderProductImage", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -542,7 +532,7 @@ func (u *productImageUsecase) ReorderProductImage(ctx context.Context, req *mode
 	}
 
 	// Pharmacy Status Fetching
-	status, err := u.pc.GetStatus(ctx, authCtx.AuthID)
+	status, err := u.pcl.GetPharmacyStatus(ctx, authCtx.AuthID)
 	if err != nil && err.Code() == ce.CodeNotFound {
 		return nil, ce.NewError(
 			ce.CodeRoleMismatch,
@@ -559,7 +549,7 @@ func (u *productImageUsecase) ReorderProductImage(ctx context.Context, req *mode
 	if status != constants.PharmacyStatusActive {
 		return nil, ce.NewError(
 			ce.CodePharmacyNotActive,
-			"Pharmacy account is "+status,
+			ce.MsgPharmacyAccountIs+status,
 			nil,
 			authFields...,
 		)
@@ -592,10 +582,10 @@ func (u *productImageUsecase) ReorderProductImage(ctx context.Context, req *mode
 
 		// Data Validation
 		if ok, why := u.validator.SortOrder(req.NewSortOrder, highestSortOrder); !ok {
-			return ce.NewError(ce.CodeInvalidPayload, why, nil, authFields...)
+			return ce.NewError(ce.CodeInvalidPayload, why, nil)
 		}
 
-		// Product Images Reordering
+		// Product Image Reordering
 		pi, err = u.pir.Reorder(
 			ctx,
 			&models.ReorderProductImage{
@@ -610,5 +600,132 @@ func (u *productImageUsecase) ReorderProductImage(ctx context.Context, req *mode
 		return nil, err.Append(authFields...)
 	}
 
+	// Image URL Building
+	// NOTE: Fail to build image url does not fail ReorderProductImage usecase
+	url, buildErr := u.storage.BuildImageURL(pi.ImageKey)
+	if buildErr != nil {
+		u.logger.Warn(
+			ctx,
+			"reordered product image. failed to build image url",
+			logger.NewField("product_id", req.ProductID.String()),
+			logger.NewField("product_image_id", pi.ID.String()),
+			logger.NewField("image_key", pi.ImageKey),
+			logger.NewField("error_code", ce.CodeStorageURLBuildingFailed),
+			logger.NewField("error", buildErr.Error()),
+		)
+	} else {
+		pi.ImageURL = url
+	}
+
 	return pi, nil
+}
+
+func (u *productImageUsecase) DeleteProductImage(ctx context.Context, req *models.DeleteProductImageReq) *ce.Error {
+	ctx, span := u.tracer.Start(ctx, "DeleteProductImage", constants.TraceAttrUsecase)
+	defer span.End()
+
+	authCtx := utils.CtxAuth(ctx)
+	if authCtx == nil {
+		return ce.NewError(
+			ce.CodeMissingContextValue,
+			ce.MsgInternalServer,
+			errors.New("auth missing from context"),
+		)
+	}
+	if authCtx.PharmacyID == nil {
+		return ce.NewError(
+			ce.CodeMissingContextValue,
+			ce.MsgInternalServer,
+			errors.New("pharmacy_id missing from auth context"),
+		)
+	}
+
+	authFields := []logger.Field{
+		logger.NewField("auth_id", authCtx.AuthID),
+		logger.NewField("pharmacy_id", authCtx.PharmacyID.String()),
+	}
+
+	// Pharmacy Status Fetching
+	status, err := u.pcl.GetPharmacyStatus(ctx, authCtx.AuthID)
+	if err != nil && err.Code() == ce.CodeNotFound {
+		return ce.NewError(
+			ce.CodeRoleMismatch,
+			ce.MsgInternalServer,
+			err.Unwrap(),
+			err.Append(
+				authFields...,
+			).Fields()...,
+		)
+	}
+	if err != nil {
+		return err.Append(authFields...)
+	}
+	if status != constants.PharmacyStatusActive {
+		return ce.NewError(
+			ce.CodePharmacyNotActive,
+			ce.MsgPharmacyAccountIs+status,
+			nil,
+			authFields...,
+		)
+	}
+
+	// Pharmacy ID Check
+	pharmacyID, err := u.pr.GetPharmacyID(ctx, req.ProductID)
+	if err != nil {
+		return err.Append(authFields...)
+	}
+	if *authCtx.PharmacyID != pharmacyID {
+		return ce.NewError(
+			ce.CodeProductPharmacyIDMismatch,
+			ce.MsgProductNotFound,
+			nil,
+			append(
+				authFields,
+				logger.NewField("product_pharmacy_id", pharmacyID.String()),
+			)...,
+		)
+	}
+
+	err = u.transactor.WithTx(ctx, func(ctx context.Context) *ce.Error {
+		// Product Image Deletion
+		imageKey, err := u.pir.Delete(
+			ctx,
+			&models.DeleteProductImage{
+				ProductImageID: req.ProductImageID,
+				ProductID:      req.ProductID,
+			},
+		)
+		if err != nil {
+			return err
+		}
+
+		// Image File Deletion
+		_, delErr := u.storage.Delete(ctx, imageKey, true)
+		if delErr != nil {
+			return ce.NewError(ce.CodeStorageFileDeletionFailed, ce.MsgInternalServer, delErr)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return err.Append(authFields...)
+	}
+
+	return nil
+}
+
+func (u *productImageUsecase) DeleteAllProductImages(ctx context.Context, productID uuid.UUID) *ce.Error {
+	ctx, span := u.tracer.Start(ctx, "DeleteAllProductImages", constants.TraceAttrUsecase)
+	defer span.End()
+
+	// All Product Images Deletion
+	if err := u.pir.DeleteAll(ctx, productID); err != nil {
+		return err
+	}
+
+	// All Image Files Deletion
+	if err := u.storage.DeleteAll(ctx, "products/"+productID.String()+"/", true); err != nil {
+		return ce.NewError(ce.CodeStorageFileDeletionFailed, ce.MsgInternalServer, err)
+	}
+	return nil
 }

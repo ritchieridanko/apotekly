@@ -5,9 +5,9 @@ import "github.com/google/uuid"
 type (
 	ProductImage struct {
 		ID        uuid.UUID
-		ProductID uuid.UUID
 		Name      string
-		Image     string
+		ImageKey  string
+		ImageURL  string
 		AltText   *string
 		SortOrder int16
 	}
@@ -15,7 +15,7 @@ type (
 	CreateProductImage struct {
 		ID        uuid.UUID
 		Name      string
-		URL       string
+		ImageKey  string
 		AltText   *string
 		SortOrder int16
 	}
@@ -35,12 +35,12 @@ type (
 		AltText *string
 	}
 
-	DeleteProductImage struct {
+	ReorderProductImage struct {
 		ProductImageID uuid.UUID
 		ProductID      uuid.UUID
 	}
 
-	ReorderProductImage struct {
+	DeleteProductImage struct {
 		ProductImageID uuid.UUID
 		ProductID      uuid.UUID
 	}

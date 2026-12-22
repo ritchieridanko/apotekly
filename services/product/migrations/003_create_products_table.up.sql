@@ -1,10 +1,11 @@
 CREATE TABLE products (
-  id UUID PRIMARY KEY,
+  id UUID PRIMARY KEY DEFAULT UUIDV7(),
   pharmacy_id UUID NOT NULL,
-  
+
   -- Identity
   brand_name VARCHAR NOT NULL,
   generic_name VARCHAR NOT NULL,
+  slug VARCHAR NOT NULL, -- unique, human-readable identifier for the product, used in URLs
   description TEXT,
   requires_rx BOOLEAN NOT NULL,
 
@@ -18,7 +19,7 @@ CREATE TABLE products (
   width_cm NUMERIC NOT NULL,
   weight_g NUMERIC NOT NULL,
 
-  -- Pharmacy-specific Information
+  -- Pharmacy-Specific Information
   price BIGINT NOT NULL,
   currency VARCHAR NOT NULL,
   quantity INT NOT NULL DEFAULT 0,
@@ -40,8 +41,11 @@ CREATE TABLE products (
   deleted_at TIMESTAMPTZ
 );
 
+-- Set product (by slug and pharmacy) unique for active (not deleted) records
+CREATE UNIQUE INDEX idx_products_unique ON products (slug, pharmacy_id) WHERE deleted_at IS NULL;
+
 -- Index records by pharmacy if active (not deleted)
-CREATE INDEX idx_products_pharmacy ON products (pharmacy_id) WHERE deleted_at IS NULL AND is_active = TRUE;
+CREATE INDEX idx_products_pharmacy ON products (pharmacy_id) WHERE deleted_at IS NULL;
 
 -- Index records by brand name if active (not deleted)
 CREATE INDEX idx_products_brand_name ON products USING GIN (brand_name gin_trgm_ops) WHERE deleted_at IS NULL AND is_active = TRUE;

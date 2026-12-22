@@ -7,7 +7,7 @@ import (
 	"github.com/ritchieridanko/apotekly/services/product/internal/models"
 	"github.com/ritchieridanko/apotekly/services/product/internal/usecases"
 	"github.com/ritchieridanko/apotekly/services/shared/contract/apis/v1"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -26,6 +26,7 @@ func (h *ProductHandler) CreateProduct(ctx context.Context, req *apis.CreateProd
 		if image == nil {
 			continue
 		}
+
 		images = append(images, *h.toProductImageReq(image))
 	}
 
@@ -58,15 +59,25 @@ func (h *ProductHandler) CreateProduct(ctx context.Context, req *apis.CreateProd
 	if err != nil {
 		return nil, err
 	}
-	return &apis.CreateProductResponse{Product: h.toProduct(p)}, nil
+	return &apis.CreateProductResponse{
+		Product: h.toProduct(p),
+	}, nil
 }
 
-func (h *ProductHandler) GetProductByID(ctx context.Context, req *apis.GetProductByIDRequest) (*apis.GetProductByIDResponse, error) {
-	p, err := h.pu.GetProductByID(ctx, utils.ToUUID(req.GetProductId()))
+func (h *ProductHandler) GetProductBySlug(ctx context.Context, req *apis.GetProductBySlugRequest) (*apis.GetProductBySlugResponse, error) {
+	p, err := h.pu.GetProductBySlug(
+		ctx,
+		&models.GetProductBySlugReq{
+			ProductSlug:  req.GetProductSlug(),
+			PharmacySlug: req.GetPharmacySlug(),
+		},
+	)
 	if err != nil {
 		return nil, err
 	}
-	return &apis.GetProductByIDResponse{Product: h.toProduct(p)}, nil
+	return &apis.GetProductBySlugResponse{
+		Product: h.toProduct(p),
+	}, nil
 }
 
 func (h *ProductHandler) UpdateProduct(ctx context.Context, req *apis.UpdateProductRequest) (*apis.UpdateProductResponse, error) {
@@ -99,13 +110,22 @@ func (h *ProductHandler) UpdateProduct(ctx context.Context, req *apis.UpdateProd
 	if err != nil {
 		return nil, err
 	}
-	return &apis.UpdateProductResponse{Product: h.toProduct(p)}, nil
+	return &apis.UpdateProductResponse{
+		Product: h.toProduct(p),
+	}, nil
 }
 
-func (h *ProductHandler) UpdateLocations(ctx context.Context, req *apis.ProductUpdateLocationsRequest) (*emptypb.Empty, error) {
-	err := h.pu.UpdateLocations(
+func (h *ProductHandler) DeleteProduct(ctx context.Context, req *apis.DeleteProductRequest) (*emptypb.Empty, error) {
+	if err := h.pu.DeleteProduct(ctx, utils.ToUUID(req.GetProductId())); err != nil {
+		return nil, err
+	}
+	return &emptypb.Empty{}, nil
+}
+
+func (h *ProductHandler) UpdateProductLocations(ctx context.Context, req *apis.UpdateProductLocationsRequest) (*emptypb.Empty, error) {
+	err := h.pu.UpdateProductLocations(
 		ctx,
-		&models.UpdateLocationsReq{
+		&models.UpdateProductLocationsReq{
 			PharmacyID: utils.ToUUID(req.GetPharmacyId()),
 
 			Latitude:  req.GetLatitude(),
@@ -113,13 +133,6 @@ func (h *ProductHandler) UpdateLocations(ctx context.Context, req *apis.ProductU
 		},
 	)
 	if err != nil {
-		return nil, err
-	}
-	return &emptypb.Empty{}, nil
-}
-
-func (h *ProductHandler) DeleteProduct(ctx context.Context, req *apis.DeleteProductRequest) (*emptypb.Empty, error) {
-	if err := h.pu.DeleteProduct(ctx, utils.ToUUID(req.GetProductId())); err != nil {
 		return nil, err
 	}
 	return &emptypb.Empty{}, nil
@@ -140,6 +153,7 @@ func (h *ProductHandler) toProduct(p *models.Product) *apis.Product {
 		PharmacyId:     p.PharmacyID.String(),
 		BrandName:      p.BrandName,
 		GenericName:    utils.ToTitlecase(p.GenericName),
+		Slug:           p.Slug,
 		Description:    p.Description,
 		RequiresRx:     p.RequiresRX,
 		DosageForm:     utils.ToTitlecase(p.DosageForm),
@@ -160,7 +174,6 @@ func (h *ProductHandler) toProduct(p *models.Product) *apis.Product {
 		RegIdentifier:  p.RegIdentifier,
 		Images:         images,
 		CreatedAt:      utils.ToTimestamp(&p.CreatedAt),
-		UpdatedAt:      utils.ToTimestamp(&p.UpdatedAt),
 	}
 }
 
@@ -170,9 +183,8 @@ func (h *ProductHandler) toProductImage(pi *models.ProductImage) *apis.ProductIm
 	}
 	return &apis.ProductImage{
 		Id:        pi.ID.String(),
-		ProductId: pi.ProductID.String(),
 		Name:      pi.Name,
-		Image:     pi.Image,
+		ImageUrl:  pi.ImageURL,
 		AltText:   pi.AltText,
 		SortOrder: int32(pi.SortOrder),
 	}
@@ -183,8 +195,8 @@ func (h *ProductHandler) toProductImageReq(req *apis.ProductImageRequest) *model
 		return nil
 	}
 	return &models.ProductImageReq{
-		Name:    req.GetName(),
-		URL:     req.GetUrl(),
-		AltText: req.AltText,
+		Name:     req.GetName(),
+		ImageURL: req.GetImageUrl(),
+		AltText:  req.AltText,
 	}
 }

@@ -6,7 +6,7 @@ import (
 	"github.com/ritchieridanko/apotekly/services/product/internal/models"
 	"github.com/ritchieridanko/apotekly/services/product/internal/usecases"
 	"github.com/ritchieridanko/apotekly/services/shared/contract/apis/v1"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -25,6 +25,7 @@ func (h *ProductImageHandler) UploadProductImages(ctx context.Context, req *apis
 		if image == nil {
 			continue
 		}
+
 		images = append(images, *h.toProductImageReq(image))
 	}
 
@@ -43,7 +44,9 @@ func (h *ProductImageHandler) UploadProductImages(ctx context.Context, req *apis
 	for _, pi := range pis {
 		productImages = append(productImages, h.toProductImage(&pi))
 	}
-	return &apis.UploadProductImagesResponse{ProductImages: productImages}, nil
+	return &apis.UploadProductImagesResponse{
+		ProductImages: productImages,
+	}, nil
 }
 
 func (h *ProductImageHandler) GetAllProductImages(ctx context.Context, req *apis.GetAllProductImagesRequest) (*apis.GetAllProductImagesResponse, error) {
@@ -56,7 +59,9 @@ func (h *ProductImageHandler) GetAllProductImages(ctx context.Context, req *apis
 	for _, pi := range pis {
 		productImages = append(productImages, h.toProductImage(&pi))
 	}
-	return &apis.GetAllProductImagesResponse{ProductImages: productImages}, nil
+	return &apis.GetAllProductImagesResponse{
+		ProductImages: productImages,
+	}, nil
 }
 
 func (h *ProductImageHandler) UpdateProductImage(ctx context.Context, req *apis.UpdateProductImageRequest) (*apis.UpdateProductImageResponse, error) {
@@ -73,7 +78,27 @@ func (h *ProductImageHandler) UpdateProductImage(ctx context.Context, req *apis.
 	if err != nil {
 		return nil, err
 	}
-	return &apis.UpdateProductImageResponse{ProductImage: h.toProductImage(pi)}, nil
+	return &apis.UpdateProductImageResponse{
+		ProductImage: h.toProductImage(pi),
+	}, nil
+}
+
+func (h *ProductImageHandler) ReorderProductImage(ctx context.Context, req *apis.ReorderProductImageRequest) (*apis.ReorderProductImageResponse, error) {
+	pi, err := h.piu.ReorderProductImage(
+		ctx,
+		&models.ReorderProductImageReq{
+			ProductImageID: utils.ToUUID(req.GetProductImageId()),
+			ProductID:      utils.ToUUID(req.GetProductId()),
+
+			NewSortOrder: int16(req.GetNewSortOrder()),
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &apis.ReorderProductImageResponse{
+		ProductImage: h.toProductImage(pi),
+	}, nil
 }
 
 func (h *ProductImageHandler) DeleteProductImage(ctx context.Context, req *apis.DeleteProductImageRequest) (*emptypb.Empty, error) {
@@ -90,31 +115,14 @@ func (h *ProductImageHandler) DeleteProductImage(ctx context.Context, req *apis.
 	return &emptypb.Empty{}, nil
 }
 
-func (h *ProductImageHandler) ReorderProductImage(ctx context.Context, req *apis.ReorderProductImageRequest) (*apis.ReorderProductImageResponse, error) {
-	pi, err := h.piu.ReorderProductImage(
-		ctx,
-		&models.ReorderProductImageReq{
-			ProductImageID: utils.ToUUID(req.GetProductImageId()),
-			ProductID:      utils.ToUUID(req.GetProductId()),
-
-			NewSortOrder: int16(req.GetNewSortOrder()),
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-	return &apis.ReorderProductImageResponse{ProductImage: h.toProductImage(pi)}, nil
-}
-
 func (h *ProductImageHandler) toProductImage(pi *models.ProductImage) *apis.ProductImage {
 	if pi == nil {
 		return nil
 	}
 	return &apis.ProductImage{
 		Id:        pi.ID.String(),
-		ProductId: pi.ProductID.String(),
 		Name:      pi.Name,
-		Image:     pi.Image,
+		ImageUrl:  pi.ImageURL,
 		AltText:   pi.AltText,
 		SortOrder: int32(pi.SortOrder),
 	}
@@ -125,8 +133,8 @@ func (h *ProductImageHandler) toProductImageReq(req *apis.ProductImageRequest) *
 		return nil
 	}
 	return &models.ProductImageReq{
-		Name:    req.GetName(),
-		URL:     req.GetUrl(),
-		AltText: req.AltText,
+		Name:     req.GetName(),
+		ImageURL: req.GetImageUrl(),
+		AltText:  req.AltText,
 	}
 }
