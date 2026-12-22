@@ -19,12 +19,12 @@ type Error struct {
 	asQuery bool
 }
 
-func NewError(ec errCode, message string, err error, fields ...logger.Field) *Error {
+func NewError(ec errCode, message string, err error, fs ...logger.Field) *Error {
 	return &Error{
 		code:    ec,
 		message: message,
 		err:     err,
-		fields:  fields,
+		fields:  fs,
 	}
 }
 
@@ -55,8 +55,8 @@ func (e *Error) Unwrap() error {
 	return e.err
 }
 
-func (e *Error) Append(fields ...logger.Field) *Error {
-	e.fields = append(e.fields, fields...)
+func (e *Error) Append(fs ...logger.Field) *Error {
+	e.fields = append(e.fields, fs...)
 	return e
 }
 
@@ -78,7 +78,7 @@ func (e *Error) ToGRPCErr() error {
 		CodeInvalidPayload,
 		CodeInvalidRequestMetadata,
 		CodeInvalidToken,
-		CodeLocationNotProvided,
+		CodeNoUpdatedFieldsProvided,
 		CodeOAuthProviderMismatch,
 		CodeTokenNotOwned:
 		return status.Error(codes.InvalidArgument, e.message)
@@ -123,10 +123,13 @@ func (e *Error) ToGRPCErr() error {
 		CodeWrongPassword:
 		return status.Error(codes.Unauthenticated, e.message)
 	case
+		CodeAuthorizerNotInitialized,
 		CodeBCryptHashingFailed,
 		CodeCacheCommandExec,
 		CodeCacheScriptExec,
 		CodeCSRFStateGenerationFailed,
+		CodeCursorDecodingFailed,
+		CodeCursorEncodingFailed,
 		CodeDBQueryExec,
 		CodeDBTx,
 		CodeEmailDeliveryFailed,
@@ -146,15 +149,22 @@ func (e *Error) ToGRPCErr() error {
 		CodeOAuthCodeExchangeFailed,
 		CodeOrphanedEventInbox,
 		CodePanicOccurred,
+		CodePharmacyCreationMaxRetriesReached,
+		CodePharmacyUpdateMaxRetriesReached,
+		CodeProductCreationMaxRetriesReached,
+		CodeProductUpdateMaxRetriesReached,
 		CodeProtobufParsingFailed,
 		CodeRoleMismatch,
+		CodeSlugGenerationFailed,
 		CodeStorageFileDeletionFailed,
 		CodeStorageFileRenamingFailed,
 		CodeStorageFolderDeletionFailed,
+		CodeStorageURLBuildingFailed,
 		CodeTypeAssertionFailed,
 		CodeTypeConversionFailed,
 		CodeURLGenerationFailed,
-		CodeUUIDGenerationFailed:
+		CodeUUIDGenerationFailed,
+		CodeUUIDMalformed:
 		return status.Error(codes.Internal, e.message)
 	case CodeUnknown:
 		return status.Error(codes.Unknown, e.message)

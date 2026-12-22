@@ -8,7 +8,7 @@ import (
 
 	"github.com/ritchieridanko/apotekly/services/notification/internal/dispatcher"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
 )
 
 const (
@@ -52,6 +52,7 @@ func (p *Processor) Run(ctx context.Context) error {
 					logger.NewField("error", err.Error()),
 				)...,
 			)
+
 			if !p.sleep(ctx, errorDelay) {
 				return fmt.Errorf("failed to continue processing pending events (processor=%s): %w", p.name, ctx.Err())
 			}
@@ -61,28 +62,24 @@ func (p *Processor) Run(ctx context.Context) error {
 
 func (p *Processor) dispatch(ctx context.Context) (err *ce.Error) {
 	defer func() {
-		err = p.recover(ctx)
+		if r := recover(); r != nil {
+			p.logger.Error(
+				ctx,
+				"PANIC RECOVERED",
+				logger.NewField("processor", p.name),
+				logger.NewField("panic", fmt.Sprintf("%v", r)),
+				logger.NewField("stack_trace", string(debug.Stack())),
+			)
+
+			err = ce.NewError(
+				ce.CodePanicOccurred,
+				ce.MsgInternalServer,
+				fmt.Errorf("%v", r),
+			)
+		}
 	}()
 
 	return p.dispatcher.Dispatch(ctx)
-}
-
-func (p *Processor) recover(ctx context.Context) *ce.Error {
-	if r := recover(); r != nil {
-		p.logger.Error(
-			ctx,
-			"PANIC RECOVERED",
-			logger.NewField("processor", p.name),
-			logger.NewField("panic", fmt.Sprintf("%v", r)),
-			logger.NewField("stack_trace", string(debug.Stack())),
-		)
-		return ce.NewError(
-			ce.CodePanicOccurred,
-			ce.MsgInternalServer,
-			fmt.Errorf("%v", r),
-		)
-	}
-	return nil
 }
 
 func (p *Processor) sleep(ctx context.Context, d time.Duration) bool {

@@ -83,11 +83,11 @@ func (x *Auth) GetIsEmailVerified() bool {
 }
 
 type AccessToken struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Token            string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
-	ExpiresInSeconds uint64                 `protobuf:"varint,2,opt,name=expires_in_seconds,json=expiresInSeconds,proto3" json:"expires_in_seconds,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	ExpiresInS    uint64                 `protobuf:"varint,2,opt,name=expires_in_s,json=expiresInS,proto3" json:"expires_in_s,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AccessToken) Reset() {
@@ -127,19 +127,19 @@ func (x *AccessToken) GetToken() string {
 	return ""
 }
 
-func (x *AccessToken) GetExpiresInSeconds() uint64 {
+func (x *AccessToken) GetExpiresInS() uint64 {
 	if x != nil {
-		return x.ExpiresInSeconds
+		return x.ExpiresInS
 	}
 	return 0
 }
 
 type RefreshToken struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Token            string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
-	ExpiresInSeconds uint64                 `protobuf:"varint,2,opt,name=expires_in_seconds,json=expiresInSeconds,proto3" json:"expires_in_seconds,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	ExpiresInS    uint64                 `protobuf:"varint,2,opt,name=expires_in_s,json=expiresInS,proto3" json:"expires_in_s,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RefreshToken) Reset() {
@@ -179,9 +179,9 @@ func (x *RefreshToken) GetToken() string {
 	return ""
 }
 
-func (x *RefreshToken) GetExpiresInSeconds() uint64 {
+func (x *RefreshToken) GetExpiresInS() uint64 {
 	if x != nil {
-		return x.ExpiresInSeconds
+		return x.ExpiresInS
 	}
 	return 0
 }
@@ -668,7 +668,7 @@ func (x *RotateAuthTokenResponse) GetAuthToken() *AuthToken {
 
 type ResendVerificationResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	Recipient     string                 `protobuf:"bytes,1,opt,name=recipient,proto3" json:"recipient,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -703,9 +703,9 @@ func (*ResendVerificationResponse) Descriptor() ([]byte, []int) {
 	return file_v1_auth_api_proto_rawDescGZIP(), []int{13}
 }
 
-func (x *ResendVerificationResponse) GetEmail() string {
+func (x *ResendVerificationResponse) GetRecipient() string {
 	if x != nil {
-		return x.Email
+		return x.Recipient
 	}
 	return ""
 }
@@ -868,7 +868,7 @@ func (x *ChangeEmailRequest) GetNewEmail() string {
 
 type ChangeEmailResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	Recipient     string                 `protobuf:"bytes,1,opt,name=recipient,proto3" json:"recipient,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -903,9 +903,9 @@ func (*ChangeEmailResponse) Descriptor() ([]byte, []int) {
 	return file_v1_auth_api_proto_rawDescGZIP(), []int{17}
 }
 
-func (x *ChangeEmailResponse) GetEmail() string {
+func (x *ChangeEmailResponse) GetRecipient() string {
 	if x != nil {
-		return x.Email
+		return x.Recipient
 	}
 	return ""
 }
@@ -1052,7 +1052,7 @@ func (x *ResetPasswordRequest) GetEmail() string {
 
 type ResetPasswordResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	Recipient     string                 `protobuf:"bytes,1,opt,name=recipient,proto3" json:"recipient,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1087,9 +1087,9 @@ func (*ResetPasswordResponse) Descriptor() ([]byte, []int) {
 	return file_v1_auth_api_proto_rawDescGZIP(), []int{21}
 }
 
-func (x *ResetPasswordResponse) GetEmail() string {
+func (x *ResetPasswordResponse) GetRecipient() string {
 	if x != nil {
-		return x.Email
+		return x.Recipient
 	}
 	return ""
 }
@@ -1286,13 +1286,15 @@ const file_v1_auth_api_proto_rawDesc = "" +
 	"\x04Auth\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12*\n" +
-	"\x11is_email_verified\x18\x03 \x01(\bR\x0fisEmailVerified\"Q\n" +
+	"\x11is_email_verified\x18\x03 \x01(\bR\x0fisEmailVerified\"E\n" +
 	"\vAccessToken\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\x12,\n" +
-	"\x12expires_in_seconds\x18\x02 \x01(\x04R\x10expiresInSeconds\"R\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\x12 \n" +
+	"\fexpires_in_s\x18\x02 \x01(\x04R\n" +
+	"expiresInS\"F\n" +
 	"\fRefreshToken\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\x12,\n" +
-	"\x12expires_in_seconds\x18\x02 \x01(\x04R\x10expiresInSeconds\"\x80\x01\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\x12 \n" +
+	"\fexpires_in_s\x18\x02 \x01(\x04R\n" +
+	"expiresInS\"\x80\x01\n" +
 	"\tAuthToken\x127\n" +
 	"\faccess_token\x18\x01 \x01(\v2\x14.auth.v1.AccessTokenR\vaccessToken\x12:\n" +
 	"\rrefresh_token\x18\x02 \x01(\v2\x15.auth.v1.RefreshTokenR\frefreshToken\"A\n" +
@@ -1320,9 +1322,9 @@ const file_v1_auth_api_proto_rawDesc = "" +
 	"\rrefresh_token\x18\x01 \x01(\tR\frefreshToken\"L\n" +
 	"\x17RotateAuthTokenResponse\x121\n" +
 	"\n" +
-	"auth_token\x18\x01 \x01(\v2\x12.auth.v1.AuthTokenR\tauthToken\"2\n" +
-	"\x1aResendVerificationResponse\x12\x14\n" +
-	"\x05email\x18\x01 \x01(\tR\x05email\"h\n" +
+	"auth_token\x18\x01 \x01(\v2\x12.auth.v1.AuthTokenR\tauthToken\":\n" +
+	"\x1aResendVerificationResponse\x12\x1c\n" +
+	"\trecipient\x18\x01 \x01(\tR\trecipient\"h\n" +
 	"\x12VerifyEmailRequest\x12#\n" +
 	"\rrefresh_token\x18\x01 \x01(\tR\frefreshToken\x12-\n" +
 	"\x12verification_token\x18\x02 \x01(\tR\x11verificationToken\"k\n" +
@@ -1332,18 +1334,18 @@ const file_v1_auth_api_proto_rawDesc = "" +
 	"auth_token\x18\x02 \x01(\v2\x12.auth.v1.AuthTokenR\tauthToken\"M\n" +
 	"\x12ChangeEmailRequest\x12\x1a\n" +
 	"\bpassword\x18\x01 \x01(\tR\bpassword\x12\x1b\n" +
-	"\tnew_email\x18\x02 \x01(\tR\bnewEmail\"+\n" +
-	"\x13ChangeEmailResponse\x12\x14\n" +
-	"\x05email\x18\x01 \x01(\tR\x05email\"I\n" +
+	"\tnew_email\x18\x02 \x01(\tR\bnewEmail\"3\n" +
+	"\x13ChangeEmailResponse\x12\x1c\n" +
+	"\trecipient\x18\x01 \x01(\tR\trecipient\"I\n" +
 	"\x19ConfirmEmailChangeRequest\x12,\n" +
 	"\x12email_change_token\x18\x01 \x01(\tR\x10emailChangeToken\"]\n" +
 	"\x15ChangePasswordRequest\x12!\n" +
 	"\fold_password\x18\x01 \x01(\tR\voldPassword\x12!\n" +
 	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\",\n" +
 	"\x14ResetPasswordRequest\x12\x14\n" +
-	"\x05email\x18\x01 \x01(\tR\x05email\"-\n" +
-	"\x15ResetPasswordResponse\x12\x14\n" +
-	"\x05email\x18\x01 \x01(\tR\x05email\"r\n" +
+	"\x05email\x18\x01 \x01(\tR\x05email\"5\n" +
+	"\x15ResetPasswordResponse\x12\x1c\n" +
+	"\trecipient\x18\x01 \x01(\tR\trecipient\"r\n" +
 	"\x1bConfirmPasswordResetRequest\x120\n" +
 	"\x14password_reset_token\x18\x01 \x01(\tR\x12passwordResetToken\x12!\n" +
 	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"8\n" +

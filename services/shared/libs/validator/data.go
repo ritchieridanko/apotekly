@@ -83,4 +83,9 @@ var (
 		"box":    {},
 		"strip":  {},
 	}
+
+	sexes map[string]struct{} = map[string]struct{}{
+		"female": {},
+		"male":   {},
+	}
 )

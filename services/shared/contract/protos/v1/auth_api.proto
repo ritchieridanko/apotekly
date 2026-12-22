@@ -20,6 +20,7 @@ service AuthService {
   rpc ResetPassword (ResetPasswordRequest) returns (ResetPasswordResponse);
   rpc ConfirmPasswordReset (ConfirmPasswordResetRequest) returns (google.protobuf.Empty);
   rpc IsPasswordResetTokenValid (IsPasswordResetTokenValidRequest) returns (IsPasswordResetTokenValidResponse);
+  
   rpc SetRolePharmacy (SetRolePharmacyRequest) returns (google.protobuf.Empty);
 }
 
@@ -31,12 +32,12 @@ message Auth {
 
 message AccessToken {
   string token = 1;
-  uint64 expires_in_seconds = 2;
+  uint64 expires_in_s = 2;
 }
 
 message RefreshToken {
   string token = 1;
-  uint64 expires_in_seconds = 2;
+  uint64 expires_in_s = 2;
 }
 
 message AuthToken {
@@ -85,7 +86,7 @@ message RotateAuthTokenResponse {
 }
 
 message ResendVerificationResponse {
-  string email = 1;
+  string recipient = 1;
 }
 
 message VerifyEmailRequest {
@@ -104,7 +105,7 @@ message ChangeEmailRequest {
 }
 
 message ChangeEmailResponse {
-  string email = 1;
+  string recipient = 1;
 }
 
 message ConfirmEmailChangeRequest {
@@ -121,7 +122,7 @@ message ResetPasswordRequest {
 }
 
 message ResetPasswordResponse {
-  string email = 1;
+  string recipient = 1;
 }
 
 message ConfirmPasswordResetRequest {

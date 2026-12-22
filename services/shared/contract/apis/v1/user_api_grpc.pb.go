@@ -20,12 +20,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	UserService_CreateUser_FullMethodName           = "/user.v1.UserService/CreateUser"
-	UserService_GetMe_FullMethodName                = "/user.v1.UserService/GetMe"
-	UserService_GetID_FullMethodName                = "/user.v1.UserService/GetID"
-	UserService_UpdateUser_FullMethodName           = "/user.v1.UserService/UpdateUser"
-	UserService_UpdateProfilePicture_FullMethodName = "/user.v1.UserService/UpdateProfilePicture"
-	UserService_UpdateProfileBanner_FullMethodName  = "/user.v1.UserService/UpdateProfileBanner"
+	UserService_CreateUser_FullMethodName       = "/user.v1.UserService/CreateUser"
+	UserService_GetMe_FullMethodName            = "/user.v1.UserService/GetMe"
+	UserService_UpdateUser_FullMethodName       = "/user.v1.UserService/UpdateUser"
+	UserService_UpdateUserAvatar_FullMethodName = "/user.v1.UserService/UpdateUserAvatar"
+	UserService_GetUserID_FullMethodName        = "/user.v1.UserService/GetUserID"
 )
 
 // UserServiceClient is the client API for UserService service.
@@ -34,10 +33,9 @@ const (
 type UserServiceClient interface {
 	CreateUser(ctx context.Context, in *CreateUserRequest, opts ...grpc.CallOption) (*CreateUserResponse, error)
 	GetMe(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*UserGetMeResponse, error)
-	GetID(ctx context.Context, in *UserGetIDRequest, opts ...grpc.CallOption) (*UserGetIDResponse, error)
 	UpdateUser(ctx context.Context, in *UpdateUserRequest, opts ...grpc.CallOption) (*UpdateUserResponse, error)
-	UpdateProfilePicture(ctx context.Context, in *UserUpdateProfilePictureRequest, opts ...grpc.CallOption) (*UserUpdateProfilePictureResponse, error)
-	UpdateProfileBanner(ctx context.Context, in *UserUpdateProfileBannerRequest, opts ...grpc.CallOption) (*UserUpdateProfileBannerResponse, error)
+	UpdateUserAvatar(ctx context.Context, in *UpdateUserAvatarRequest, opts ...grpc.CallOption) (*UpdateUserAvatarResponse, error)
+	GetUserID(ctx context.Context, in *GetUserIDRequest, opts ...grpc.CallOption) (*GetUserIDResponse, error)
 }
 
 type userServiceClient struct {
@@ -68,16 +66,6 @@ func (c *userServiceClient) GetMe(ctx context.Context, in *emptypb.Empty, opts .
 	return out, nil
 }
 
-func (c *userServiceClient) GetID(ctx context.Context, in *UserGetIDRequest, opts ...grpc.CallOption) (*UserGetIDResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UserGetIDResponse)
-	err := c.cc.Invoke(ctx, UserService_GetID_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *userServiceClient) UpdateUser(ctx context.Context, in *UpdateUserRequest, opts ...grpc.CallOption) (*UpdateUserResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(UpdateUserResponse)
@@ -88,20 +76,20 @@ func (c *userServiceClient) UpdateUser(ctx context.Context, in *UpdateUserReques
 	return out, nil
 }
 
-func (c *userServiceClient) UpdateProfilePicture(ctx context.Context, in *UserUpdateProfilePictureRequest, opts ...grpc.CallOption) (*UserUpdateProfilePictureResponse, error) {
+func (c *userServiceClient) UpdateUserAvatar(ctx context.Context, in *UpdateUserAvatarRequest, opts ...grpc.CallOption) (*UpdateUserAvatarResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UserUpdateProfilePictureResponse)
-	err := c.cc.Invoke(ctx, UserService_UpdateProfilePicture_FullMethodName, in, out, cOpts...)
+	out := new(UpdateUserAvatarResponse)
+	err := c.cc.Invoke(ctx, UserService_UpdateUserAvatar_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *userServiceClient) UpdateProfileBanner(ctx context.Context, in *UserUpdateProfileBannerRequest, opts ...grpc.CallOption) (*UserUpdateProfileBannerResponse, error) {
+func (c *userServiceClient) GetUserID(ctx context.Context, in *GetUserIDRequest, opts ...grpc.CallOption) (*GetUserIDResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UserUpdateProfileBannerResponse)
-	err := c.cc.Invoke(ctx, UserService_UpdateProfileBanner_FullMethodName, in, out, cOpts...)
+	out := new(GetUserIDResponse)
+	err := c.cc.Invoke(ctx, UserService_GetUserID_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -114,10 +102,9 @@ func (c *userServiceClient) UpdateProfileBanner(ctx context.Context, in *UserUpd
 type UserServiceServer interface {
 	CreateUser(context.Context, *CreateUserRequest) (*CreateUserResponse, error)
 	GetMe(context.Context, *emptypb.Empty) (*UserGetMeResponse, error)
-	GetID(context.Context, *UserGetIDRequest) (*UserGetIDResponse, error)
 	UpdateUser(context.Context, *UpdateUserRequest) (*UpdateUserResponse, error)
-	UpdateProfilePicture(context.Context, *UserUpdateProfilePictureRequest) (*UserUpdateProfilePictureResponse, error)
-	UpdateProfileBanner(context.Context, *UserUpdateProfileBannerRequest) (*UserUpdateProfileBannerResponse, error)
+	UpdateUserAvatar(context.Context, *UpdateUserAvatarRequest) (*UpdateUserAvatarResponse, error)
+	GetUserID(context.Context, *GetUserIDRequest) (*GetUserIDResponse, error)
 	mustEmbedUnimplementedUserServiceServer()
 }
 
@@ -134,17 +121,14 @@ func (UnimplementedUserServiceServer) CreateUser(context.Context, *CreateUserReq
 func (UnimplementedUserServiceServer) GetMe(context.Context, *emptypb.Empty) (*UserGetMeResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetMe not implemented")
 }
-func (UnimplementedUserServiceServer) GetID(context.Context, *UserGetIDRequest) (*UserGetIDResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetID not implemented")
-}
 func (UnimplementedUserServiceServer) UpdateUser(context.Context, *UpdateUserRequest) (*UpdateUserResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateUser not implemented")
 }
-func (UnimplementedUserServiceServer) UpdateProfilePicture(context.Context, *UserUpdateProfilePictureRequest) (*UserUpdateProfilePictureResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method UpdateProfilePicture not implemented")
+func (UnimplementedUserServiceServer) UpdateUserAvatar(context.Context, *UpdateUserAvatarRequest) (*UpdateUserAvatarResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateUserAvatar not implemented")
 }
-func (UnimplementedUserServiceServer) UpdateProfileBanner(context.Context, *UserUpdateProfileBannerRequest) (*UserUpdateProfileBannerResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method UpdateProfileBanner not implemented")
+func (UnimplementedUserServiceServer) GetUserID(context.Context, *GetUserIDRequest) (*GetUserIDResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserID not implemented")
 }
 func (UnimplementedUserServiceServer) mustEmbedUnimplementedUserServiceServer() {}
 func (UnimplementedUserServiceServer) testEmbeddedByValue()                     {}
@@ -203,24 +187,6 @@ func _UserService_GetMe_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
-func _UserService_GetID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UserGetIDRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(UserServiceServer).GetID(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: UserService_GetID_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(UserServiceServer).GetID(ctx, req.(*UserGetIDRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _UserService_UpdateUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(UpdateUserRequest)
 	if err := dec(in); err != nil {
@@ -239,38 +205,38 @@ func _UserService_UpdateUser_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
-func _UserService_UpdateProfilePicture_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UserUpdateProfilePictureRequest)
+func _UserService_UpdateUserAvatar_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateUserAvatarRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(UserServiceServer).UpdateProfilePicture(ctx, in)
+		return srv.(UserServiceServer).UpdateUserAvatar(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: UserService_UpdateProfilePicture_FullMethodName,
+		FullMethod: UserService_UpdateUserAvatar_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(UserServiceServer).UpdateProfilePicture(ctx, req.(*UserUpdateProfilePictureRequest))
+		return srv.(UserServiceServer).UpdateUserAvatar(ctx, req.(*UpdateUserAvatarRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _UserService_UpdateProfileBanner_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UserUpdateProfileBannerRequest)
+func _UserService_GetUserID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserIDRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(UserServiceServer).UpdateProfileBanner(ctx, in)
+		return srv.(UserServiceServer).GetUserID(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: UserService_UpdateProfileBanner_FullMethodName,
+		FullMethod: UserService_GetUserID_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(UserServiceServer).UpdateProfileBanner(ctx, req.(*UserUpdateProfileBannerRequest))
+		return srv.(UserServiceServer).GetUserID(ctx, req.(*GetUserIDRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -291,20 +257,16 @@ var UserService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _UserService_GetMe_Handler,
 		},
 		{
-			MethodName: "GetID",
-			Handler:    _UserService_GetID_Handler,
-		},
-		{
 			MethodName: "UpdateUser",
 			Handler:    _UserService_UpdateUser_Handler,
 		},
 		{
-			MethodName: "UpdateProfilePicture",
-			Handler:    _UserService_UpdateProfilePicture_Handler,
+			MethodName: "UpdateUserAvatar",
+			Handler:    _UserService_UpdateUserAvatar_Handler,
 		},
 		{
-			MethodName: "UpdateProfileBanner",
-			Handler:    _UserService_UpdateProfileBanner_Handler,
+			MethodName: "GetUserID",
+			Handler:    _UserService_GetUserID_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -9,17 +9,19 @@ import (
 
 	"github.com/ritchieridanko/apotekly/services/notification/internal/models"
 	"github.com/ritchieridanko/apotekly/services/notification/internal/templates"
+	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/mailer"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
+	"go.opentelemetry.io/otel/trace"
 	"gopkg.in/gomail.v2"
 )
 
 type EmailChannel interface {
 	SendEmailChange(ctx context.Context, data *models.EmailChangeEmail) (err *ce.Error)
+	SendEmailVerification(ctx context.Context, data *models.EmailVerificationEmail) (err *ce.Error)
 	SendPasswordReset(ctx context.Context, data *models.PasswordResetEmail) (err *ce.Error)
-	SendVerification(ctx context.Context, data *models.VerificationEmail) (err *ce.Error)
 	SendWelcome(ctx context.Context, data *models.WelcomeEmail) (err *ce.Error)
 }
 
@@ -30,9 +32,17 @@ type emailChannel struct {
 	mailer     *mailer.Mailer
 	template   *template.Template
 	logger     *logger.Logger
+	tracer     trace.Tracer
 }
 
-func NewEmailChannel(clientAddr, sender, logoURL string, m *mailer.Mailer, l *logger.Logger) (EmailChannel, error) {
+func NewEmailChannel(
+	clientAddr,
+	sender,
+	logoURL string,
+	m *mailer.Mailer,
+	l *logger.Logger,
+	t trace.Tracer,
+) (EmailChannel, error) {
 	tmpl, err := template.ParseFS(templates.Email, "emails/*.html.tmpl", "emails/partials/*.html.tmpl")
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize email channel: %w", err)
@@ -44,11 +54,15 @@ func NewEmailChannel(clientAddr, sender, logoURL string, m *mailer.Mailer, l *lo
 		mailer:     m,
 		template:   tmpl,
 		logger:     l,
+		tracer:     t,
 	}, nil
 }
 
 func (c *emailChannel) SendEmailChange(ctx context.Context, data *models.EmailChangeEmail) *ce.Error {
-	// URL Generation
+	ctx, span := c.tracer.Start(ctx, "SendEmailChange", constants.TraceAttrChannelEmail)
+	defer span.End()
+
+	// Tokenized URL Generation
 	url, err := utils.GenerateTokenizedURL(
 		c.clientAddr,
 		"/auth/change-email",
@@ -65,9 +79,9 @@ func (c *emailChannel) SendEmailChange(ctx context.Context, data *models.EmailCh
 		map[string]any{
 			"Subject":   "Confirm Email Change!",
 			"Recipient": data.NewEmail,
+			"URL":       url,
 			"Title":     "Email Change",
 			"LogoURL":   c.logoURL,
-			"URL":       url,
 			"Year":      time.Now().UTC().Year(),
 		},
 	)
@@ -90,9 +104,9 @@ func (c *emailChannel) SendEmailChange(ctx context.Context, data *models.EmailCh
 		map[string]any{
 			"Subject":   "Email Change Requested!",
 			"Recipient": data.OldEmail,
+			"NewEmail":  data.NewEmail,
 			"Title":     "Email Change Notification",
 			"LogoURL":   c.logoURL,
-			"NewEmail":  data.NewEmail,
 			"Year":      time.Now().UTC().Year(),
 		},
 	)
@@ -109,6 +123,7 @@ func (c *emailChannel) SendEmailChange(ctx context.Context, data *models.EmailCh
 			ctx,
 			"sent new email confirmation. failed to send old email notification",
 			logger.NewField("event_id", data.EventID.String()),
+			logger.NewField("event_topic", data.EventTopic),
 			logger.NewField("error_code", err.Code()),
 			logger.NewField("error", err.Unwrap()),
 		)
@@ -116,8 +131,48 @@ func (c *emailChannel) SendEmailChange(ctx context.Context, data *models.EmailCh
 	return nil
 }
 
+func (c *emailChannel) SendEmailVerification(ctx context.Context, data *models.EmailVerificationEmail) *ce.Error {
+	ctx, span := c.tracer.Start(ctx, "SendEmailVerification", constants.TraceAttrChannelEmail)
+	defer span.End()
+
+	// Tokenized URL Generation
+	url, err := utils.GenerateTokenizedURL(
+		c.clientAddr,
+		"/auth/verify-email",
+		data.Token,
+	)
+	if err != nil {
+		return ce.NewError(ce.CodeURLGenerationFailed, ce.MsgInternalServer, err)
+	}
+
+	// Template Building
+	body, buildErr := c.buildTemplate(
+		"email_verification",
+		map[string]any{
+			"Subject":   "Verify Your Account!",
+			"Recipient": data.Recipient,
+			"URL":       url,
+			"Title":     "Email Verification",
+			"LogoURL":   c.logoURL,
+			"Year":      time.Now().UTC().Year(),
+		},
+	)
+	if buildErr != nil {
+		return buildErr
+	}
+
+	// Message Composition
+	msg := c.composeMessage([]string{data.Recipient}, "Verify Your Account!", body.String())
+
+	// Email Delivery
+	return c.send(msg)
+}
+
 func (c *emailChannel) SendPasswordReset(ctx context.Context, data *models.PasswordResetEmail) *ce.Error {
-	// URL Generation
+	ctx, span := c.tracer.Start(ctx, "SendPasswordReset", constants.TraceAttrChannelEmail)
+	defer span.End()
+
+	// Tokenized URL Generation
 	url, err := utils.GenerateTokenizedURL(
 		c.clientAddr,
 		"/auth/reset-password",
@@ -133,9 +188,9 @@ func (c *emailChannel) SendPasswordReset(ctx context.Context, data *models.Passw
 		map[string]any{
 			"Subject":   "Reset Your Password!",
 			"Recipient": data.Recipient,
+			"URL":       url,
 			"Title":     "Password Reset",
 			"LogoURL":   c.logoURL,
-			"URL":       url,
 			"Year":      time.Now().UTC().Year(),
 		},
 	)
@@ -150,42 +205,11 @@ func (c *emailChannel) SendPasswordReset(ctx context.Context, data *models.Passw
 	return c.send(msg)
 }
 
-func (c *emailChannel) SendVerification(ctx context.Context, data *models.VerificationEmail) *ce.Error {
-	// URL Generation
-	url, err := utils.GenerateTokenizedURL(
-		c.clientAddr,
-		"/auth/verify-email",
-		data.Token,
-	)
-	if err != nil {
-		return ce.NewError(ce.CodeURLGenerationFailed, ce.MsgInternalServer, err)
-	}
-
-	// Template Building
-	body, buildErr := c.buildTemplate(
-		"verification",
-		map[string]any{
-			"Subject":   "Verify Your Account!",
-			"Recipient": data.Recipient,
-			"Title":     "Email Verification",
-			"LogoURL":   c.logoURL,
-			"URL":       url,
-			"Year":      time.Now().UTC().Year(),
-		},
-	)
-	if buildErr != nil {
-		return buildErr
-	}
-
-	// Message Composition
-	msg := c.composeMessage([]string{data.Recipient}, "Verify Your Account!", body.String())
-
-	// Email Delivery
-	return c.send(msg)
-}
-
 func (c *emailChannel) SendWelcome(ctx context.Context, data *models.WelcomeEmail) *ce.Error {
-	// URL Generation
+	ctx, span := c.tracer.Start(ctx, "SendWelcome", constants.TraceAttrChannelEmail)
+	defer span.End()
+
+	// Tokenized URL Generation
 	var url string
 	if data.IsEmailVerified {
 		url = c.clientAddr
@@ -198,6 +222,7 @@ func (c *emailChannel) SendWelcome(ctx context.Context, data *models.WelcomeEmai
 		if err != nil {
 			return ce.NewError(ce.CodeURLGenerationFailed, ce.MsgInternalServer, err)
 		}
+
 		url = tokenizedURL
 	}
 
@@ -207,11 +232,11 @@ func (c *emailChannel) SendWelcome(ctx context.Context, data *models.WelcomeEmai
 		map[string]any{
 			"Subject":         "Welcome Aboard!",
 			"Recipient":       data.Recipient,
+			"URL":             url,
+			"IsEmailVerified": data.IsEmailVerified,
 			"Title":           "Welcome to Apotekly",
 			"LogoURL":         c.logoURL,
-			"URL":             url,
 			"Year":            time.Now().UTC().Year(),
-			"IsEmailVerified": data.IsEmailVerified,
 		},
 	)
 	if err != nil {

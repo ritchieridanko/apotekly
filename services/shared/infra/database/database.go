@@ -5,7 +5,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
 )
 
 type Database struct {
@@ -27,7 +27,7 @@ func (d *Database) Execute(ctx context.Context, query string, args ...any) error
 	return nil
 }
 
-func (d *Database) Query(ctx context.Context, query string, args ...any) pgx.Row {
+func (d *Database) QueryOne(ctx context.Context, query string, args ...any) pgx.Row {
 	return d.executor(ctx).QueryRow(ctx, query, args...)
 }
 

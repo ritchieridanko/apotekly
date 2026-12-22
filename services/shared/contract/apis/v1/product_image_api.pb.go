@@ -25,11 +25,10 @@ const (
 type ProductImage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	ProductId     string                 `protobuf:"bytes,2,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Image         string                 `protobuf:"bytes,4,opt,name=image,proto3" json:"image,omitempty"`
-	AltText       *string                `protobuf:"bytes,5,opt,name=alt_text,json=altText,proto3,oneof" json:"alt_text,omitempty"`
-	SortOrder     int32                  `protobuf:"varint,6,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	ImageUrl      string                 `protobuf:"bytes,3,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	AltText       *string                `protobuf:"bytes,4,opt,name=alt_text,json=altText,proto3,oneof" json:"alt_text,omitempty"`
+	SortOrder     int32                  `protobuf:"varint,5,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -71,13 +70,6 @@ func (x *ProductImage) GetId() string {
 	return ""
 }
 
-func (x *ProductImage) GetProductId() string {
-	if x != nil {
-		return x.ProductId
-	}
-	return ""
-}
-
 func (x *ProductImage) GetName() string {
 	if x != nil {
 		return x.Name
@@ -85,9 +77,9 @@ func (x *ProductImage) GetName() string {
 	return ""
 }
 
-func (x *ProductImage) GetImage() string {
+func (x *ProductImage) GetImageUrl() string {
 	if x != nil {
-		return x.Image
+		return x.ImageUrl
 	}
 	return ""
 }
@@ -109,7 +101,7 @@ func (x *ProductImage) GetSortOrder() int32 {
 type ProductImageRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Url           string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	ImageUrl      string                 `protobuf:"bytes,2,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
 	AltText       *string                `protobuf:"bytes,3,opt,name=alt_text,json=altText,proto3,oneof" json:"alt_text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -152,9 +144,9 @@ func (x *ProductImageRequest) GetName() string {
 	return ""
 }
 
-func (x *ProductImageRequest) GetUrl() string {
+func (x *ProductImageRequest) GetImageUrl() string {
 	if x != nil {
-		return x.Url
+		return x.ImageUrl
 	}
 	return ""
 }
@@ -466,58 +458,6 @@ func (x *UpdateProductImageResponse) GetProductImage() *ProductImage {
 	return nil
 }
 
-type DeleteProductImageRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	ProductImageId string                 `protobuf:"bytes,1,opt,name=product_image_id,json=productImageId,proto3" json:"product_image_id,omitempty"`
-	ProductId      string                 `protobuf:"bytes,2,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *DeleteProductImageRequest) Reset() {
-	*x = DeleteProductImageRequest{}
-	mi := &file_v1_product_image_api_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeleteProductImageRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeleteProductImageRequest) ProtoMessage() {}
-
-func (x *DeleteProductImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_product_image_api_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeleteProductImageRequest.ProtoReflect.Descriptor instead.
-func (*DeleteProductImageRequest) Descriptor() ([]byte, []int) {
-	return file_v1_product_image_api_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *DeleteProductImageRequest) GetProductImageId() string {
-	if x != nil {
-		return x.ProductImageId
-	}
-	return ""
-}
-
-func (x *DeleteProductImageRequest) GetProductId() string {
-	if x != nil {
-		return x.ProductId
-	}
-	return ""
-}
-
 type ReorderProductImageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Params
@@ -531,7 +471,7 @@ type ReorderProductImageRequest struct {
 
 func (x *ReorderProductImageRequest) Reset() {
 	*x = ReorderProductImageRequest{}
-	mi := &file_v1_product_image_api_proto_msgTypes[9]
+	mi := &file_v1_product_image_api_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -543,7 +483,7 @@ func (x *ReorderProductImageRequest) String() string {
 func (*ReorderProductImageRequest) ProtoMessage() {}
 
 func (x *ReorderProductImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_product_image_api_proto_msgTypes[9]
+	mi := &file_v1_product_image_api_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -556,7 +496,7 @@ func (x *ReorderProductImageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReorderProductImageRequest.ProtoReflect.Descriptor instead.
 func (*ReorderProductImageRequest) Descriptor() ([]byte, []int) {
-	return file_v1_product_image_api_proto_rawDescGZIP(), []int{9}
+	return file_v1_product_image_api_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ReorderProductImageRequest) GetProductImageId() string {
@@ -589,7 +529,7 @@ type ReorderProductImageResponse struct {
 
 func (x *ReorderProductImageResponse) Reset() {
 	*x = ReorderProductImageResponse{}
-	mi := &file_v1_product_image_api_proto_msgTypes[10]
+	mi := &file_v1_product_image_api_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -601,7 +541,7 @@ func (x *ReorderProductImageResponse) String() string {
 func (*ReorderProductImageResponse) ProtoMessage() {}
 
 func (x *ReorderProductImageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_product_image_api_proto_msgTypes[10]
+	mi := &file_v1_product_image_api_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -614,7 +554,7 @@ func (x *ReorderProductImageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReorderProductImageResponse.ProtoReflect.Descriptor instead.
 func (*ReorderProductImageResponse) Descriptor() ([]byte, []int) {
-	return file_v1_product_image_api_proto_rawDescGZIP(), []int{10}
+	return file_v1_product_image_api_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ReorderProductImageResponse) GetProductImage() *ProductImage {
@@ -624,25 +564,75 @@ func (x *ReorderProductImageResponse) GetProductImage() *ProductImage {
 	return nil
 }
 
+type DeleteProductImageRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ProductImageId string                 `protobuf:"bytes,1,opt,name=product_image_id,json=productImageId,proto3" json:"product_image_id,omitempty"`
+	ProductId      string                 `protobuf:"bytes,2,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *DeleteProductImageRequest) Reset() {
+	*x = DeleteProductImageRequest{}
+	mi := &file_v1_product_image_api_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteProductImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteProductImageRequest) ProtoMessage() {}
+
+func (x *DeleteProductImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_product_image_api_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteProductImageRequest.ProtoReflect.Descriptor instead.
+func (*DeleteProductImageRequest) Descriptor() ([]byte, []int) {
+	return file_v1_product_image_api_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DeleteProductImageRequest) GetProductImageId() string {
+	if x != nil {
+		return x.ProductImageId
+	}
+	return ""
+}
+
+func (x *DeleteProductImageRequest) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
 var File_v1_product_image_api_proto protoreflect.FileDescriptor
 
 const file_v1_product_image_api_proto_rawDesc = "" +
 	"\n" +
 	"\x1av1/product_image_api.proto\x12\n" +
-	"product.v1\x1a\x1bgoogle/protobuf/empty.proto\"\xb3\x01\n" +
+	"product.v1\x1a\x1bgoogle/protobuf/empty.proto\"\x9b\x01\n" +
 	"\fProductImage\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
+	"\timage_url\x18\x03 \x01(\tR\bimageUrl\x12\x1e\n" +
+	"\balt_text\x18\x04 \x01(\tH\x00R\aaltText\x88\x01\x01\x12\x1d\n" +
 	"\n" +
-	"product_id\x18\x02 \x01(\tR\tproductId\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\x12\x14\n" +
-	"\x05image\x18\x04 \x01(\tR\x05image\x12\x1e\n" +
-	"\balt_text\x18\x05 \x01(\tH\x00R\aaltText\x88\x01\x01\x12\x1d\n" +
-	"\n" +
-	"sort_order\x18\x06 \x01(\x05R\tsortOrderB\v\n" +
-	"\t_alt_text\"h\n" +
+	"sort_order\x18\x05 \x01(\x05R\tsortOrderB\v\n" +
+	"\t_alt_text\"s\n" +
 	"\x13ProductImageRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x10\n" +
-	"\x03url\x18\x02 \x01(\tR\x03url\x12\x1e\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1b\n" +
+	"\timage_url\x18\x02 \x01(\tR\bimageUrl\x12\x1e\n" +
 	"\balt_text\x18\x03 \x01(\tH\x00R\aaltText\x88\x01\x01B\v\n" +
 	"\t_alt_text\"t\n" +
 	"\x1aUploadProductImagesRequest\x12\x1d\n" +
@@ -665,24 +655,24 @@ const file_v1_product_image_api_proto_rawDesc = "" +
 	"\x05_nameB\v\n" +
 	"\t_alt_text\"[\n" +
 	"\x1aUpdateProductImageResponse\x12=\n" +
-	"\rproduct_image\x18\x01 \x01(\v2\x18.product.v1.ProductImageR\fproductImage\"d\n" +
-	"\x19DeleteProductImageRequest\x12(\n" +
-	"\x10product_image_id\x18\x01 \x01(\tR\x0eproductImageId\x12\x1d\n" +
-	"\n" +
-	"product_id\x18\x02 \x01(\tR\tproductId\"\x8b\x01\n" +
+	"\rproduct_image\x18\x01 \x01(\v2\x18.product.v1.ProductImageR\fproductImage\"\x8b\x01\n" +
 	"\x1aReorderProductImageRequest\x12(\n" +
 	"\x10product_image_id\x18\x01 \x01(\tR\x0eproductImageId\x12\x1d\n" +
 	"\n" +
 	"product_id\x18\x02 \x01(\tR\tproductId\x12$\n" +
 	"\x0enew_sort_order\x18\x03 \x01(\x05R\fnewSortOrder\"\\\n" +
 	"\x1bReorderProductImageResponse\x12=\n" +
-	"\rproduct_image\x18\x01 \x01(\v2\x18.product.v1.ProductImageR\fproductImage2\x87\x04\n" +
+	"\rproduct_image\x18\x01 \x01(\v2\x18.product.v1.ProductImageR\fproductImage\"d\n" +
+	"\x19DeleteProductImageRequest\x12(\n" +
+	"\x10product_image_id\x18\x01 \x01(\tR\x0eproductImageId\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x02 \x01(\tR\tproductId2\x87\x04\n" +
 	"\x13ProductImageService\x12f\n" +
 	"\x13UploadProductImages\x12&.product.v1.UploadProductImagesRequest\x1a'.product.v1.UploadProductImagesResponse\x12f\n" +
 	"\x13GetAllProductImages\x12&.product.v1.GetAllProductImagesRequest\x1a'.product.v1.GetAllProductImagesResponse\x12c\n" +
-	"\x12UpdateProductImage\x12%.product.v1.UpdateProductImageRequest\x1a&.product.v1.UpdateProductImageResponse\x12S\n" +
-	"\x12DeleteProductImage\x12%.product.v1.DeleteProductImageRequest\x1a\x16.google.protobuf.Empty\x12f\n" +
-	"\x13ReorderProductImage\x12&.product.v1.ReorderProductImageRequest\x1a'.product.v1.ReorderProductImageResponseBJZHgithub.com/ritchieridanko/apotekly/services/shared/contract/apis/v1;apisb\x06proto3"
+	"\x12UpdateProductImage\x12%.product.v1.UpdateProductImageRequest\x1a&.product.v1.UpdateProductImageResponse\x12f\n" +
+	"\x13ReorderProductImage\x12&.product.v1.ReorderProductImageRequest\x1a'.product.v1.ReorderProductImageResponse\x12S\n" +
+	"\x12DeleteProductImage\x12%.product.v1.DeleteProductImageRequest\x1a\x16.google.protobuf.EmptyBJZHgithub.com/ritchieridanko/apotekly/services/shared/contract/apis/v1;apisb\x06proto3"
 
 var (
 	file_v1_product_image_api_proto_rawDescOnce sync.Once
@@ -706,9 +696,9 @@ var file_v1_product_image_api_proto_goTypes = []any{
 	(*GetAllProductImagesResponse)(nil), // 5: product.v1.GetAllProductImagesResponse
 	(*UpdateProductImageRequest)(nil),   // 6: product.v1.UpdateProductImageRequest
 	(*UpdateProductImageResponse)(nil),  // 7: product.v1.UpdateProductImageResponse
-	(*DeleteProductImageRequest)(nil),   // 8: product.v1.DeleteProductImageRequest
-	(*ReorderProductImageRequest)(nil),  // 9: product.v1.ReorderProductImageRequest
-	(*ReorderProductImageResponse)(nil), // 10: product.v1.ReorderProductImageResponse
+	(*ReorderProductImageRequest)(nil),  // 8: product.v1.ReorderProductImageRequest
+	(*ReorderProductImageResponse)(nil), // 9: product.v1.ReorderProductImageResponse
+	(*DeleteProductImageRequest)(nil),   // 10: product.v1.DeleteProductImageRequest
 	(*emptypb.Empty)(nil),               // 11: google.protobuf.Empty
 }
 var file_v1_product_image_api_proto_depIdxs = []int32{
@@ -720,13 +710,13 @@ var file_v1_product_image_api_proto_depIdxs = []int32{
 	2,  // 5: product.v1.ProductImageService.UploadProductImages:input_type -> product.v1.UploadProductImagesRequest
 	4,  // 6: product.v1.ProductImageService.GetAllProductImages:input_type -> product.v1.GetAllProductImagesRequest
 	6,  // 7: product.v1.ProductImageService.UpdateProductImage:input_type -> product.v1.UpdateProductImageRequest
-	8,  // 8: product.v1.ProductImageService.DeleteProductImage:input_type -> product.v1.DeleteProductImageRequest
-	9,  // 9: product.v1.ProductImageService.ReorderProductImage:input_type -> product.v1.ReorderProductImageRequest
+	8,  // 8: product.v1.ProductImageService.ReorderProductImage:input_type -> product.v1.ReorderProductImageRequest
+	10, // 9: product.v1.ProductImageService.DeleteProductImage:input_type -> product.v1.DeleteProductImageRequest
 	3,  // 10: product.v1.ProductImageService.UploadProductImages:output_type -> product.v1.UploadProductImagesResponse
 	5,  // 11: product.v1.ProductImageService.GetAllProductImages:output_type -> product.v1.GetAllProductImagesResponse
 	7,  // 12: product.v1.ProductImageService.UpdateProductImage:output_type -> product.v1.UpdateProductImageResponse
-	11, // 13: product.v1.ProductImageService.DeleteProductImage:output_type -> google.protobuf.Empty
-	10, // 14: product.v1.ProductImageService.ReorderProductImage:output_type -> product.v1.ReorderProductImageResponse
+	9,  // 13: product.v1.ProductImageService.ReorderProductImage:output_type -> product.v1.ReorderProductImageResponse
+	11, // 14: product.v1.ProductImageService.DeleteProductImage:output_type -> google.protobuf.Empty
 	10, // [10:15] is the sub-list for method output_type
 	5,  // [5:10] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name

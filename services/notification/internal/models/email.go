@@ -4,28 +4,28 @@ import "github.com/google/uuid"
 
 type (
 	EmailChangeEmail struct {
-		EventID  uuid.UUID
+		// Event Information
+		EventID    uuid.UUID
+		EventTopic string
+
+		// Data
 		OldEmail string
 		NewEmail string
-		Role     string
 		Token    string
+	}
+
+	EmailVerificationEmail struct {
+		Recipient string
+		Token     string
 	}
 
 	PasswordResetEmail struct {
 		Recipient string
-		Role      string
-		Token     string
-	}
-
-	VerificationEmail struct {
-		Recipient string
-		Role      string
 		Token     string
 	}
 
 	WelcomeEmail struct {
 		Recipient         string
-		Role              string
 		IsEmailVerified   bool
 		VerificationToken string
 	}

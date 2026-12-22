@@ -5,10 +5,11 @@ import (
 
 	"github.com/ritchieridanko/apotekly/services/notification/internal/models"
 	"github.com/ritchieridanko/apotekly/services/notification/internal/usecases"
+	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	"github.com/ritchieridanko/apotekly/services/shared/contract/events/v1"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 	"github.com/segmentio/kafka-go"
 	"google.golang.org/protobuf/proto"
 )
@@ -33,12 +34,13 @@ func (eh *AuthEventHandler) HandleAC(ctx context.Context, msg kafka.Message) *ce
 		ID:                utils.ToUUID(evt.GetId()),
 		AuthID:            evt.GetAuthId(),
 		Email:             evt.GetEmail(),
-		Role:              evt.GetRole(),
+		Role:              constants.Role(evt.GetRole()),
 		EmailVerifiedAt:   utils.ToTime(evt.GetEmailVerifiedAt()),
 		Session:           evt.Session,
 		VerificationToken: evt.VerificationToken,
 		CreatedAt:         utils.ToTime(evt.GetCreatedAt()),
 	}
+
 	rm, err := utils.ToJSONRawMessage(payload)
 	if err != nil {
 		return ce.NewError(
@@ -76,10 +78,11 @@ func (eh *AuthEventHandler) HandleAECR(ctx context.Context, msg kafka.Message) *
 		AuthID:    evt.GetAuthId(),
 		OldEmail:  evt.GetOldEmail(),
 		NewEmail:  evt.GetNewEmail(),
-		Role:      evt.GetRole(),
+		Role:      constants.Role(evt.GetRole()),
 		Token:     evt.GetToken(),
 		CreatedAt: utils.ToTime(evt.GetCreatedAt()),
 	}
+
 	rm, err := utils.ToJSONRawMessage(payload)
 	if err != nil {
 		return ce.NewError(
@@ -116,10 +119,11 @@ func (eh *AuthEventHandler) HandleAEVR(ctx context.Context, msg kafka.Message) *
 		ID:        utils.ToUUID(evt.GetId()),
 		AuthID:    evt.GetAuthId(),
 		Email:     evt.GetEmail(),
-		Role:      evt.GetRole(),
+		Role:      constants.Role(evt.GetRole()),
 		Token:     evt.GetToken(),
 		CreatedAt: utils.ToTime(evt.GetCreatedAt()),
 	}
+
 	rm, err := utils.ToJSONRawMessage(payload)
 	if err != nil {
 		return ce.NewError(
@@ -156,10 +160,11 @@ func (eh *AuthEventHandler) HandleAPRR(ctx context.Context, msg kafka.Message) *
 		ID:        utils.ToUUID(evt.GetId()),
 		AuthID:    evt.GetAuthId(),
 		Email:     evt.GetEmail(),
-		Role:      evt.GetRole(),
+		Role:      constants.Role(evt.GetRole()),
 		Token:     evt.GetToken(),
 		CreatedAt: utils.ToTime(evt.GetCreatedAt()),
 	}
+
 	rm, err := utils.ToJSONRawMessage(payload)
 	if err != nil {
 		return ce.NewError(

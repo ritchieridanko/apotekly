@@ -24,33 +24,34 @@ const (
 )
 
 type Pharmacy struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	LegalName      *string                `protobuf:"bytes,3,opt,name=legal_name,json=legalName,proto3,oneof" json:"legal_name,omitempty"`
-	Description    *string                `protobuf:"bytes,4,opt,name=description,proto3,oneof" json:"description,omitempty"`
-	Status         string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
-	OnlineHours    []byte                 `protobuf:"bytes,6,opt,name=online_hours,json=onlineHours,proto3,oneof" json:"online_hours,omitempty"`
-	Country        string                 `protobuf:"bytes,7,opt,name=country,proto3" json:"country,omitempty"`
-	Subdivision_1  *string                `protobuf:"bytes,8,opt,name=subdivision_1,json=subdivision1,proto3,oneof" json:"subdivision_1,omitempty"`
-	Subdivision_2  *string                `protobuf:"bytes,9,opt,name=subdivision_2,json=subdivision2,proto3,oneof" json:"subdivision_2,omitempty"`
-	Subdivision_3  *string                `protobuf:"bytes,10,opt,name=subdivision_3,json=subdivision3,proto3,oneof" json:"subdivision_3,omitempty"`
-	Subdivision_4  *string                `protobuf:"bytes,11,opt,name=subdivision_4,json=subdivision4,proto3,oneof" json:"subdivision_4,omitempty"`
-	Street         string                 `protobuf:"bytes,12,opt,name=street,proto3" json:"street,omitempty"`
-	PostalCode     string                 `protobuf:"bytes,13,opt,name=postal_code,json=postalCode,proto3" json:"postal_code,omitempty"`
-	Latitude       float64                `protobuf:"fixed64,14,opt,name=latitude,proto3" json:"latitude,omitempty"`
-	Longitude      float64                `protobuf:"fixed64,15,opt,name=longitude,proto3" json:"longitude,omitempty"`
-	Email          *string                `protobuf:"bytes,16,opt,name=email,proto3,oneof" json:"email,omitempty"`
-	Phone          *string                `protobuf:"bytes,17,opt,name=phone,proto3,oneof" json:"phone,omitempty"`
-	Website        *string                `protobuf:"bytes,18,opt,name=website,proto3,oneof" json:"website,omitempty"`
-	Whatsapp       *string                `protobuf:"bytes,19,opt,name=whatsapp,proto3,oneof" json:"whatsapp,omitempty"`
-	ProfilePicture *string                `protobuf:"bytes,20,opt,name=profile_picture,json=profilePicture,proto3,oneof" json:"profile_picture,omitempty"`
-	ProfileBanner  *string                `protobuf:"bytes,21,opt,name=profile_banner,json=profileBanner,proto3,oneof" json:"profile_banner,omitempty"`
-	VerifiedAt     *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=verified_at,json=verifiedAt,proto3" json:"verified_at,omitempty"`
-	CreatedAt      *timestamppb.Timestamp `protobuf:"bytes,23,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt      *timestamppb.Timestamp `protobuf:"bytes,24,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	LegalName     *string                `protobuf:"bytes,3,opt,name=legal_name,json=legalName,proto3,oneof" json:"legal_name,omitempty"`
+	Slug          string                 `protobuf:"bytes,4,opt,name=slug,proto3" json:"slug,omitempty"`
+	Description   *string                `protobuf:"bytes,5,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	Status        string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	IsOperational bool                   `protobuf:"varint,7,opt,name=is_operational,json=isOperational,proto3" json:"is_operational,omitempty"`
+	OnlineHours   []byte                 `protobuf:"bytes,8,opt,name=online_hours,json=onlineHours,proto3,oneof" json:"online_hours,omitempty"`
+	Country       string                 `protobuf:"bytes,9,opt,name=country,proto3" json:"country,omitempty"`
+	Subdivision_1 *string                `protobuf:"bytes,10,opt,name=subdivision_1,json=subdivision1,proto3,oneof" json:"subdivision_1,omitempty"`
+	Subdivision_2 *string                `protobuf:"bytes,11,opt,name=subdivision_2,json=subdivision2,proto3,oneof" json:"subdivision_2,omitempty"`
+	Subdivision_3 *string                `protobuf:"bytes,12,opt,name=subdivision_3,json=subdivision3,proto3,oneof" json:"subdivision_3,omitempty"`
+	Subdivision_4 *string                `protobuf:"bytes,13,opt,name=subdivision_4,json=subdivision4,proto3,oneof" json:"subdivision_4,omitempty"`
+	Street        string                 `protobuf:"bytes,14,opt,name=street,proto3" json:"street,omitempty"`
+	PostalCode    string                 `protobuf:"bytes,15,opt,name=postal_code,json=postalCode,proto3" json:"postal_code,omitempty"`
+	Latitude      float64                `protobuf:"fixed64,16,opt,name=latitude,proto3" json:"latitude,omitempty"`
+	Longitude     float64                `protobuf:"fixed64,17,opt,name=longitude,proto3" json:"longitude,omitempty"`
+	Email         *string                `protobuf:"bytes,18,opt,name=email,proto3,oneof" json:"email,omitempty"`
+	Phone         *string                `protobuf:"bytes,19,opt,name=phone,proto3,oneof" json:"phone,omitempty"`
+	Website       *string                `protobuf:"bytes,20,opt,name=website,proto3,oneof" json:"website,omitempty"`
+	Whatsapp      *string                `protobuf:"bytes,21,opt,name=whatsapp,proto3,oneof" json:"whatsapp,omitempty"`
+	AvatarUrl     *string                `protobuf:"bytes,22,opt,name=avatar_url,json=avatarUrl,proto3,oneof" json:"avatar_url,omitempty"`
+	BannerUrl     *string                `protobuf:"bytes,23,opt,name=banner_url,json=bannerUrl,proto3,oneof" json:"banner_url,omitempty"`
+	VerifiedAt    *timestamppb.Timestamp `protobuf:"bytes,24,opt,name=verified_at,json=verifiedAt,proto3" json:"verified_at,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,25,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Pharmacy) Reset() {
@@ -104,6 +105,13 @@ func (x *Pharmacy) GetLegalName() string {
 	return ""
 }
 
+func (x *Pharmacy) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
 func (x *Pharmacy) GetDescription() string {
 	if x != nil && x.Description != nil {
 		return *x.Description
@@ -116,6 +124,13 @@ func (x *Pharmacy) GetStatus() string {
 		return x.Status
 	}
 	return ""
+}
+
+func (x *Pharmacy) GetIsOperational() bool {
+	if x != nil {
+		return x.IsOperational
+	}
+	return false
 }
 
 func (x *Pharmacy) GetOnlineHours() []byte {
@@ -216,16 +231,16 @@ func (x *Pharmacy) GetWhatsapp() string {
 	return ""
 }
 
-func (x *Pharmacy) GetProfilePicture() string {
-	if x != nil && x.ProfilePicture != nil {
-		return *x.ProfilePicture
+func (x *Pharmacy) GetAvatarUrl() string {
+	if x != nil && x.AvatarUrl != nil {
+		return *x.AvatarUrl
 	}
 	return ""
 }
 
-func (x *Pharmacy) GetProfileBanner() string {
-	if x != nil && x.ProfileBanner != nil {
-		return *x.ProfileBanner
+func (x *Pharmacy) GetBannerUrl() string {
+	if x != nil && x.BannerUrl != nil {
+		return *x.BannerUrl
 	}
 	return ""
 }
@@ -244,25 +259,17 @@ func (x *Pharmacy) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *Pharmacy) GetUpdatedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return nil
-}
-
 type PharmacySummary struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	LegalName      *string                `protobuf:"bytes,3,opt,name=legal_name,json=legalName,proto3,oneof" json:"legal_name,omitempty"`
-	OnlineHours    []byte                 `protobuf:"bytes,4,opt,name=online_hours,json=onlineHours,proto3,oneof" json:"online_hours,omitempty"`
-	ProfilePicture *string                `protobuf:"bytes,5,opt,name=profile_picture,json=profilePicture,proto3,oneof" json:"profile_picture,omitempty"`
-	DistanceM      *float64               `protobuf:"fixed64,6,opt,name=distance_m,json=distanceM,proto3,oneof" json:"distance_m,omitempty"`
-	CreatedAt      *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt      *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Slug          string                 `protobuf:"bytes,3,opt,name=slug,proto3" json:"slug,omitempty"`
+	OnlineHours   []byte                 `protobuf:"bytes,4,opt,name=online_hours,json=onlineHours,proto3,oneof" json:"online_hours,omitempty"`
+	DistanceM     *float64               `protobuf:"fixed64,5,opt,name=distance_m,json=distanceM,proto3,oneof" json:"distance_m,omitempty"`
+	AvatarUrl     *string                `protobuf:"bytes,6,opt,name=avatar_url,json=avatarUrl,proto3,oneof" json:"avatar_url,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PharmacySummary) Reset() {
@@ -309,9 +316,9 @@ func (x *PharmacySummary) GetName() string {
 	return ""
 }
 
-func (x *PharmacySummary) GetLegalName() string {
-	if x != nil && x.LegalName != nil {
-		return *x.LegalName
+func (x *PharmacySummary) GetSlug() string {
+	if x != nil {
+		return x.Slug
 	}
 	return ""
 }
@@ -323,13 +330,6 @@ func (x *PharmacySummary) GetOnlineHours() []byte {
 	return nil
 }
 
-func (x *PharmacySummary) GetProfilePicture() string {
-	if x != nil && x.ProfilePicture != nil {
-		return *x.ProfilePicture
-	}
-	return ""
-}
-
 func (x *PharmacySummary) GetDistanceM() float64 {
 	if x != nil && x.DistanceM != nil {
 		return *x.DistanceM
@@ -337,16 +337,16 @@ func (x *PharmacySummary) GetDistanceM() float64 {
 	return 0
 }
 
+func (x *PharmacySummary) GetAvatarUrl() string {
+	if x != nil && x.AvatarUrl != nil {
+		return *x.AvatarUrl
+	}
+	return ""
+}
+
 func (x *PharmacySummary) GetCreatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CreatedAt
-	}
-	return nil
-}
-
-func (x *PharmacySummary) GetUpdatedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.UpdatedAt
 	}
 	return nil
 }
@@ -567,6 +567,94 @@ func (x *CreatePharmacyResponse) GetPharmacy() *Pharmacy {
 	return nil
 }
 
+type GetPharmacyBySlugRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPharmacyBySlugRequest) Reset() {
+	*x = GetPharmacyBySlugRequest{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPharmacyBySlugRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPharmacyBySlugRequest) ProtoMessage() {}
+
+func (x *GetPharmacyBySlugRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPharmacyBySlugRequest.ProtoReflect.Descriptor instead.
+func (*GetPharmacyBySlugRequest) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetPharmacyBySlugRequest) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+type GetPharmacyBySlugResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pharmacy      *Pharmacy              `protobuf:"bytes,1,opt,name=pharmacy,proto3" json:"pharmacy,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPharmacyBySlugResponse) Reset() {
+	*x = GetPharmacyBySlugResponse{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPharmacyBySlugResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPharmacyBySlugResponse) ProtoMessage() {}
+
+func (x *GetPharmacyBySlugResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPharmacyBySlugResponse.ProtoReflect.Descriptor instead.
+func (*GetPharmacyBySlugResponse) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetPharmacyBySlugResponse) GetPharmacy() *Pharmacy {
+	if x != nil {
+		return x.Pharmacy
+	}
+	return nil
+}
+
 type PharmacyGetMeResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Pharmacy      *Pharmacy              `protobuf:"bytes,1,opt,name=pharmacy,proto3" json:"pharmacy,omitempty"`
@@ -576,7 +664,7 @@ type PharmacyGetMeResponse struct {
 
 func (x *PharmacyGetMeResponse) Reset() {
 	*x = PharmacyGetMeResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[4]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -588,7 +676,7 @@ func (x *PharmacyGetMeResponse) String() string {
 func (*PharmacyGetMeResponse) ProtoMessage() {}
 
 func (x *PharmacyGetMeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[4]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -601,7 +689,7 @@ func (x *PharmacyGetMeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PharmacyGetMeResponse.ProtoReflect.Descriptor instead.
 func (*PharmacyGetMeResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{4}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *PharmacyGetMeResponse) GetPharmacy() *Pharmacy {
@@ -611,475 +699,21 @@ func (x *PharmacyGetMeResponse) GetPharmacy() *Pharmacy {
 	return nil
 }
 
-type PharmacyGetIDRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AuthId        uint64                 `protobuf:"varint,1,opt,name=auth_id,json=authId,proto3" json:"auth_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PharmacyGetIDRequest) Reset() {
-	*x = PharmacyGetIDRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PharmacyGetIDRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PharmacyGetIDRequest) ProtoMessage() {}
-
-func (x *PharmacyGetIDRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PharmacyGetIDRequest.ProtoReflect.Descriptor instead.
-func (*PharmacyGetIDRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *PharmacyGetIDRequest) GetAuthId() uint64 {
-	if x != nil {
-		return x.AuthId
-	}
-	return 0
-}
-
-type PharmacyGetIDResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PharmacyId    string                 `protobuf:"bytes,1,opt,name=pharmacy_id,json=pharmacyId,proto3" json:"pharmacy_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PharmacyGetIDResponse) Reset() {
-	*x = PharmacyGetIDResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PharmacyGetIDResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PharmacyGetIDResponse) ProtoMessage() {}
-
-func (x *PharmacyGetIDResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PharmacyGetIDResponse.ProtoReflect.Descriptor instead.
-func (*PharmacyGetIDResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *PharmacyGetIDResponse) GetPharmacyId() string {
-	if x != nil {
-		return x.PharmacyId
-	}
-	return ""
-}
-
-type PharmacyGetStatusRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AuthId        uint64                 `protobuf:"varint,1,opt,name=auth_id,json=authId,proto3" json:"auth_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PharmacyGetStatusRequest) Reset() {
-	*x = PharmacyGetStatusRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PharmacyGetStatusRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PharmacyGetStatusRequest) ProtoMessage() {}
-
-func (x *PharmacyGetStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PharmacyGetStatusRequest.ProtoReflect.Descriptor instead.
-func (*PharmacyGetStatusRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *PharmacyGetStatusRequest) GetAuthId() uint64 {
-	if x != nil {
-		return x.AuthId
-	}
-	return 0
-}
-
-type PharmacyGetStatusResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Status        string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PharmacyGetStatusResponse) Reset() {
-	*x = PharmacyGetStatusResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PharmacyGetStatusResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PharmacyGetStatusResponse) ProtoMessage() {}
-
-func (x *PharmacyGetStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PharmacyGetStatusResponse.ProtoReflect.Descriptor instead.
-func (*PharmacyGetStatusResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *PharmacyGetStatusResponse) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-type PharmacyGetStatusAndLocationRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AuthId        uint64                 `protobuf:"varint,1,opt,name=auth_id,json=authId,proto3" json:"auth_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PharmacyGetStatusAndLocationRequest) Reset() {
-	*x = PharmacyGetStatusAndLocationRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PharmacyGetStatusAndLocationRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PharmacyGetStatusAndLocationRequest) ProtoMessage() {}
-
-func (x *PharmacyGetStatusAndLocationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PharmacyGetStatusAndLocationRequest.ProtoReflect.Descriptor instead.
-func (*PharmacyGetStatusAndLocationRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *PharmacyGetStatusAndLocationRequest) GetAuthId() uint64 {
-	if x != nil {
-		return x.AuthId
-	}
-	return 0
-}
-
-type PharmacyGetStatusAndLocationResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Status        string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
-	Location      string                 `protobuf:"bytes,2,opt,name=location,proto3" json:"location,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PharmacyGetStatusAndLocationResponse) Reset() {
-	*x = PharmacyGetStatusAndLocationResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PharmacyGetStatusAndLocationResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PharmacyGetStatusAndLocationResponse) ProtoMessage() {}
-
-func (x *PharmacyGetStatusAndLocationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PharmacyGetStatusAndLocationResponse.ProtoReflect.Descriptor instead.
-func (*PharmacyGetStatusAndLocationResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{10}
-}
-
-func (x *PharmacyGetStatusAndLocationResponse) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *PharmacyGetStatusAndLocationResponse) GetLocation() string {
-	if x != nil {
-		return x.Location
-	}
-	return ""
-}
-
-type PharmacyGetActiveStatusRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AuthId        uint64                 `protobuf:"varint,1,opt,name=auth_id,json=authId,proto3" json:"auth_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PharmacyGetActiveStatusRequest) Reset() {
-	*x = PharmacyGetActiveStatusRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PharmacyGetActiveStatusRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PharmacyGetActiveStatusRequest) ProtoMessage() {}
-
-func (x *PharmacyGetActiveStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PharmacyGetActiveStatusRequest.ProtoReflect.Descriptor instead.
-func (*PharmacyGetActiveStatusRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{11}
-}
-
-func (x *PharmacyGetActiveStatusRequest) GetAuthId() uint64 {
-	if x != nil {
-		return x.AuthId
-	}
-	return 0
-}
-
-type PharmacyGetActiveStatusResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	IsActive      bool                   `protobuf:"varint,1,opt,name=is_active,json=isActive,proto3" json:"is_active,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PharmacyGetActiveStatusResponse) Reset() {
-	*x = PharmacyGetActiveStatusResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[12]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PharmacyGetActiveStatusResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PharmacyGetActiveStatusResponse) ProtoMessage() {}
-
-func (x *PharmacyGetActiveStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[12]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PharmacyGetActiveStatusResponse.ProtoReflect.Descriptor instead.
-func (*PharmacyGetActiveStatusResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{12}
-}
-
-func (x *PharmacyGetActiveStatusResponse) GetIsActive() bool {
-	if x != nil {
-		return x.IsActive
-	}
-	return false
-}
-
-type GetPharmacyByIDRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PharmacyId    string                 `protobuf:"bytes,1,opt,name=pharmacy_id,json=pharmacyId,proto3" json:"pharmacy_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetPharmacyByIDRequest) Reset() {
-	*x = GetPharmacyByIDRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[13]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetPharmacyByIDRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetPharmacyByIDRequest) ProtoMessage() {}
-
-func (x *GetPharmacyByIDRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[13]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetPharmacyByIDRequest.ProtoReflect.Descriptor instead.
-func (*GetPharmacyByIDRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{13}
-}
-
-func (x *GetPharmacyByIDRequest) GetPharmacyId() string {
-	if x != nil {
-		return x.PharmacyId
-	}
-	return ""
-}
-
-type GetPharmacyByIDResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Pharmacy      *Pharmacy              `protobuf:"bytes,1,opt,name=pharmacy,proto3" json:"pharmacy,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetPharmacyByIDResponse) Reset() {
-	*x = GetPharmacyByIDResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[14]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetPharmacyByIDResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetPharmacyByIDResponse) ProtoMessage() {}
-
-func (x *GetPharmacyByIDResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[14]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetPharmacyByIDResponse.ProtoReflect.Descriptor instead.
-func (*GetPharmacyByIDResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{14}
-}
-
-func (x *GetPharmacyByIDResponse) GetPharmacy() *Pharmacy {
-	if x != nil {
-		return x.Pharmacy
-	}
-	return nil
-}
-
 type GetAllPharmaciesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Queries
-	Search    *string  `protobuf:"bytes,1,opt,name=search,proto3,oneof" json:"search,omitempty"`
-	RadiusM   *uint32  `protobuf:"varint,2,opt,name=radius_m,json=radiusM,proto3,oneof" json:"radius_m,omitempty"`
-	Latitude  *float64 `protobuf:"fixed64,3,opt,name=latitude,proto3,oneof" json:"latitude,omitempty"`
-	Longitude *float64 `protobuf:"fixed64,4,opt,name=longitude,proto3,oneof" json:"longitude,omitempty"`
-	// Sorters
-	ByLocation  *Sorter `protobuf:"bytes,5,opt,name=by_location,json=byLocation,proto3" json:"by_location,omitempty"`
-	ByCreatedAt *Sorter `protobuf:"bytes,6,opt,name=by_created_at,json=byCreatedAt,proto3" json:"by_created_at,omitempty"`
-	ByUpdatedAt *Sorter `protobuf:"bytes,7,opt,name=by_updated_at,json=byUpdatedAt,proto3" json:"by_updated_at,omitempty"`
+	Latitude  *float64 `protobuf:"fixed64,1,opt,name=latitude,proto3,oneof" json:"latitude,omitempty"`
+	Longitude *float64 `protobuf:"fixed64,2,opt,name=longitude,proto3,oneof" json:"longitude,omitempty"`
 	// Pagination
-	Page          int32 `protobuf:"varint,8,opt,name=page,proto3" json:"page,omitempty"`
-	PageSize      int32 `protobuf:"varint,9,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Cursor        *string `protobuf:"bytes,3,opt,name=cursor,proto3,oneof" json:"cursor,omitempty"`
+	Limit         int32   `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetAllPharmaciesRequest) Reset() {
 	*x = GetAllPharmaciesRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[15]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1091,7 +725,7 @@ func (x *GetAllPharmaciesRequest) String() string {
 func (*GetAllPharmaciesRequest) ProtoMessage() {}
 
 func (x *GetAllPharmaciesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[15]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1104,21 +738,7 @@ func (x *GetAllPharmaciesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAllPharmaciesRequest.ProtoReflect.Descriptor instead.
 func (*GetAllPharmaciesRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{15}
-}
-
-func (x *GetAllPharmaciesRequest) GetSearch() string {
-	if x != nil && x.Search != nil {
-		return *x.Search
-	}
-	return ""
-}
-
-func (x *GetAllPharmaciesRequest) GetRadiusM() uint32 {
-	if x != nil && x.RadiusM != nil {
-		return *x.RadiusM
-	}
-	return 0
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetAllPharmaciesRequest) GetLatitude() float64 {
@@ -1135,37 +755,16 @@ func (x *GetAllPharmaciesRequest) GetLongitude() float64 {
 	return 0
 }
 
-func (x *GetAllPharmaciesRequest) GetByLocation() *Sorter {
-	if x != nil {
-		return x.ByLocation
+func (x *GetAllPharmaciesRequest) GetCursor() string {
+	if x != nil && x.Cursor != nil {
+		return *x.Cursor
 	}
-	return nil
+	return ""
 }
 
-func (x *GetAllPharmaciesRequest) GetByCreatedAt() *Sorter {
+func (x *GetAllPharmaciesRequest) GetLimit() int32 {
 	if x != nil {
-		return x.ByCreatedAt
-	}
-	return nil
-}
-
-func (x *GetAllPharmaciesRequest) GetByUpdatedAt() *Sorter {
-	if x != nil {
-		return x.ByUpdatedAt
-	}
-	return nil
-}
-
-func (x *GetAllPharmaciesRequest) GetPage() int32 {
-	if x != nil {
-		return x.Page
-	}
-	return 0
-}
-
-func (x *GetAllPharmaciesRequest) GetPageSize() int32 {
-	if x != nil {
-		return x.PageSize
+		return x.Limit
 	}
 	return 0
 }
@@ -1173,14 +772,15 @@ func (x *GetAllPharmaciesRequest) GetPageSize() int32 {
 type GetAllPharmaciesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Pharmacies    []*PharmacySummary     `protobuf:"bytes,1,rep,name=pharmacies,proto3" json:"pharmacies,omitempty"`
-	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	HasMore       bool                   `protobuf:"varint,3,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetAllPharmaciesResponse) Reset() {
 	*x = GetAllPharmaciesResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[16]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1192,7 +792,7 @@ func (x *GetAllPharmaciesResponse) String() string {
 func (*GetAllPharmaciesResponse) ProtoMessage() {}
 
 func (x *GetAllPharmaciesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[16]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1205,7 +805,7 @@ func (x *GetAllPharmaciesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAllPharmaciesResponse.ProtoReflect.Descriptor instead.
 func (*GetAllPharmaciesResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{16}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetAllPharmaciesResponse) GetPharmacies() []*PharmacySummary {
@@ -1215,11 +815,18 @@ func (x *GetAllPharmaciesResponse) GetPharmacies() []*PharmacySummary {
 	return nil
 }
 
-func (x *GetAllPharmaciesResponse) GetTotal() int64 {
+func (x *GetAllPharmaciesResponse) GetNextCursor() string {
 	if x != nil {
-		return x.Total
+		return x.NextCursor
 	}
-	return 0
+	return ""
+}
+
+func (x *GetAllPharmaciesResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
 }
 
 type UpdatePharmacyRequest struct {
@@ -1247,7 +854,7 @@ type UpdatePharmacyRequest struct {
 
 func (x *UpdatePharmacyRequest) Reset() {
 	*x = UpdatePharmacyRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[17]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1259,7 +866,7 @@ func (x *UpdatePharmacyRequest) String() string {
 func (*UpdatePharmacyRequest) ProtoMessage() {}
 
 func (x *UpdatePharmacyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[17]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1272,7 +879,7 @@ func (x *UpdatePharmacyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePharmacyRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePharmacyRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{17}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *UpdatePharmacyRequest) GetName() string {
@@ -1403,7 +1010,7 @@ type UpdatePharmacyResponse struct {
 
 func (x *UpdatePharmacyResponse) Reset() {
 	*x = UpdatePharmacyResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[18]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1415,7 +1022,7 @@ func (x *UpdatePharmacyResponse) String() string {
 func (*UpdatePharmacyResponse) ProtoMessage() {}
 
 func (x *UpdatePharmacyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[18]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1428,7 +1035,7 @@ func (x *UpdatePharmacyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePharmacyResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePharmacyResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{18}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UpdatePharmacyResponse) GetPharmacy() *Pharmacy {
@@ -1438,28 +1045,28 @@ func (x *UpdatePharmacyResponse) GetPharmacy() *Pharmacy {
 	return nil
 }
 
-type PharmacyUpdateProfilePictureRequest struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	ProfilePictureUrl string                 `protobuf:"bytes,1,opt,name=profile_picture_url,json=profilePictureUrl,proto3" json:"profile_picture_url,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+type UpdatePharmacyAvatarRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AvatarUrl     string                 `protobuf:"bytes,1,opt,name=avatar_url,json=avatarUrl,proto3" json:"avatar_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PharmacyUpdateProfilePictureRequest) Reset() {
-	*x = PharmacyUpdateProfilePictureRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[19]
+func (x *UpdatePharmacyAvatarRequest) Reset() {
+	*x = UpdatePharmacyAvatarRequest{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PharmacyUpdateProfilePictureRequest) String() string {
+func (x *UpdatePharmacyAvatarRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PharmacyUpdateProfilePictureRequest) ProtoMessage() {}
+func (*UpdatePharmacyAvatarRequest) ProtoMessage() {}
 
-func (x *PharmacyUpdateProfilePictureRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[19]
+func (x *UpdatePharmacyAvatarRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1470,40 +1077,40 @@ func (x *PharmacyUpdateProfilePictureRequest) ProtoReflect() protoreflect.Messag
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PharmacyUpdateProfilePictureRequest.ProtoReflect.Descriptor instead.
-func (*PharmacyUpdateProfilePictureRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{19}
+// Deprecated: Use UpdatePharmacyAvatarRequest.ProtoReflect.Descriptor instead.
+func (*UpdatePharmacyAvatarRequest) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *PharmacyUpdateProfilePictureRequest) GetProfilePictureUrl() string {
+func (x *UpdatePharmacyAvatarRequest) GetAvatarUrl() string {
 	if x != nil {
-		return x.ProfilePictureUrl
+		return x.AvatarUrl
 	}
 	return ""
 }
 
-type PharmacyUpdateProfilePictureResponse struct {
+type UpdatePharmacyAvatarResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Pharmacy      *Pharmacy              `protobuf:"bytes,1,opt,name=pharmacy,proto3" json:"pharmacy,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PharmacyUpdateProfilePictureResponse) Reset() {
-	*x = PharmacyUpdateProfilePictureResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[20]
+func (x *UpdatePharmacyAvatarResponse) Reset() {
+	*x = UpdatePharmacyAvatarResponse{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PharmacyUpdateProfilePictureResponse) String() string {
+func (x *UpdatePharmacyAvatarResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PharmacyUpdateProfilePictureResponse) ProtoMessage() {}
+func (*UpdatePharmacyAvatarResponse) ProtoMessage() {}
 
-func (x *PharmacyUpdateProfilePictureResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[20]
+func (x *UpdatePharmacyAvatarResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1514,40 +1121,40 @@ func (x *PharmacyUpdateProfilePictureResponse) ProtoReflect() protoreflect.Messa
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PharmacyUpdateProfilePictureResponse.ProtoReflect.Descriptor instead.
-func (*PharmacyUpdateProfilePictureResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{20}
+// Deprecated: Use UpdatePharmacyAvatarResponse.ProtoReflect.Descriptor instead.
+func (*UpdatePharmacyAvatarResponse) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{12}
 }
 
-func (x *PharmacyUpdateProfilePictureResponse) GetPharmacy() *Pharmacy {
+func (x *UpdatePharmacyAvatarResponse) GetPharmacy() *Pharmacy {
 	if x != nil {
 		return x.Pharmacy
 	}
 	return nil
 }
 
-type PharmacyUpdateProfileBannerRequest struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	ProfileBannerUrl string                 `protobuf:"bytes,1,opt,name=profile_banner_url,json=profileBannerUrl,proto3" json:"profile_banner_url,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+type UpdatePharmacyBannerRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BannerUrl     string                 `protobuf:"bytes,1,opt,name=banner_url,json=bannerUrl,proto3" json:"banner_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PharmacyUpdateProfileBannerRequest) Reset() {
-	*x = PharmacyUpdateProfileBannerRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[21]
+func (x *UpdatePharmacyBannerRequest) Reset() {
+	*x = UpdatePharmacyBannerRequest{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PharmacyUpdateProfileBannerRequest) String() string {
+func (x *UpdatePharmacyBannerRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PharmacyUpdateProfileBannerRequest) ProtoMessage() {}
+func (*UpdatePharmacyBannerRequest) ProtoMessage() {}
 
-func (x *PharmacyUpdateProfileBannerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[21]
+func (x *UpdatePharmacyBannerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1558,40 +1165,40 @@ func (x *PharmacyUpdateProfileBannerRequest) ProtoReflect() protoreflect.Message
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PharmacyUpdateProfileBannerRequest.ProtoReflect.Descriptor instead.
-func (*PharmacyUpdateProfileBannerRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{21}
+// Deprecated: Use UpdatePharmacyBannerRequest.ProtoReflect.Descriptor instead.
+func (*UpdatePharmacyBannerRequest) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{13}
 }
 
-func (x *PharmacyUpdateProfileBannerRequest) GetProfileBannerUrl() string {
+func (x *UpdatePharmacyBannerRequest) GetBannerUrl() string {
 	if x != nil {
-		return x.ProfileBannerUrl
+		return x.BannerUrl
 	}
 	return ""
 }
 
-type PharmacyUpdateProfileBannerResponse struct {
+type UpdatePharmacyBannerResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Pharmacy      *Pharmacy              `protobuf:"bytes,1,opt,name=pharmacy,proto3" json:"pharmacy,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PharmacyUpdateProfileBannerResponse) Reset() {
-	*x = PharmacyUpdateProfileBannerResponse{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[22]
+func (x *UpdatePharmacyBannerResponse) Reset() {
+	*x = UpdatePharmacyBannerResponse{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PharmacyUpdateProfileBannerResponse) String() string {
+func (x *UpdatePharmacyBannerResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PharmacyUpdateProfileBannerResponse) ProtoMessage() {}
+func (*UpdatePharmacyBannerResponse) ProtoMessage() {}
 
-func (x *PharmacyUpdateProfileBannerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[22]
+func (x *UpdatePharmacyBannerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1602,12 +1209,12 @@ func (x *PharmacyUpdateProfileBannerResponse) ProtoReflect() protoreflect.Messag
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PharmacyUpdateProfileBannerResponse.ProtoReflect.Descriptor instead.
-func (*PharmacyUpdateProfileBannerResponse) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{22}
+// Deprecated: Use UpdatePharmacyBannerResponse.ProtoReflect.Descriptor instead.
+func (*UpdatePharmacyBannerResponse) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{14}
 }
 
-func (x *PharmacyUpdateProfileBannerResponse) GetPharmacy() *Pharmacy {
+func (x *UpdatePharmacyBannerResponse) GetPharmacy() *Pharmacy {
 	if x != nil {
 		return x.Pharmacy
 	}
@@ -1623,7 +1230,7 @@ type VerifyPharmacyRequest struct {
 
 func (x *VerifyPharmacyRequest) Reset() {
 	*x = VerifyPharmacyRequest{}
-	mi := &file_v1_pharmacy_api_proto_msgTypes[23]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1635,7 +1242,7 @@ func (x *VerifyPharmacyRequest) String() string {
 func (*VerifyPharmacyRequest) ProtoMessage() {}
 
 func (x *VerifyPharmacyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_pharmacy_api_proto_msgTypes[23]
+	mi := &file_v1_pharmacy_api_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1648,7 +1255,7 @@ func (x *VerifyPharmacyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyPharmacyRequest.ProtoReflect.Descriptor instead.
 func (*VerifyPharmacyRequest) Descriptor() ([]byte, []int) {
-	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{23}
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *VerifyPharmacyRequest) GetPharmacyId() string {
@@ -1658,43 +1265,405 @@ func (x *VerifyPharmacyRequest) GetPharmacyId() string {
 	return ""
 }
 
+type GetPharmacyIDRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AuthId        uint64                 `protobuf:"varint,1,opt,name=auth_id,json=authId,proto3" json:"auth_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPharmacyIDRequest) Reset() {
+	*x = GetPharmacyIDRequest{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPharmacyIDRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPharmacyIDRequest) ProtoMessage() {}
+
+func (x *GetPharmacyIDRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPharmacyIDRequest.ProtoReflect.Descriptor instead.
+func (*GetPharmacyIDRequest) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetPharmacyIDRequest) GetAuthId() uint64 {
+	if x != nil {
+		return x.AuthId
+	}
+	return 0
+}
+
+type GetPharmacyIDResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PharmacyId    string                 `protobuf:"bytes,1,opt,name=pharmacy_id,json=pharmacyId,proto3" json:"pharmacy_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPharmacyIDResponse) Reset() {
+	*x = GetPharmacyIDResponse{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPharmacyIDResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPharmacyIDResponse) ProtoMessage() {}
+
+func (x *GetPharmacyIDResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPharmacyIDResponse.ProtoReflect.Descriptor instead.
+func (*GetPharmacyIDResponse) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *GetPharmacyIDResponse) GetPharmacyId() string {
+	if x != nil {
+		return x.PharmacyId
+	}
+	return ""
+}
+
+type GetPharmacyIDBySlugRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPharmacyIDBySlugRequest) Reset() {
+	*x = GetPharmacyIDBySlugRequest{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPharmacyIDBySlugRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPharmacyIDBySlugRequest) ProtoMessage() {}
+
+func (x *GetPharmacyIDBySlugRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPharmacyIDBySlugRequest.ProtoReflect.Descriptor instead.
+func (*GetPharmacyIDBySlugRequest) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *GetPharmacyIDBySlugRequest) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+type GetPharmacyIDBySlugResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PharmacyId    string                 `protobuf:"bytes,1,opt,name=pharmacy_id,json=pharmacyId,proto3" json:"pharmacy_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPharmacyIDBySlugResponse) Reset() {
+	*x = GetPharmacyIDBySlugResponse{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPharmacyIDBySlugResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPharmacyIDBySlugResponse) ProtoMessage() {}
+
+func (x *GetPharmacyIDBySlugResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPharmacyIDBySlugResponse.ProtoReflect.Descriptor instead.
+func (*GetPharmacyIDBySlugResponse) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *GetPharmacyIDBySlugResponse) GetPharmacyId() string {
+	if x != nil {
+		return x.PharmacyId
+	}
+	return ""
+}
+
+type GetPharmacyStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AuthId        uint64                 `protobuf:"varint,1,opt,name=auth_id,json=authId,proto3" json:"auth_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPharmacyStatusRequest) Reset() {
+	*x = GetPharmacyStatusRequest{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPharmacyStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPharmacyStatusRequest) ProtoMessage() {}
+
+func (x *GetPharmacyStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPharmacyStatusRequest.ProtoReflect.Descriptor instead.
+func (*GetPharmacyStatusRequest) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GetPharmacyStatusRequest) GetAuthId() uint64 {
+	if x != nil {
+		return x.AuthId
+	}
+	return 0
+}
+
+type GetPharmacyStatusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPharmacyStatusResponse) Reset() {
+	*x = GetPharmacyStatusResponse{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPharmacyStatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPharmacyStatusResponse) ProtoMessage() {}
+
+func (x *GetPharmacyStatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPharmacyStatusResponse.ProtoReflect.Descriptor instead.
+func (*GetPharmacyStatusResponse) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *GetPharmacyStatusResponse) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+type GetPharmacyStatusAndLocationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AuthId        uint64                 `protobuf:"varint,1,opt,name=auth_id,json=authId,proto3" json:"auth_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPharmacyStatusAndLocationRequest) Reset() {
+	*x = GetPharmacyStatusAndLocationRequest{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPharmacyStatusAndLocationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPharmacyStatusAndLocationRequest) ProtoMessage() {}
+
+func (x *GetPharmacyStatusAndLocationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPharmacyStatusAndLocationRequest.ProtoReflect.Descriptor instead.
+func (*GetPharmacyStatusAndLocationRequest) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GetPharmacyStatusAndLocationRequest) GetAuthId() uint64 {
+	if x != nil {
+		return x.AuthId
+	}
+	return 0
+}
+
+type GetPharmacyStatusAndLocationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	Location      string                 `protobuf:"bytes,2,opt,name=location,proto3" json:"location,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPharmacyStatusAndLocationResponse) Reset() {
+	*x = GetPharmacyStatusAndLocationResponse{}
+	mi := &file_v1_pharmacy_api_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPharmacyStatusAndLocationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPharmacyStatusAndLocationResponse) ProtoMessage() {}
+
+func (x *GetPharmacyStatusAndLocationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_pharmacy_api_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPharmacyStatusAndLocationResponse.ProtoReflect.Descriptor instead.
+func (*GetPharmacyStatusAndLocationResponse) Descriptor() ([]byte, []int) {
+	return file_v1_pharmacy_api_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *GetPharmacyStatusAndLocationResponse) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *GetPharmacyStatusAndLocationResponse) GetLocation() string {
+	if x != nil {
+		return x.Location
+	}
+	return ""
+}
+
 var File_v1_pharmacy_api_proto protoreflect.FileDescriptor
 
 const file_v1_pharmacy_api_proto_rawDesc = "" +
 	"\n" +
-	"\x15v1/pharmacy_api.proto\x12\vpharmacy.v1\x1a\x0fv1/sorter.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbd\b\n" +
+	"\x15v1/pharmacy_api.proto\x12\vpharmacy.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa2\b\n" +
 	"\bPharmacy\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
 	"\n" +
-	"legal_name\x18\x03 \x01(\tH\x00R\tlegalName\x88\x01\x01\x12%\n" +
-	"\vdescription\x18\x04 \x01(\tH\x01R\vdescription\x88\x01\x01\x12\x16\n" +
-	"\x06status\x18\x05 \x01(\tR\x06status\x12&\n" +
-	"\fonline_hours\x18\x06 \x01(\fH\x02R\vonlineHours\x88\x01\x01\x12\x18\n" +
-	"\acountry\x18\a \x01(\tR\acountry\x12(\n" +
-	"\rsubdivision_1\x18\b \x01(\tH\x03R\fsubdivision1\x88\x01\x01\x12(\n" +
-	"\rsubdivision_2\x18\t \x01(\tH\x04R\fsubdivision2\x88\x01\x01\x12(\n" +
-	"\rsubdivision_3\x18\n" +
-	" \x01(\tH\x05R\fsubdivision3\x88\x01\x01\x12(\n" +
-	"\rsubdivision_4\x18\v \x01(\tH\x06R\fsubdivision4\x88\x01\x01\x12\x16\n" +
-	"\x06street\x18\f \x01(\tR\x06street\x12\x1f\n" +
-	"\vpostal_code\x18\r \x01(\tR\n" +
+	"legal_name\x18\x03 \x01(\tH\x00R\tlegalName\x88\x01\x01\x12\x12\n" +
+	"\x04slug\x18\x04 \x01(\tR\x04slug\x12%\n" +
+	"\vdescription\x18\x05 \x01(\tH\x01R\vdescription\x88\x01\x01\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\tR\x06status\x12%\n" +
+	"\x0eis_operational\x18\a \x01(\bR\risOperational\x12&\n" +
+	"\fonline_hours\x18\b \x01(\fH\x02R\vonlineHours\x88\x01\x01\x12\x18\n" +
+	"\acountry\x18\t \x01(\tR\acountry\x12(\n" +
+	"\rsubdivision_1\x18\n" +
+	" \x01(\tH\x03R\fsubdivision1\x88\x01\x01\x12(\n" +
+	"\rsubdivision_2\x18\v \x01(\tH\x04R\fsubdivision2\x88\x01\x01\x12(\n" +
+	"\rsubdivision_3\x18\f \x01(\tH\x05R\fsubdivision3\x88\x01\x01\x12(\n" +
+	"\rsubdivision_4\x18\r \x01(\tH\x06R\fsubdivision4\x88\x01\x01\x12\x16\n" +
+	"\x06street\x18\x0e \x01(\tR\x06street\x12\x1f\n" +
+	"\vpostal_code\x18\x0f \x01(\tR\n" +
 	"postalCode\x12\x1a\n" +
-	"\blatitude\x18\x0e \x01(\x01R\blatitude\x12\x1c\n" +
-	"\tlongitude\x18\x0f \x01(\x01R\tlongitude\x12\x19\n" +
-	"\x05email\x18\x10 \x01(\tH\aR\x05email\x88\x01\x01\x12\x19\n" +
-	"\x05phone\x18\x11 \x01(\tH\bR\x05phone\x88\x01\x01\x12\x1d\n" +
-	"\awebsite\x18\x12 \x01(\tH\tR\awebsite\x88\x01\x01\x12\x1f\n" +
-	"\bwhatsapp\x18\x13 \x01(\tH\n" +
-	"R\bwhatsapp\x88\x01\x01\x12,\n" +
-	"\x0fprofile_picture\x18\x14 \x01(\tH\vR\x0eprofilePicture\x88\x01\x01\x12*\n" +
-	"\x0eprofile_banner\x18\x15 \x01(\tH\fR\rprofileBanner\x88\x01\x01\x12;\n" +
-	"\vverified_at\x18\x16 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"\blatitude\x18\x10 \x01(\x01R\blatitude\x12\x1c\n" +
+	"\tlongitude\x18\x11 \x01(\x01R\tlongitude\x12\x19\n" +
+	"\x05email\x18\x12 \x01(\tH\aR\x05email\x88\x01\x01\x12\x19\n" +
+	"\x05phone\x18\x13 \x01(\tH\bR\x05phone\x88\x01\x01\x12\x1d\n" +
+	"\awebsite\x18\x14 \x01(\tH\tR\awebsite\x88\x01\x01\x12\x1f\n" +
+	"\bwhatsapp\x18\x15 \x01(\tH\n" +
+	"R\bwhatsapp\x88\x01\x01\x12\"\n" +
+	"\n" +
+	"avatar_url\x18\x16 \x01(\tH\vR\tavatarUrl\x88\x01\x01\x12\"\n" +
+	"\n" +
+	"banner_url\x18\x17 \x01(\tH\fR\tbannerUrl\x88\x01\x01\x12;\n" +
+	"\vverified_at\x18\x18 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"verifiedAt\x129\n" +
 	"\n" +
-	"created_at\x18\x17 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
-	"\n" +
-	"updated_at\x18\x18 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\r\n" +
+	"created_at\x18\x19 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAtB\r\n" +
 	"\v_legal_nameB\x0e\n" +
 	"\f_descriptionB\x0f\n" +
 	"\r_online_hoursB\x10\n" +
@@ -1706,26 +1675,23 @@ const file_v1_pharmacy_api_proto_rawDesc = "" +
 	"\x06_phoneB\n" +
 	"\n" +
 	"\b_websiteB\v\n" +
-	"\t_whatsappB\x12\n" +
-	"\x10_profile_pictureB\x11\n" +
-	"\x0f_profile_banner\"\x8c\x03\n" +
+	"\t_whatsappB\r\n" +
+	"\v_avatar_urlB\r\n" +
+	"\v_banner_url\"\xa3\x02\n" +
 	"\x0fPharmacySummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
+	"\x04slug\x18\x03 \x01(\tR\x04slug\x12&\n" +
+	"\fonline_hours\x18\x04 \x01(\fH\x00R\vonlineHours\x88\x01\x01\x12\"\n" +
 	"\n" +
-	"legal_name\x18\x03 \x01(\tH\x00R\tlegalName\x88\x01\x01\x12&\n" +
-	"\fonline_hours\x18\x04 \x01(\fH\x01R\vonlineHours\x88\x01\x01\x12,\n" +
-	"\x0fprofile_picture\x18\x05 \x01(\tH\x02R\x0eprofilePicture\x88\x01\x01\x12\"\n" +
+	"distance_m\x18\x05 \x01(\x01H\x01R\tdistanceM\x88\x01\x01\x12\"\n" +
 	"\n" +
-	"distance_m\x18\x06 \x01(\x01H\x03R\tdistanceM\x88\x01\x01\x129\n" +
+	"avatar_url\x18\x06 \x01(\tH\x02R\tavatarUrl\x88\x01\x01\x129\n" +
 	"\n" +
-	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
-	"\n" +
-	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\r\n" +
-	"\v_legal_nameB\x0f\n" +
-	"\r_online_hoursB\x12\n" +
-	"\x10_profile_pictureB\r\n" +
-	"\v_distance_m\"\xee\x05\n" +
+	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAtB\x0f\n" +
+	"\r_online_hoursB\r\n" +
+	"\v_distance_mB\r\n" +
+	"\v_avatar_url\"\xee\x05\n" +
 	"\x15CreatePharmacyRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\"\n" +
 	"\n" +
@@ -1761,53 +1727,29 @@ const file_v1_pharmacy_api_proto_rawDesc = "" +
 	"\b_websiteB\v\n" +
 	"\t_whatsapp\"K\n" +
 	"\x16CreatePharmacyResponse\x121\n" +
+	"\bpharmacy\x18\x01 \x01(\v2\x15.pharmacy.v1.PharmacyR\bpharmacy\".\n" +
+	"\x18GetPharmacyBySlugRequest\x12\x12\n" +
+	"\x04slug\x18\x01 \x01(\tR\x04slug\"N\n" +
+	"\x19GetPharmacyBySlugResponse\x121\n" +
 	"\bpharmacy\x18\x01 \x01(\v2\x15.pharmacy.v1.PharmacyR\bpharmacy\"J\n" +
 	"\x15PharmacyGetMeResponse\x121\n" +
-	"\bpharmacy\x18\x01 \x01(\v2\x15.pharmacy.v1.PharmacyR\bpharmacy\"/\n" +
-	"\x14PharmacyGetIDRequest\x12\x17\n" +
-	"\aauth_id\x18\x01 \x01(\x04R\x06authId\"8\n" +
-	"\x15PharmacyGetIDResponse\x12\x1f\n" +
-	"\vpharmacy_id\x18\x01 \x01(\tR\n" +
-	"pharmacyId\"3\n" +
-	"\x18PharmacyGetStatusRequest\x12\x17\n" +
-	"\aauth_id\x18\x01 \x01(\x04R\x06authId\"3\n" +
-	"\x19PharmacyGetStatusResponse\x12\x16\n" +
-	"\x06status\x18\x01 \x01(\tR\x06status\">\n" +
-	"#PharmacyGetStatusAndLocationRequest\x12\x17\n" +
-	"\aauth_id\x18\x01 \x01(\x04R\x06authId\"Z\n" +
-	"$PharmacyGetStatusAndLocationResponse\x12\x16\n" +
-	"\x06status\x18\x01 \x01(\tR\x06status\x12\x1a\n" +
-	"\blocation\x18\x02 \x01(\tR\blocation\"9\n" +
-	"\x1ePharmacyGetActiveStatusRequest\x12\x17\n" +
-	"\aauth_id\x18\x01 \x01(\x04R\x06authId\">\n" +
-	"\x1fPharmacyGetActiveStatusResponse\x12\x1b\n" +
-	"\tis_active\x18\x01 \x01(\bR\bisActive\"9\n" +
-	"\x16GetPharmacyByIDRequest\x12\x1f\n" +
-	"\vpharmacy_id\x18\x01 \x01(\tR\n" +
-	"pharmacyId\"L\n" +
-	"\x17GetPharmacyByIDResponse\x121\n" +
-	"\bpharmacy\x18\x01 \x01(\v2\x15.pharmacy.v1.PharmacyR\bpharmacy\"\xa0\x03\n" +
-	"\x17GetAllPharmaciesRequest\x12\x1b\n" +
-	"\x06search\x18\x01 \x01(\tH\x00R\x06search\x88\x01\x01\x12\x1e\n" +
-	"\bradius_m\x18\x02 \x01(\rH\x01R\aradiusM\x88\x01\x01\x12\x1f\n" +
-	"\blatitude\x18\x03 \x01(\x01H\x02R\blatitude\x88\x01\x01\x12!\n" +
-	"\tlongitude\x18\x04 \x01(\x01H\x03R\tlongitude\x88\x01\x01\x122\n" +
-	"\vby_location\x18\x05 \x01(\v2\x11.sorter.v1.SorterR\n" +
-	"byLocation\x125\n" +
-	"\rby_created_at\x18\x06 \x01(\v2\x11.sorter.v1.SorterR\vbyCreatedAt\x125\n" +
-	"\rby_updated_at\x18\a \x01(\v2\x11.sorter.v1.SorterR\vbyUpdatedAt\x12\x12\n" +
-	"\x04page\x18\b \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\t \x01(\x05R\bpageSizeB\t\n" +
-	"\a_searchB\v\n" +
-	"\t_radius_mB\v\n" +
+	"\bpharmacy\x18\x01 \x01(\v2\x15.pharmacy.v1.PharmacyR\bpharmacy\"\xb6\x01\n" +
+	"\x17GetAllPharmaciesRequest\x12\x1f\n" +
+	"\blatitude\x18\x01 \x01(\x01H\x00R\blatitude\x88\x01\x01\x12!\n" +
+	"\tlongitude\x18\x02 \x01(\x01H\x01R\tlongitude\x88\x01\x01\x12\x1b\n" +
+	"\x06cursor\x18\x03 \x01(\tH\x02R\x06cursor\x88\x01\x01\x12\x14\n" +
+	"\x05limit\x18\x04 \x01(\x05R\x05limitB\v\n" +
 	"\t_latitudeB\f\n" +
 	"\n" +
-	"_longitude\"n\n" +
+	"_longitudeB\t\n" +
+	"\a_cursor\"\x94\x01\n" +
 	"\x18GetAllPharmaciesResponse\x12<\n" +
 	"\n" +
 	"pharmacies\x18\x01 \x03(\v2\x1c.pharmacy.v1.PharmacySummaryR\n" +
-	"pharmacies\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total\"\xd7\x06\n" +
+	"pharmacies\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\x12\x19\n" +
+	"\bhas_more\x18\x03 \x01(\bR\ahasMore\"\xd7\x06\n" +
 	"\x15UpdatePharmacyRequest\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tH\x00R\x04name\x88\x01\x01\x12\"\n" +
 	"\n" +
@@ -1851,31 +1793,52 @@ const file_v1_pharmacy_api_proto_rawDesc = "" +
 	"\b_websiteB\v\n" +
 	"\t_whatsapp\"K\n" +
 	"\x16UpdatePharmacyResponse\x121\n" +
-	"\bpharmacy\x18\x01 \x01(\v2\x15.pharmacy.v1.PharmacyR\bpharmacy\"U\n" +
-	"#PharmacyUpdateProfilePictureRequest\x12.\n" +
-	"\x13profile_picture_url\x18\x01 \x01(\tR\x11profilePictureUrl\"Y\n" +
-	"$PharmacyUpdateProfilePictureResponse\x121\n" +
-	"\bpharmacy\x18\x01 \x01(\v2\x15.pharmacy.v1.PharmacyR\bpharmacy\"R\n" +
-	"\"PharmacyUpdateProfileBannerRequest\x12,\n" +
-	"\x12profile_banner_url\x18\x01 \x01(\tR\x10profileBannerUrl\"X\n" +
-	"#PharmacyUpdateProfileBannerResponse\x121\n" +
+	"\bpharmacy\x18\x01 \x01(\v2\x15.pharmacy.v1.PharmacyR\bpharmacy\"<\n" +
+	"\x1bUpdatePharmacyAvatarRequest\x12\x1d\n" +
+	"\n" +
+	"avatar_url\x18\x01 \x01(\tR\tavatarUrl\"Q\n" +
+	"\x1cUpdatePharmacyAvatarResponse\x121\n" +
+	"\bpharmacy\x18\x01 \x01(\v2\x15.pharmacy.v1.PharmacyR\bpharmacy\"<\n" +
+	"\x1bUpdatePharmacyBannerRequest\x12\x1d\n" +
+	"\n" +
+	"banner_url\x18\x01 \x01(\tR\tbannerUrl\"Q\n" +
+	"\x1cUpdatePharmacyBannerResponse\x121\n" +
 	"\bpharmacy\x18\x01 \x01(\v2\x15.pharmacy.v1.PharmacyR\bpharmacy\"8\n" +
 	"\x15VerifyPharmacyRequest\x12\x1f\n" +
 	"\vpharmacy_id\x18\x01 \x01(\tR\n" +
-	"pharmacyId2\xa7\t\n" +
+	"pharmacyId\"/\n" +
+	"\x14GetPharmacyIDRequest\x12\x17\n" +
+	"\aauth_id\x18\x01 \x01(\x04R\x06authId\"8\n" +
+	"\x15GetPharmacyIDResponse\x12\x1f\n" +
+	"\vpharmacy_id\x18\x01 \x01(\tR\n" +
+	"pharmacyId\"0\n" +
+	"\x1aGetPharmacyIDBySlugRequest\x12\x12\n" +
+	"\x04slug\x18\x01 \x01(\tR\x04slug\">\n" +
+	"\x1bGetPharmacyIDBySlugResponse\x12\x1f\n" +
+	"\vpharmacy_id\x18\x01 \x01(\tR\n" +
+	"pharmacyId\"3\n" +
+	"\x18GetPharmacyStatusRequest\x12\x17\n" +
+	"\aauth_id\x18\x01 \x01(\x04R\x06authId\"3\n" +
+	"\x19GetPharmacyStatusResponse\x12\x16\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\">\n" +
+	"#GetPharmacyStatusAndLocationRequest\x12\x17\n" +
+	"\aauth_id\x18\x01 \x01(\x04R\x06authId\"Z\n" +
+	"$GetPharmacyStatusAndLocationResponse\x12\x16\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\x12\x1a\n" +
+	"\blocation\x18\x02 \x01(\tR\blocation2\xa5\t\n" +
 	"\x0fPharmacyService\x12Y\n" +
-	"\x0eCreatePharmacy\x12\".pharmacy.v1.CreatePharmacyRequest\x1a#.pharmacy.v1.CreatePharmacyResponse\x12C\n" +
-	"\x05GetMe\x12\x16.google.protobuf.Empty\x1a\".pharmacy.v1.PharmacyGetMeResponse\x12N\n" +
-	"\x05GetID\x12!.pharmacy.v1.PharmacyGetIDRequest\x1a\".pharmacy.v1.PharmacyGetIDResponse\x12Z\n" +
-	"\tGetStatus\x12%.pharmacy.v1.PharmacyGetStatusRequest\x1a&.pharmacy.v1.PharmacyGetStatusResponse\x12{\n" +
-	"\x14GetStatusAndLocation\x120.pharmacy.v1.PharmacyGetStatusAndLocationRequest\x1a1.pharmacy.v1.PharmacyGetStatusAndLocationResponse\x12l\n" +
-	"\x0fGetActiveStatus\x12+.pharmacy.v1.PharmacyGetActiveStatusRequest\x1a,.pharmacy.v1.PharmacyGetActiveStatusResponse\x12\\\n" +
-	"\x0fGetPharmacyByID\x12#.pharmacy.v1.GetPharmacyByIDRequest\x1a$.pharmacy.v1.GetPharmacyByIDResponse\x12_\n" +
+	"\x0eCreatePharmacy\x12\".pharmacy.v1.CreatePharmacyRequest\x1a#.pharmacy.v1.CreatePharmacyResponse\x12b\n" +
+	"\x11GetPharmacyBySlug\x12%.pharmacy.v1.GetPharmacyBySlugRequest\x1a&.pharmacy.v1.GetPharmacyBySlugResponse\x12C\n" +
+	"\x05GetMe\x12\x16.google.protobuf.Empty\x1a\".pharmacy.v1.PharmacyGetMeResponse\x12_\n" +
 	"\x10GetAllPharmacies\x12$.pharmacy.v1.GetAllPharmaciesRequest\x1a%.pharmacy.v1.GetAllPharmaciesResponse\x12Y\n" +
-	"\x0eUpdatePharmacy\x12\".pharmacy.v1.UpdatePharmacyRequest\x1a#.pharmacy.v1.UpdatePharmacyResponse\x12{\n" +
-	"\x14UpdateProfilePicture\x120.pharmacy.v1.PharmacyUpdateProfilePictureRequest\x1a1.pharmacy.v1.PharmacyUpdateProfilePictureResponse\x12x\n" +
-	"\x13UpdateProfileBanner\x12/.pharmacy.v1.PharmacyUpdateProfileBannerRequest\x1a0.pharmacy.v1.PharmacyUpdateProfileBannerResponse\x12L\n" +
-	"\x0eVerifyPharmacy\x12\".pharmacy.v1.VerifyPharmacyRequest\x1a\x16.google.protobuf.EmptyBJZHgithub.com/ritchieridanko/apotekly/services/shared/contract/apis/v1;apisb\x06proto3"
+	"\x0eUpdatePharmacy\x12\".pharmacy.v1.UpdatePharmacyRequest\x1a#.pharmacy.v1.UpdatePharmacyResponse\x12k\n" +
+	"\x14UpdatePharmacyAvatar\x12(.pharmacy.v1.UpdatePharmacyAvatarRequest\x1a).pharmacy.v1.UpdatePharmacyAvatarResponse\x12k\n" +
+	"\x14UpdatePharmacyBanner\x12(.pharmacy.v1.UpdatePharmacyBannerRequest\x1a).pharmacy.v1.UpdatePharmacyBannerResponse\x12L\n" +
+	"\x0eVerifyPharmacy\x12\".pharmacy.v1.VerifyPharmacyRequest\x1a\x16.google.protobuf.Empty\x12V\n" +
+	"\rGetPharmacyID\x12!.pharmacy.v1.GetPharmacyIDRequest\x1a\".pharmacy.v1.GetPharmacyIDResponse\x12h\n" +
+	"\x13GetPharmacyIDBySlug\x12'.pharmacy.v1.GetPharmacyIDBySlugRequest\x1a(.pharmacy.v1.GetPharmacyIDBySlugResponse\x12b\n" +
+	"\x11GetPharmacyStatus\x12%.pharmacy.v1.GetPharmacyStatusRequest\x1a&.pharmacy.v1.GetPharmacyStatusResponse\x12\x83\x01\n" +
+	"\x1cGetPharmacyStatusAndLocation\x120.pharmacy.v1.GetPharmacyStatusAndLocationRequest\x1a1.pharmacy.v1.GetPharmacyStatusAndLocationResponseBJZHgithub.com/ritchieridanko/apotekly/services/shared/contract/apis/v1;apisb\x06proto3"
 
 var (
 	file_v1_pharmacy_api_proto_rawDescOnce sync.Once
@@ -1895,75 +1858,69 @@ var file_v1_pharmacy_api_proto_goTypes = []any{
 	(*PharmacySummary)(nil),                      // 1: pharmacy.v1.PharmacySummary
 	(*CreatePharmacyRequest)(nil),                // 2: pharmacy.v1.CreatePharmacyRequest
 	(*CreatePharmacyResponse)(nil),               // 3: pharmacy.v1.CreatePharmacyResponse
-	(*PharmacyGetMeResponse)(nil),                // 4: pharmacy.v1.PharmacyGetMeResponse
-	(*PharmacyGetIDRequest)(nil),                 // 5: pharmacy.v1.PharmacyGetIDRequest
-	(*PharmacyGetIDResponse)(nil),                // 6: pharmacy.v1.PharmacyGetIDResponse
-	(*PharmacyGetStatusRequest)(nil),             // 7: pharmacy.v1.PharmacyGetStatusRequest
-	(*PharmacyGetStatusResponse)(nil),            // 8: pharmacy.v1.PharmacyGetStatusResponse
-	(*PharmacyGetStatusAndLocationRequest)(nil),  // 9: pharmacy.v1.PharmacyGetStatusAndLocationRequest
-	(*PharmacyGetStatusAndLocationResponse)(nil), // 10: pharmacy.v1.PharmacyGetStatusAndLocationResponse
-	(*PharmacyGetActiveStatusRequest)(nil),       // 11: pharmacy.v1.PharmacyGetActiveStatusRequest
-	(*PharmacyGetActiveStatusResponse)(nil),      // 12: pharmacy.v1.PharmacyGetActiveStatusResponse
-	(*GetPharmacyByIDRequest)(nil),               // 13: pharmacy.v1.GetPharmacyByIDRequest
-	(*GetPharmacyByIDResponse)(nil),              // 14: pharmacy.v1.GetPharmacyByIDResponse
-	(*GetAllPharmaciesRequest)(nil),              // 15: pharmacy.v1.GetAllPharmaciesRequest
-	(*GetAllPharmaciesResponse)(nil),             // 16: pharmacy.v1.GetAllPharmaciesResponse
-	(*UpdatePharmacyRequest)(nil),                // 17: pharmacy.v1.UpdatePharmacyRequest
-	(*UpdatePharmacyResponse)(nil),               // 18: pharmacy.v1.UpdatePharmacyResponse
-	(*PharmacyUpdateProfilePictureRequest)(nil),  // 19: pharmacy.v1.PharmacyUpdateProfilePictureRequest
-	(*PharmacyUpdateProfilePictureResponse)(nil), // 20: pharmacy.v1.PharmacyUpdateProfilePictureResponse
-	(*PharmacyUpdateProfileBannerRequest)(nil),   // 21: pharmacy.v1.PharmacyUpdateProfileBannerRequest
-	(*PharmacyUpdateProfileBannerResponse)(nil),  // 22: pharmacy.v1.PharmacyUpdateProfileBannerResponse
-	(*VerifyPharmacyRequest)(nil),                // 23: pharmacy.v1.VerifyPharmacyRequest
+	(*GetPharmacyBySlugRequest)(nil),             // 4: pharmacy.v1.GetPharmacyBySlugRequest
+	(*GetPharmacyBySlugResponse)(nil),            // 5: pharmacy.v1.GetPharmacyBySlugResponse
+	(*PharmacyGetMeResponse)(nil),                // 6: pharmacy.v1.PharmacyGetMeResponse
+	(*GetAllPharmaciesRequest)(nil),              // 7: pharmacy.v1.GetAllPharmaciesRequest
+	(*GetAllPharmaciesResponse)(nil),             // 8: pharmacy.v1.GetAllPharmaciesResponse
+	(*UpdatePharmacyRequest)(nil),                // 9: pharmacy.v1.UpdatePharmacyRequest
+	(*UpdatePharmacyResponse)(nil),               // 10: pharmacy.v1.UpdatePharmacyResponse
+	(*UpdatePharmacyAvatarRequest)(nil),          // 11: pharmacy.v1.UpdatePharmacyAvatarRequest
+	(*UpdatePharmacyAvatarResponse)(nil),         // 12: pharmacy.v1.UpdatePharmacyAvatarResponse
+	(*UpdatePharmacyBannerRequest)(nil),          // 13: pharmacy.v1.UpdatePharmacyBannerRequest
+	(*UpdatePharmacyBannerResponse)(nil),         // 14: pharmacy.v1.UpdatePharmacyBannerResponse
+	(*VerifyPharmacyRequest)(nil),                // 15: pharmacy.v1.VerifyPharmacyRequest
+	(*GetPharmacyIDRequest)(nil),                 // 16: pharmacy.v1.GetPharmacyIDRequest
+	(*GetPharmacyIDResponse)(nil),                // 17: pharmacy.v1.GetPharmacyIDResponse
+	(*GetPharmacyIDBySlugRequest)(nil),           // 18: pharmacy.v1.GetPharmacyIDBySlugRequest
+	(*GetPharmacyIDBySlugResponse)(nil),          // 19: pharmacy.v1.GetPharmacyIDBySlugResponse
+	(*GetPharmacyStatusRequest)(nil),             // 20: pharmacy.v1.GetPharmacyStatusRequest
+	(*GetPharmacyStatusResponse)(nil),            // 21: pharmacy.v1.GetPharmacyStatusResponse
+	(*GetPharmacyStatusAndLocationRequest)(nil),  // 22: pharmacy.v1.GetPharmacyStatusAndLocationRequest
+	(*GetPharmacyStatusAndLocationResponse)(nil), // 23: pharmacy.v1.GetPharmacyStatusAndLocationResponse
 	(*timestamppb.Timestamp)(nil),                // 24: google.protobuf.Timestamp
-	(*Sorter)(nil),                               // 25: sorter.v1.Sorter
-	(*emptypb.Empty)(nil),                        // 26: google.protobuf.Empty
+	(*emptypb.Empty)(nil),                        // 25: google.protobuf.Empty
 }
 var file_v1_pharmacy_api_proto_depIdxs = []int32{
 	24, // 0: pharmacy.v1.Pharmacy.verified_at:type_name -> google.protobuf.Timestamp
 	24, // 1: pharmacy.v1.Pharmacy.created_at:type_name -> google.protobuf.Timestamp
-	24, // 2: pharmacy.v1.Pharmacy.updated_at:type_name -> google.protobuf.Timestamp
-	24, // 3: pharmacy.v1.PharmacySummary.created_at:type_name -> google.protobuf.Timestamp
-	24, // 4: pharmacy.v1.PharmacySummary.updated_at:type_name -> google.protobuf.Timestamp
-	0,  // 5: pharmacy.v1.CreatePharmacyResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
-	0,  // 6: pharmacy.v1.PharmacyGetMeResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
-	0,  // 7: pharmacy.v1.GetPharmacyByIDResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
-	25, // 8: pharmacy.v1.GetAllPharmaciesRequest.by_location:type_name -> sorter.v1.Sorter
-	25, // 9: pharmacy.v1.GetAllPharmaciesRequest.by_created_at:type_name -> sorter.v1.Sorter
-	25, // 10: pharmacy.v1.GetAllPharmaciesRequest.by_updated_at:type_name -> sorter.v1.Sorter
-	1,  // 11: pharmacy.v1.GetAllPharmaciesResponse.pharmacies:type_name -> pharmacy.v1.PharmacySummary
-	0,  // 12: pharmacy.v1.UpdatePharmacyResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
-	0,  // 13: pharmacy.v1.PharmacyUpdateProfilePictureResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
-	0,  // 14: pharmacy.v1.PharmacyUpdateProfileBannerResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
-	2,  // 15: pharmacy.v1.PharmacyService.CreatePharmacy:input_type -> pharmacy.v1.CreatePharmacyRequest
-	26, // 16: pharmacy.v1.PharmacyService.GetMe:input_type -> google.protobuf.Empty
-	5,  // 17: pharmacy.v1.PharmacyService.GetID:input_type -> pharmacy.v1.PharmacyGetIDRequest
-	7,  // 18: pharmacy.v1.PharmacyService.GetStatus:input_type -> pharmacy.v1.PharmacyGetStatusRequest
-	9,  // 19: pharmacy.v1.PharmacyService.GetStatusAndLocation:input_type -> pharmacy.v1.PharmacyGetStatusAndLocationRequest
-	11, // 20: pharmacy.v1.PharmacyService.GetActiveStatus:input_type -> pharmacy.v1.PharmacyGetActiveStatusRequest
-	13, // 21: pharmacy.v1.PharmacyService.GetPharmacyByID:input_type -> pharmacy.v1.GetPharmacyByIDRequest
-	15, // 22: pharmacy.v1.PharmacyService.GetAllPharmacies:input_type -> pharmacy.v1.GetAllPharmaciesRequest
-	17, // 23: pharmacy.v1.PharmacyService.UpdatePharmacy:input_type -> pharmacy.v1.UpdatePharmacyRequest
-	19, // 24: pharmacy.v1.PharmacyService.UpdateProfilePicture:input_type -> pharmacy.v1.PharmacyUpdateProfilePictureRequest
-	21, // 25: pharmacy.v1.PharmacyService.UpdateProfileBanner:input_type -> pharmacy.v1.PharmacyUpdateProfileBannerRequest
-	23, // 26: pharmacy.v1.PharmacyService.VerifyPharmacy:input_type -> pharmacy.v1.VerifyPharmacyRequest
-	3,  // 27: pharmacy.v1.PharmacyService.CreatePharmacy:output_type -> pharmacy.v1.CreatePharmacyResponse
-	4,  // 28: pharmacy.v1.PharmacyService.GetMe:output_type -> pharmacy.v1.PharmacyGetMeResponse
-	6,  // 29: pharmacy.v1.PharmacyService.GetID:output_type -> pharmacy.v1.PharmacyGetIDResponse
-	8,  // 30: pharmacy.v1.PharmacyService.GetStatus:output_type -> pharmacy.v1.PharmacyGetStatusResponse
-	10, // 31: pharmacy.v1.PharmacyService.GetStatusAndLocation:output_type -> pharmacy.v1.PharmacyGetStatusAndLocationResponse
-	12, // 32: pharmacy.v1.PharmacyService.GetActiveStatus:output_type -> pharmacy.v1.PharmacyGetActiveStatusResponse
-	14, // 33: pharmacy.v1.PharmacyService.GetPharmacyByID:output_type -> pharmacy.v1.GetPharmacyByIDResponse
-	16, // 34: pharmacy.v1.PharmacyService.GetAllPharmacies:output_type -> pharmacy.v1.GetAllPharmaciesResponse
-	18, // 35: pharmacy.v1.PharmacyService.UpdatePharmacy:output_type -> pharmacy.v1.UpdatePharmacyResponse
-	20, // 36: pharmacy.v1.PharmacyService.UpdateProfilePicture:output_type -> pharmacy.v1.PharmacyUpdateProfilePictureResponse
-	22, // 37: pharmacy.v1.PharmacyService.UpdateProfileBanner:output_type -> pharmacy.v1.PharmacyUpdateProfileBannerResponse
-	26, // 38: pharmacy.v1.PharmacyService.VerifyPharmacy:output_type -> google.protobuf.Empty
-	27, // [27:39] is the sub-list for method output_type
-	15, // [15:27] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	24, // 2: pharmacy.v1.PharmacySummary.created_at:type_name -> google.protobuf.Timestamp
+	0,  // 3: pharmacy.v1.CreatePharmacyResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
+	0,  // 4: pharmacy.v1.GetPharmacyBySlugResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
+	0,  // 5: pharmacy.v1.PharmacyGetMeResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
+	1,  // 6: pharmacy.v1.GetAllPharmaciesResponse.pharmacies:type_name -> pharmacy.v1.PharmacySummary
+	0,  // 7: pharmacy.v1.UpdatePharmacyResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
+	0,  // 8: pharmacy.v1.UpdatePharmacyAvatarResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
+	0,  // 9: pharmacy.v1.UpdatePharmacyBannerResponse.pharmacy:type_name -> pharmacy.v1.Pharmacy
+	2,  // 10: pharmacy.v1.PharmacyService.CreatePharmacy:input_type -> pharmacy.v1.CreatePharmacyRequest
+	4,  // 11: pharmacy.v1.PharmacyService.GetPharmacyBySlug:input_type -> pharmacy.v1.GetPharmacyBySlugRequest
+	25, // 12: pharmacy.v1.PharmacyService.GetMe:input_type -> google.protobuf.Empty
+	7,  // 13: pharmacy.v1.PharmacyService.GetAllPharmacies:input_type -> pharmacy.v1.GetAllPharmaciesRequest
+	9,  // 14: pharmacy.v1.PharmacyService.UpdatePharmacy:input_type -> pharmacy.v1.UpdatePharmacyRequest
+	11, // 15: pharmacy.v1.PharmacyService.UpdatePharmacyAvatar:input_type -> pharmacy.v1.UpdatePharmacyAvatarRequest
+	13, // 16: pharmacy.v1.PharmacyService.UpdatePharmacyBanner:input_type -> pharmacy.v1.UpdatePharmacyBannerRequest
+	15, // 17: pharmacy.v1.PharmacyService.VerifyPharmacy:input_type -> pharmacy.v1.VerifyPharmacyRequest
+	16, // 18: pharmacy.v1.PharmacyService.GetPharmacyID:input_type -> pharmacy.v1.GetPharmacyIDRequest
+	18, // 19: pharmacy.v1.PharmacyService.GetPharmacyIDBySlug:input_type -> pharmacy.v1.GetPharmacyIDBySlugRequest
+	20, // 20: pharmacy.v1.PharmacyService.GetPharmacyStatus:input_type -> pharmacy.v1.GetPharmacyStatusRequest
+	22, // 21: pharmacy.v1.PharmacyService.GetPharmacyStatusAndLocation:input_type -> pharmacy.v1.GetPharmacyStatusAndLocationRequest
+	3,  // 22: pharmacy.v1.PharmacyService.CreatePharmacy:output_type -> pharmacy.v1.CreatePharmacyResponse
+	5,  // 23: pharmacy.v1.PharmacyService.GetPharmacyBySlug:output_type -> pharmacy.v1.GetPharmacyBySlugResponse
+	6,  // 24: pharmacy.v1.PharmacyService.GetMe:output_type -> pharmacy.v1.PharmacyGetMeResponse
+	8,  // 25: pharmacy.v1.PharmacyService.GetAllPharmacies:output_type -> pharmacy.v1.GetAllPharmaciesResponse
+	10, // 26: pharmacy.v1.PharmacyService.UpdatePharmacy:output_type -> pharmacy.v1.UpdatePharmacyResponse
+	12, // 27: pharmacy.v1.PharmacyService.UpdatePharmacyAvatar:output_type -> pharmacy.v1.UpdatePharmacyAvatarResponse
+	14, // 28: pharmacy.v1.PharmacyService.UpdatePharmacyBanner:output_type -> pharmacy.v1.UpdatePharmacyBannerResponse
+	25, // 29: pharmacy.v1.PharmacyService.VerifyPharmacy:output_type -> google.protobuf.Empty
+	17, // 30: pharmacy.v1.PharmacyService.GetPharmacyID:output_type -> pharmacy.v1.GetPharmacyIDResponse
+	19, // 31: pharmacy.v1.PharmacyService.GetPharmacyIDBySlug:output_type -> pharmacy.v1.GetPharmacyIDBySlugResponse
+	21, // 32: pharmacy.v1.PharmacyService.GetPharmacyStatus:output_type -> pharmacy.v1.GetPharmacyStatusResponse
+	23, // 33: pharmacy.v1.PharmacyService.GetPharmacyStatusAndLocation:output_type -> pharmacy.v1.GetPharmacyStatusAndLocationResponse
+	22, // [22:34] is the sub-list for method output_type
+	10, // [10:22] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_v1_pharmacy_api_proto_init() }
@@ -1971,12 +1928,11 @@ func file_v1_pharmacy_api_proto_init() {
 	if File_v1_pharmacy_api_proto != nil {
 		return
 	}
-	file_v1_sorter_proto_init()
 	file_v1_pharmacy_api_proto_msgTypes[0].OneofWrappers = []any{}
 	file_v1_pharmacy_api_proto_msgTypes[1].OneofWrappers = []any{}
 	file_v1_pharmacy_api_proto_msgTypes[2].OneofWrappers = []any{}
-	file_v1_pharmacy_api_proto_msgTypes[15].OneofWrappers = []any{}
-	file_v1_pharmacy_api_proto_msgTypes[17].OneofWrappers = []any{}
+	file_v1_pharmacy_api_proto_msgTypes[7].OneofWrappers = []any{}
+	file_v1_pharmacy_api_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

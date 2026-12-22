@@ -3,26 +3,26 @@ syntax = "proto3";
 package user.v1;
 
 import "google/protobuf/empty.proto";
-import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/ritchieridanko/apotekly/services/shared/contract/apis/v1;apis";
 
 service AddressService {
   rpc CreateAddress (CreateAddressRequest) returns (CreateAddressResponse);
-	rpc GetPrimaryLocation (AddressGetPrimaryLocationRequest) returns (AddressGetPrimaryLocationResponse);
 	rpc GetAllAddresses (GetAllAddressesRequest) returns (GetAllAddressesResponse);
 	rpc UpdateAddress (UpdateAddressRequest) returns (UpdateAddressResponse);
-	rpc DeleteAddress (DeleteAddressRequest) returns (google.protobuf.Empty);
 	rpc SetPrimaryAddress (SetPrimaryAddressRequest) returns (SetPrimaryAddressResponse);
+	rpc DeleteAddress (DeleteAddressRequest) returns (google.protobuf.Empty);
+	
+	rpc GetPrimaryAddressLocation (GetPrimaryAddressLocationRequest) returns (GetPrimaryAddressLocationResponse);
 }
 
 message Address {
-  uint64 id = 1;
-  string label = 2;
+	uint64 id = 1;
+	string label = 2;
 	string recipient = 3;
 	string phone = 4;
 	optional string notes = 5;
-  bool is_primary = 6;
+	bool is_primary = 6;
 	string country = 7;
 	optional string subdivision_1 = 8;
 	optional string subdivision_2 = 9;
@@ -30,18 +30,16 @@ message Address {
 	optional string subdivision_4 = 11;
 	string street = 12;
 	string postal_code = 13;
-  double latitude = 14;
-  double longitude = 15;
-  google.protobuf.Timestamp created_at = 16;
-	google.protobuf.Timestamp updated_at = 17;
+	double latitude = 14;
+	double longitude = 15;
 }
 
 message CreateAddressRequest {
-  string label = 1;
+	string label = 1;
 	string recipient = 2;
 	string phone = 3;
 	optional string notes = 4;
-  bool is_primary = 5;
+	bool is_primary = 5;
 	string country = 6;
 	optional string subdivision_1 = 7;
 	optional string subdivision_2 = 8;
@@ -49,26 +47,17 @@ message CreateAddressRequest {
 	optional string subdivision_4 = 10;
 	string street = 11;
 	string postal_code = 12;
-  double latitude = 13;
-  double longitude = 14;
+	double latitude = 13;
+	double longitude = 14;
 }
 
 message CreateAddressResponse {
-  Address address = 1;
-}
-
-message AddressGetPrimaryLocationRequest {
-	uint64 auth_id = 1;
-}
-
-message AddressGetPrimaryLocationResponse {
-	double latitude = 1;
-  double longitude = 2;
+	Address address = 1;
 }
 
 message GetAllAddressesRequest {
-  int32 page = 1;
-  int32 page_size = 2;
+	int32 page = 1;
+	int32 size = 2;
 }
 
 message GetAllAddressesResponse {
@@ -100,14 +89,22 @@ message UpdateAddressResponse {
 	Address address = 1;
 }
 
-message DeleteAddressRequest {
-	uint64 address_id = 1;
-}
-
 message SetPrimaryAddressRequest {
 	uint64 address_id = 1;
 }
 
 message SetPrimaryAddressResponse {
 	Address address = 1;
+}
+
+message DeleteAddressRequest {
+	uint64 address_id = 1;
+}
+
+message GetPrimaryAddressLocationRequest {
+	uint64 auth_id = 1;
+}
+
+message GetPrimaryAddressLocationResponse {
+	string location = 1;
 }

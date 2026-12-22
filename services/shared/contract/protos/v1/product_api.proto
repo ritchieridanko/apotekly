@@ -10,10 +10,11 @@ option go_package = "github.com/ritchieridanko/apotekly/services/shared/contract
 
 service ProductService {
   rpc CreateProduct (CreateProductRequest) returns (CreateProductResponse);
-  rpc GetProductByID (GetProductByIDRequest) returns (GetProductByIDResponse);
+  rpc GetProductBySlug (GetProductBySlugRequest) returns (GetProductBySlugResponse);
   rpc UpdateProduct (UpdateProductRequest) returns (UpdateProductResponse);
-  rpc UpdateLocations (ProductUpdateLocationsRequest) returns (google.protobuf.Empty);
   rpc DeleteProduct (DeleteProductRequest) returns (google.protobuf.Empty);
+
+  rpc UpdateProductLocations (UpdateProductLocationsRequest) returns (google.protobuf.Empty);
 }
 
 message Product {
@@ -21,27 +22,27 @@ message Product {
   string pharmacy_id = 2;
   string brand_name = 3;
   string generic_name = 4;
-  optional string description = 5;
-  bool requires_rx = 6;
-  string dosage_form = 7;
-  optional string strength = 8;
-  string pack_unit = 9;
-  int32 pack_size = 10;
-  double height_cm = 11;
-  double length_cm = 12;
-  double width_cm = 13;
-  double weight_g = 14;
-  string price = 15;
-  string currency = 16;
-  int32 quantity = 17;
-  bool is_active = 18;
-  string manufactured_by = 19;
-  string manufactured_in = 20;
-  string reg_authority = 21;
-  string reg_identifier = 22;
-  repeated product.v1.ProductImage images = 23;
-  google.protobuf.Timestamp created_at = 24;
-  google.protobuf.Timestamp updated_at = 25;
+  string slug = 5;
+  optional string description = 6;
+  bool requires_rx = 7;
+  string dosage_form = 8;
+  optional string strength = 9;
+  string pack_unit = 10;
+  int32 pack_size = 11;
+  double height_cm = 12;
+  double length_cm = 13;
+  double width_cm = 14;
+  double weight_g = 15;
+  string price = 16;
+  string currency = 17;
+  int32 quantity = 18;
+  bool is_active = 19;
+  string manufactured_by = 20;
+  string manufactured_in = 21;
+  string reg_authority = 22;
+  string reg_identifier = 23;
+  repeated product.v1.ProductImage images = 24;
+  google.protobuf.Timestamp created_at = 25;
 }
 
 message CreateProductRequest {
@@ -72,11 +73,12 @@ message CreateProductResponse {
   Product product = 1;
 }
 
-message GetProductByIDRequest {
-  string product_id = 1;
+message GetProductBySlugRequest {
+  string product_slug = 1;
+  string pharmacy_slug = 2;
 }
 
-message GetProductByIDResponse {
+message GetProductBySlugResponse {
   Product product = 1;
 }
 
@@ -110,15 +112,15 @@ message UpdateProductResponse {
   Product product = 1;
 }
 
-message ProductUpdateLocationsRequest {
+message DeleteProductRequest {
+  string product_id = 1;
+}
+
+message UpdateProductLocationsRequest {
   // Params
   string pharmacy_id = 1;
 
   // Data
   double latitude = 2;
   double longitude = 3;
-}
-
-message DeleteProductRequest {
-  string product_id = 1;
 }

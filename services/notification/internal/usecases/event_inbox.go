@@ -5,8 +5,9 @@ import (
 
 	"github.com/ritchieridanko/apotekly/services/notification/internal/models"
 	"github.com/ritchieridanko/apotekly/services/notification/internal/repositories"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
-	"go.opentelemetry.io/otel"
+	"github.com/ritchieridanko/apotekly/services/shared/constants"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type EventInboxUsecase interface {
@@ -14,16 +15,16 @@ type EventInboxUsecase interface {
 }
 
 type eventInboxUsecase struct {
-	appName string
-	eir     repositories.EventInboxRepository
+	eir    repositories.EventInboxRepository
+	tracer trace.Tracer
 }
 
-func NewEventInboxUsecase(appName string, eir repositories.EventInboxRepository) EventInboxUsecase {
-	return &eventInboxUsecase{appName: appName, eir: eir}
+func NewEventInboxUsecase(eir repositories.EventInboxRepository, t trace.Tracer) EventInboxUsecase {
+	return &eventInboxUsecase{eir: eir, tracer: t}
 }
 
 func (u *eventInboxUsecase) StoreEvent(ctx context.Context, data *models.Event) *ce.Error {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "event_inbox.usecase.StoreEvent")
+	ctx, span := u.tracer.Start(ctx, "StoreEvent", constants.TraceAttrUsecase)
 	defer span.End()
 
 	return u.eir.Create(

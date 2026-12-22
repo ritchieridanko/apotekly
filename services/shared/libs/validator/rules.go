@@ -8,6 +8,7 @@ var (
 	rgxNumber           *regexp.Regexp = regexp.MustCompile(`[0-9]`)
 	rgxPhone            *regexp.Regexp = regexp.MustCompile(`^0\d{7,15}$`)
 	rgxPrice            *regexp.Regexp = regexp.MustCompile(`^\d+(\.\d{1,2})?$`)
+	rgxSlug             *regexp.Regexp = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 	rgxSpecialChars     *regexp.Regexp = regexp.MustCompile(`[!@#$%^&*()_+\-={};:'"/\\|,.<>?]`)
 	rgxStorageURL       *regexp.Regexp = regexp.MustCompile(`^https://res\.cloudinary\.com/dta3lzmww/image/upload/(?:v\d+/)?(.+)$`)
 	rgxTimeRange        *regexp.Regexp = regexp.MustCompile(`^(?:[01]\d|2[0-3]):[0-5]\d-(?:[01]\d|2[0-3]):[0-5]\d$`)
@@ -31,13 +32,8 @@ const (
 	postalCodeMinLength     int = 4
 	regIdentifierMaxLength  int = 50
 	regIdentifierMinLength  int = 2
-	searchMaxLength         int = 255
-	searchMinLength         int = 3
 	subdivisionMaxLength    int = 255
 	userAgentMaxLength      int = 512
-
-	maxRadius uint32 = 100_000
-	minRadius uint32 = 100
 
 	maxLatitude  float64 = 90
 	minLatitude  float64 = -90

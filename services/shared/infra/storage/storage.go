@@ -12,7 +12,7 @@ import (
 	"github.com/cloudinary/cloudinary-go/v2/api/admin"
 	"github.com/cloudinary/cloudinary-go/v2/api/uploader"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
 )
 
 type Storage struct {
@@ -85,6 +85,16 @@ func (s *Storage) DeleteAll(ctx context.Context, path string, invalidate bool) e
 	}
 
 	return nil
+}
+
+func (s *Storage) BuildImageURL(publicID string) (string, error) {
+	a, err := s.cloudinary.Image(publicID)
+	if err != nil {
+		return "", err
+	}
+
+	a.Transformation = "f_auto,q_auto"
+	return a.String()
 }
 
 func (s *Storage) ExtractPublicID(rawURL, expectedPrefix string) (string, error) {

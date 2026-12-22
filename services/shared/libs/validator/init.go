@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 )
 
 type Validator struct{}
@@ -38,7 +38,7 @@ func (v *Validator) AddrNotes(value string) (bool, string) {
 
 func (v *Validator) AddrSubdivision(value string) (bool, string) {
 	if utf8.RuneCountInString(value) > subdivisionMaxLength {
-		return false, "Subdivision name must not exceed " + strconv.Itoa(subdivisionMaxLength) + " characters"
+		return false, "Subdivision must not exceed " + strconv.Itoa(subdivisionMaxLength) + " characters"
 	}
 	return true, ""
 }
@@ -50,9 +50,9 @@ func (v *Validator) Birthdate(value time.Time) (bool, string) {
 	return true, ""
 }
 
-func (v *Validator) Country(value string, name string) (bool, string) {
+func (v *Validator) Country(value, field string) (bool, string) {
 	if _, exists := countries[value]; !exists {
-		return false, name + " is invalid: " + utils.ToTitlecase(value)
+		return false, field + " is invalid: " + utils.ToTitlecase(value)
 	}
 	return true, ""
 }
@@ -127,13 +127,13 @@ func (v *Validator) Measurement(value float64, name string) (bool, string) {
 	return true, ""
 }
 
-func (v *Validator) Name(value, name string) (bool, string) {
+func (v *Validator) Name(value, field string) (bool, string) {
 	length := utf8.RuneCountInString(value)
 	if length < nameMinLength {
-		return false, name + " must be at least " + strconv.Itoa(nameMinLength) + " characters"
+		return false, field + " must be at least " + strconv.Itoa(nameMinLength) + " characters"
 	}
 	if length > nameMaxLength {
-		return false, name + " must not exceed " + strconv.Itoa(nameMaxLength) + " characters"
+		return false, field + " must not exceed " + strconv.Itoa(nameMaxLength) + " characters"
 	}
 	return true, ""
 }
@@ -151,11 +151,12 @@ func (v *Validator) OnlineHours(value json.RawMessage) (bool, string) {
 		return false, "Online hours are invalid"
 	}
 	for day, hourRanges := range *data {
-		if _, exists := days[day]; !exists {
+		if _, valid := days[day]; !valid {
 			return false, "Day in online hours is invalid: " + utils.ToTitlecase(day)
 		}
 		for _, hourRange := range hourRanges {
 			why := "Range in online hours is invalid: " + hourRange
+
 			if !rgxTimeRange.MatchString(hourRange) {
 				return false, why
 			}
@@ -256,16 +257,6 @@ func (v *Validator) Quantity(value int) (bool, string) {
 	return true, ""
 }
 
-func (v *Validator) Radius(value uint32) (bool, string) {
-	if value < minRadius {
-		return false, "Radius is too short: " + strconv.FormatUint(uint64(value), 10) + " m"
-	}
-	if value > maxRadius {
-		return false, "Radius is too far: " + strconv.FormatFloat(float64(value)/1000, 'f', 2, 64) + " km"
-	}
-	return true, ""
-}
-
 func (v *Validator) RegIdentifier(value string) (bool, string) {
 	length := utf8.RuneCountInString(value)
 	if length < regIdentifierMinLength {
@@ -277,27 +268,16 @@ func (v *Validator) RegIdentifier(value string) (bool, string) {
 	return true, ""
 }
 
-func (v *Validator) Search(value string) (bool, string) {
-	length := utf8.RuneCountInString(value)
-	if length < searchMinLength {
-		return false, "Search query must be at least " + strconv.Itoa(searchMinLength) + " characters"
-	}
-	if length > searchMaxLength {
-		return false, "Search query must not exceed " + strconv.Itoa(searchMaxLength) + " characters"
-	}
-	return true, ""
-}
-
 func (v *Validator) Sex(value string) (bool, string) {
-	if value != "male" && value != "female" {
+	if _, exists := sexes[value]; !exists {
 		return false, "Sex is invalid: " + utils.ToTitlecase(value)
 	}
 	return true, ""
 }
 
-func (v *Validator) Sorter(value, name string) (bool, string) {
-	if value != "asc" && value != "desc" {
-		return false, name + " is invalid: " + strings.ToUpper(value)
+func (v *Validator) Slug(value string) (bool, string) {
+	if !rgxSlug.MatchString(value) {
+		return false, "Slug is invalid: " + value
 	}
 	return true, ""
 }
@@ -318,6 +298,7 @@ func (v *Validator) StorageURL(value string) (bool, string) {
 
 func (v *Validator) URL(value string) (bool, string) {
 	why := "URL is invalid: " + value
+
 	u, err := url.ParseRequestURI(value)
 	if err != nil {
 		return false, why

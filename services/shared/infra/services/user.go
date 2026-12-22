@@ -13,6 +13,7 @@ import (
 )
 
 type UserService struct {
+	config  *configs.Service
 	conn    *grpc.ClientConn
 	user    apis.UserServiceClient
 	address apis.AddressServiceClient
@@ -38,6 +39,7 @@ func NewUserService(cfg *configs.Service, l *zap.Logger) (*UserService, error) {
 		strings.ToUpper(cfg.Name), cfg.Host, cfg.Port,
 	)
 	return &UserService{
+		config:  cfg,
 		conn:    conn,
 		user:    apis.NewUserServiceClient(conn),
 		address: apis.NewAddressServiceClient(conn),

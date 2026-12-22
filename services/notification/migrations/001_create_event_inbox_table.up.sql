@@ -1,9 +1,10 @@
 CREATE TABLE event_inbox (
-  id UUID PRIMARY KEY,
+  id UUID NOT NULL,
+  topic VARCHAR NOT NULL,
 
-  topic TEXT NOT NULL,
+  PRIMARY KEY (topic, id),
+
   payload JSONB NOT NULL,
-
   received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   completed_at TIMESTAMPTZ,
 
@@ -14,5 +15,5 @@ CREATE TABLE event_inbox (
   last_error TEXT
 );
 
--- Index records by next retry time and received time if not completed
+-- Index records by next retry time and reception time if pending (not completed)
 CREATE INDEX idx_event_inbox_pending ON event_inbox (next_retry_at, received_at) WHERE completed_at IS NULL;

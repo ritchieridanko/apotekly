@@ -10,7 +10,6 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -40,8 +39,6 @@ type Address struct {
 	PostalCode    string                 `protobuf:"bytes,13,opt,name=postal_code,json=postalCode,proto3" json:"postal_code,omitempty"`
 	Latitude      float64                `protobuf:"fixed64,14,opt,name=latitude,proto3" json:"latitude,omitempty"`
 	Longitude     float64                `protobuf:"fixed64,15,opt,name=longitude,proto3" json:"longitude,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -179,20 +176,6 @@ func (x *Address) GetLongitude() float64 {
 		return x.Longitude
 	}
 	return 0
-}
-
-func (x *Address) GetCreatedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return nil
-}
-
-func (x *Address) GetUpdatedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return nil
 }
 
 type CreateAddressRequest struct {
@@ -387,113 +370,17 @@ func (x *CreateAddressResponse) GetAddress() *Address {
 	return nil
 }
 
-type AddressGetPrimaryLocationRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AuthId        uint64                 `protobuf:"varint,1,opt,name=auth_id,json=authId,proto3" json:"auth_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AddressGetPrimaryLocationRequest) Reset() {
-	*x = AddressGetPrimaryLocationRequest{}
-	mi := &file_v1_user_address_api_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AddressGetPrimaryLocationRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AddressGetPrimaryLocationRequest) ProtoMessage() {}
-
-func (x *AddressGetPrimaryLocationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_user_address_api_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AddressGetPrimaryLocationRequest.ProtoReflect.Descriptor instead.
-func (*AddressGetPrimaryLocationRequest) Descriptor() ([]byte, []int) {
-	return file_v1_user_address_api_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *AddressGetPrimaryLocationRequest) GetAuthId() uint64 {
-	if x != nil {
-		return x.AuthId
-	}
-	return 0
-}
-
-type AddressGetPrimaryLocationResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Latitude      float64                `protobuf:"fixed64,1,opt,name=latitude,proto3" json:"latitude,omitempty"`
-	Longitude     float64                `protobuf:"fixed64,2,opt,name=longitude,proto3" json:"longitude,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AddressGetPrimaryLocationResponse) Reset() {
-	*x = AddressGetPrimaryLocationResponse{}
-	mi := &file_v1_user_address_api_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AddressGetPrimaryLocationResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AddressGetPrimaryLocationResponse) ProtoMessage() {}
-
-func (x *AddressGetPrimaryLocationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_user_address_api_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AddressGetPrimaryLocationResponse.ProtoReflect.Descriptor instead.
-func (*AddressGetPrimaryLocationResponse) Descriptor() ([]byte, []int) {
-	return file_v1_user_address_api_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *AddressGetPrimaryLocationResponse) GetLatitude() float64 {
-	if x != nil {
-		return x.Latitude
-	}
-	return 0
-}
-
-func (x *AddressGetPrimaryLocationResponse) GetLongitude() float64 {
-	if x != nil {
-		return x.Longitude
-	}
-	return 0
-}
-
 type GetAllAddressesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
-	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Size          int32                  `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetAllAddressesRequest) Reset() {
 	*x = GetAllAddressesRequest{}
-	mi := &file_v1_user_address_api_proto_msgTypes[5]
+	mi := &file_v1_user_address_api_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -505,7 +392,7 @@ func (x *GetAllAddressesRequest) String() string {
 func (*GetAllAddressesRequest) ProtoMessage() {}
 
 func (x *GetAllAddressesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_user_address_api_proto_msgTypes[5]
+	mi := &file_v1_user_address_api_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -518,7 +405,7 @@ func (x *GetAllAddressesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAllAddressesRequest.ProtoReflect.Descriptor instead.
 func (*GetAllAddressesRequest) Descriptor() ([]byte, []int) {
-	return file_v1_user_address_api_proto_rawDescGZIP(), []int{5}
+	return file_v1_user_address_api_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetAllAddressesRequest) GetPage() int32 {
@@ -528,9 +415,9 @@ func (x *GetAllAddressesRequest) GetPage() int32 {
 	return 0
 }
 
-func (x *GetAllAddressesRequest) GetPageSize() int32 {
+func (x *GetAllAddressesRequest) GetSize() int32 {
 	if x != nil {
-		return x.PageSize
+		return x.Size
 	}
 	return 0
 }
@@ -545,7 +432,7 @@ type GetAllAddressesResponse struct {
 
 func (x *GetAllAddressesResponse) Reset() {
 	*x = GetAllAddressesResponse{}
-	mi := &file_v1_user_address_api_proto_msgTypes[6]
+	mi := &file_v1_user_address_api_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -557,7 +444,7 @@ func (x *GetAllAddressesResponse) String() string {
 func (*GetAllAddressesResponse) ProtoMessage() {}
 
 func (x *GetAllAddressesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_user_address_api_proto_msgTypes[6]
+	mi := &file_v1_user_address_api_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -570,7 +457,7 @@ func (x *GetAllAddressesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAllAddressesResponse.ProtoReflect.Descriptor instead.
 func (*GetAllAddressesResponse) Descriptor() ([]byte, []int) {
-	return file_v1_user_address_api_proto_rawDescGZIP(), []int{6}
+	return file_v1_user_address_api_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetAllAddressesResponse) GetAddresses() []*Address {
@@ -611,7 +498,7 @@ type UpdateAddressRequest struct {
 
 func (x *UpdateAddressRequest) Reset() {
 	*x = UpdateAddressRequest{}
-	mi := &file_v1_user_address_api_proto_msgTypes[7]
+	mi := &file_v1_user_address_api_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -623,7 +510,7 @@ func (x *UpdateAddressRequest) String() string {
 func (*UpdateAddressRequest) ProtoMessage() {}
 
 func (x *UpdateAddressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_user_address_api_proto_msgTypes[7]
+	mi := &file_v1_user_address_api_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -636,7 +523,7 @@ func (x *UpdateAddressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAddressRequest.ProtoReflect.Descriptor instead.
 func (*UpdateAddressRequest) Descriptor() ([]byte, []int) {
-	return file_v1_user_address_api_proto_rawDescGZIP(), []int{7}
+	return file_v1_user_address_api_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *UpdateAddressRequest) GetAddressId() uint64 {
@@ -746,7 +633,7 @@ type UpdateAddressResponse struct {
 
 func (x *UpdateAddressResponse) Reset() {
 	*x = UpdateAddressResponse{}
-	mi := &file_v1_user_address_api_proto_msgTypes[8]
+	mi := &file_v1_user_address_api_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -758,7 +645,7 @@ func (x *UpdateAddressResponse) String() string {
 func (*UpdateAddressResponse) ProtoMessage() {}
 
 func (x *UpdateAddressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_user_address_api_proto_msgTypes[8]
+	mi := &file_v1_user_address_api_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -771,10 +658,98 @@ func (x *UpdateAddressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAddressResponse.ProtoReflect.Descriptor instead.
 func (*UpdateAddressResponse) Descriptor() ([]byte, []int) {
-	return file_v1_user_address_api_proto_rawDescGZIP(), []int{8}
+	return file_v1_user_address_api_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *UpdateAddressResponse) GetAddress() *Address {
+	if x != nil {
+		return x.Address
+	}
+	return nil
+}
+
+type SetPrimaryAddressRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AddressId     uint64                 `protobuf:"varint,1,opt,name=address_id,json=addressId,proto3" json:"address_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetPrimaryAddressRequest) Reset() {
+	*x = SetPrimaryAddressRequest{}
+	mi := &file_v1_user_address_api_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetPrimaryAddressRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetPrimaryAddressRequest) ProtoMessage() {}
+
+func (x *SetPrimaryAddressRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_user_address_api_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetPrimaryAddressRequest.ProtoReflect.Descriptor instead.
+func (*SetPrimaryAddressRequest) Descriptor() ([]byte, []int) {
+	return file_v1_user_address_api_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *SetPrimaryAddressRequest) GetAddressId() uint64 {
+	if x != nil {
+		return x.AddressId
+	}
+	return 0
+}
+
+type SetPrimaryAddressResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Address       *Address               `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetPrimaryAddressResponse) Reset() {
+	*x = SetPrimaryAddressResponse{}
+	mi := &file_v1_user_address_api_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetPrimaryAddressResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetPrimaryAddressResponse) ProtoMessage() {}
+
+func (x *SetPrimaryAddressResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_user_address_api_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetPrimaryAddressResponse.ProtoReflect.Descriptor instead.
+func (*SetPrimaryAddressResponse) Descriptor() ([]byte, []int) {
+	return file_v1_user_address_api_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *SetPrimaryAddressResponse) GetAddress() *Address {
 	if x != nil {
 		return x.Address
 	}
@@ -825,27 +800,27 @@ func (x *DeleteAddressRequest) GetAddressId() uint64 {
 	return 0
 }
 
-type SetPrimaryAddressRequest struct {
+type GetPrimaryAddressLocationRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	AddressId     uint64                 `protobuf:"varint,1,opt,name=address_id,json=addressId,proto3" json:"address_id,omitempty"`
+	AuthId        uint64                 `protobuf:"varint,1,opt,name=auth_id,json=authId,proto3" json:"auth_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *SetPrimaryAddressRequest) Reset() {
-	*x = SetPrimaryAddressRequest{}
+func (x *GetPrimaryAddressLocationRequest) Reset() {
+	*x = GetPrimaryAddressLocationRequest{}
 	mi := &file_v1_user_address_api_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SetPrimaryAddressRequest) String() string {
+func (x *GetPrimaryAddressLocationRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SetPrimaryAddressRequest) ProtoMessage() {}
+func (*GetPrimaryAddressLocationRequest) ProtoMessage() {}
 
-func (x *SetPrimaryAddressRequest) ProtoReflect() protoreflect.Message {
+func (x *GetPrimaryAddressLocationRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_v1_user_address_api_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -857,39 +832,39 @@ func (x *SetPrimaryAddressRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SetPrimaryAddressRequest.ProtoReflect.Descriptor instead.
-func (*SetPrimaryAddressRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetPrimaryAddressLocationRequest.ProtoReflect.Descriptor instead.
+func (*GetPrimaryAddressLocationRequest) Descriptor() ([]byte, []int) {
 	return file_v1_user_address_api_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *SetPrimaryAddressRequest) GetAddressId() uint64 {
+func (x *GetPrimaryAddressLocationRequest) GetAuthId() uint64 {
 	if x != nil {
-		return x.AddressId
+		return x.AuthId
 	}
 	return 0
 }
 
-type SetPrimaryAddressResponse struct {
+type GetPrimaryAddressLocationResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Address       *Address               `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+	Location      string                 `protobuf:"bytes,1,opt,name=location,proto3" json:"location,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *SetPrimaryAddressResponse) Reset() {
-	*x = SetPrimaryAddressResponse{}
+func (x *GetPrimaryAddressLocationResponse) Reset() {
+	*x = GetPrimaryAddressLocationResponse{}
 	mi := &file_v1_user_address_api_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SetPrimaryAddressResponse) String() string {
+func (x *GetPrimaryAddressLocationResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SetPrimaryAddressResponse) ProtoMessage() {}
+func (*GetPrimaryAddressLocationResponse) ProtoMessage() {}
 
-func (x *SetPrimaryAddressResponse) ProtoReflect() protoreflect.Message {
+func (x *GetPrimaryAddressLocationResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_v1_user_address_api_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -901,23 +876,23 @@ func (x *SetPrimaryAddressResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SetPrimaryAddressResponse.ProtoReflect.Descriptor instead.
-func (*SetPrimaryAddressResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetPrimaryAddressLocationResponse.ProtoReflect.Descriptor instead.
+func (*GetPrimaryAddressLocationResponse) Descriptor() ([]byte, []int) {
 	return file_v1_user_address_api_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *SetPrimaryAddressResponse) GetAddress() *Address {
+func (x *GetPrimaryAddressLocationResponse) GetLocation() string {
 	if x != nil {
-		return x.Address
+		return x.Location
 	}
-	return nil
+	return ""
 }
 
 var File_v1_user_address_api_proto protoreflect.FileDescriptor
 
 const file_v1_user_address_api_proto_rawDesc = "" +
 	"\n" +
-	"\x19v1/user_address_api.proto\x12\auser.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9a\x05\n" +
+	"\x19v1/user_address_api.proto\x12\auser.v1\x1a\x1bgoogle/protobuf/empty.proto\"\xa4\x04\n" +
 	"\aAddress\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12\x1c\n" +
@@ -936,11 +911,7 @@ const file_v1_user_address_api_proto_rawDesc = "" +
 	"\vpostal_code\x18\r \x01(\tR\n" +
 	"postalCode\x12\x1a\n" +
 	"\blatitude\x18\x0e \x01(\x01R\blatitude\x12\x1c\n" +
-	"\tlongitude\x18\x0f \x01(\x01R\tlongitude\x129\n" +
-	"\n" +
-	"created_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
-	"\n" +
-	"updated_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\b\n" +
+	"\tlongitude\x18\x0f \x01(\x01R\tlongitudeB\b\n" +
 	"\x06_notesB\x10\n" +
 	"\x0e_subdivision_1B\x10\n" +
 	"\x0e_subdivision_2B\x10\n" +
@@ -970,15 +941,10 @@ const file_v1_user_address_api_proto_rawDesc = "" +
 	"\x0e_subdivision_3B\x10\n" +
 	"\x0e_subdivision_4\"C\n" +
 	"\x15CreateAddressResponse\x12*\n" +
-	"\aaddress\x18\x01 \x01(\v2\x10.user.v1.AddressR\aaddress\";\n" +
-	" AddressGetPrimaryLocationRequest\x12\x17\n" +
-	"\aauth_id\x18\x01 \x01(\x04R\x06authId\"]\n" +
-	"!AddressGetPrimaryLocationResponse\x12\x1a\n" +
-	"\blatitude\x18\x01 \x01(\x01R\blatitude\x12\x1c\n" +
-	"\tlongitude\x18\x02 \x01(\x01R\tlongitude\"I\n" +
+	"\aaddress\x18\x01 \x01(\v2\x10.user.v1.AddressR\aaddress\"@\n" +
 	"\x16GetAllAddressesRequest\x12\x12\n" +
-	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\"_\n" +
+	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x12\n" +
+	"\x04size\x18\x02 \x01(\x05R\x04size\"_\n" +
 	"\x17GetAllAddressesResponse\x12.\n" +
 	"\taddresses\x18\x01 \x03(\v2\x10.user.v1.AddressR\taddresses\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\"\xad\x05\n" +
@@ -1018,22 +984,26 @@ const file_v1_user_address_api_proto_rawDesc = "" +
 	"\n" +
 	"_longitude\"C\n" +
 	"\x15UpdateAddressResponse\x12*\n" +
-	"\aaddress\x18\x01 \x01(\v2\x10.user.v1.AddressR\aaddress\"5\n" +
-	"\x14DeleteAddressRequest\x12\x1d\n" +
-	"\n" +
-	"address_id\x18\x01 \x01(\x04R\taddressId\"9\n" +
+	"\aaddress\x18\x01 \x01(\v2\x10.user.v1.AddressR\aaddress\"9\n" +
 	"\x18SetPrimaryAddressRequest\x12\x1d\n" +
 	"\n" +
 	"address_id\x18\x01 \x01(\x04R\taddressId\"G\n" +
 	"\x19SetPrimaryAddressResponse\x12*\n" +
-	"\aaddress\x18\x01 \x01(\v2\x10.user.v1.AddressR\aaddress2\x97\x04\n" +
+	"\aaddress\x18\x01 \x01(\v2\x10.user.v1.AddressR\aaddress\"5\n" +
+	"\x14DeleteAddressRequest\x12\x1d\n" +
+	"\n" +
+	"address_id\x18\x01 \x01(\x04R\taddressId\";\n" +
+	" GetPrimaryAddressLocationRequest\x12\x17\n" +
+	"\aauth_id\x18\x01 \x01(\x04R\x06authId\"?\n" +
+	"!GetPrimaryAddressLocationResponse\x12\x1a\n" +
+	"\blocation\x18\x01 \x01(\tR\blocation2\x9e\x04\n" +
 	"\x0eAddressService\x12N\n" +
-	"\rCreateAddress\x12\x1d.user.v1.CreateAddressRequest\x1a\x1e.user.v1.CreateAddressResponse\x12k\n" +
-	"\x12GetPrimaryLocation\x12).user.v1.AddressGetPrimaryLocationRequest\x1a*.user.v1.AddressGetPrimaryLocationResponse\x12T\n" +
+	"\rCreateAddress\x12\x1d.user.v1.CreateAddressRequest\x1a\x1e.user.v1.CreateAddressResponse\x12T\n" +
 	"\x0fGetAllAddresses\x12\x1f.user.v1.GetAllAddressesRequest\x1a .user.v1.GetAllAddressesResponse\x12N\n" +
-	"\rUpdateAddress\x12\x1d.user.v1.UpdateAddressRequest\x1a\x1e.user.v1.UpdateAddressResponse\x12F\n" +
-	"\rDeleteAddress\x12\x1d.user.v1.DeleteAddressRequest\x1a\x16.google.protobuf.Empty\x12Z\n" +
-	"\x11SetPrimaryAddress\x12!.user.v1.SetPrimaryAddressRequest\x1a\".user.v1.SetPrimaryAddressResponseBJZHgithub.com/ritchieridanko/apotekly/services/shared/contract/apis/v1;apisb\x06proto3"
+	"\rUpdateAddress\x12\x1d.user.v1.UpdateAddressRequest\x1a\x1e.user.v1.UpdateAddressResponse\x12Z\n" +
+	"\x11SetPrimaryAddress\x12!.user.v1.SetPrimaryAddressRequest\x1a\".user.v1.SetPrimaryAddressResponse\x12F\n" +
+	"\rDeleteAddress\x12\x1d.user.v1.DeleteAddressRequest\x1a\x16.google.protobuf.Empty\x12r\n" +
+	"\x19GetPrimaryAddressLocation\x12).user.v1.GetPrimaryAddressLocationRequest\x1a*.user.v1.GetPrimaryAddressLocationResponseBJZHgithub.com/ritchieridanko/apotekly/services/shared/contract/apis/v1;apisb\x06proto3"
 
 var (
 	file_v1_user_address_api_proto_rawDescOnce sync.Once
@@ -1052,42 +1022,39 @@ var file_v1_user_address_api_proto_goTypes = []any{
 	(*Address)(nil),                           // 0: user.v1.Address
 	(*CreateAddressRequest)(nil),              // 1: user.v1.CreateAddressRequest
 	(*CreateAddressResponse)(nil),             // 2: user.v1.CreateAddressResponse
-	(*AddressGetPrimaryLocationRequest)(nil),  // 3: user.v1.AddressGetPrimaryLocationRequest
-	(*AddressGetPrimaryLocationResponse)(nil), // 4: user.v1.AddressGetPrimaryLocationResponse
-	(*GetAllAddressesRequest)(nil),            // 5: user.v1.GetAllAddressesRequest
-	(*GetAllAddressesResponse)(nil),           // 6: user.v1.GetAllAddressesResponse
-	(*UpdateAddressRequest)(nil),              // 7: user.v1.UpdateAddressRequest
-	(*UpdateAddressResponse)(nil),             // 8: user.v1.UpdateAddressResponse
+	(*GetAllAddressesRequest)(nil),            // 3: user.v1.GetAllAddressesRequest
+	(*GetAllAddressesResponse)(nil),           // 4: user.v1.GetAllAddressesResponse
+	(*UpdateAddressRequest)(nil),              // 5: user.v1.UpdateAddressRequest
+	(*UpdateAddressResponse)(nil),             // 6: user.v1.UpdateAddressResponse
+	(*SetPrimaryAddressRequest)(nil),          // 7: user.v1.SetPrimaryAddressRequest
+	(*SetPrimaryAddressResponse)(nil),         // 8: user.v1.SetPrimaryAddressResponse
 	(*DeleteAddressRequest)(nil),              // 9: user.v1.DeleteAddressRequest
-	(*SetPrimaryAddressRequest)(nil),          // 10: user.v1.SetPrimaryAddressRequest
-	(*SetPrimaryAddressResponse)(nil),         // 11: user.v1.SetPrimaryAddressResponse
-	(*timestamppb.Timestamp)(nil),             // 12: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),                     // 13: google.protobuf.Empty
+	(*GetPrimaryAddressLocationRequest)(nil),  // 10: user.v1.GetPrimaryAddressLocationRequest
+	(*GetPrimaryAddressLocationResponse)(nil), // 11: user.v1.GetPrimaryAddressLocationResponse
+	(*emptypb.Empty)(nil),                     // 12: google.protobuf.Empty
 }
 var file_v1_user_address_api_proto_depIdxs = []int32{
-	12, // 0: user.v1.Address.created_at:type_name -> google.protobuf.Timestamp
-	12, // 1: user.v1.Address.updated_at:type_name -> google.protobuf.Timestamp
-	0,  // 2: user.v1.CreateAddressResponse.address:type_name -> user.v1.Address
-	0,  // 3: user.v1.GetAllAddressesResponse.addresses:type_name -> user.v1.Address
-	0,  // 4: user.v1.UpdateAddressResponse.address:type_name -> user.v1.Address
-	0,  // 5: user.v1.SetPrimaryAddressResponse.address:type_name -> user.v1.Address
-	1,  // 6: user.v1.AddressService.CreateAddress:input_type -> user.v1.CreateAddressRequest
-	3,  // 7: user.v1.AddressService.GetPrimaryLocation:input_type -> user.v1.AddressGetPrimaryLocationRequest
-	5,  // 8: user.v1.AddressService.GetAllAddresses:input_type -> user.v1.GetAllAddressesRequest
-	7,  // 9: user.v1.AddressService.UpdateAddress:input_type -> user.v1.UpdateAddressRequest
-	9,  // 10: user.v1.AddressService.DeleteAddress:input_type -> user.v1.DeleteAddressRequest
-	10, // 11: user.v1.AddressService.SetPrimaryAddress:input_type -> user.v1.SetPrimaryAddressRequest
-	2,  // 12: user.v1.AddressService.CreateAddress:output_type -> user.v1.CreateAddressResponse
-	4,  // 13: user.v1.AddressService.GetPrimaryLocation:output_type -> user.v1.AddressGetPrimaryLocationResponse
-	6,  // 14: user.v1.AddressService.GetAllAddresses:output_type -> user.v1.GetAllAddressesResponse
-	8,  // 15: user.v1.AddressService.UpdateAddress:output_type -> user.v1.UpdateAddressResponse
-	13, // 16: user.v1.AddressService.DeleteAddress:output_type -> google.protobuf.Empty
-	11, // 17: user.v1.AddressService.SetPrimaryAddress:output_type -> user.v1.SetPrimaryAddressResponse
-	12, // [12:18] is the sub-list for method output_type
-	6,  // [6:12] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	0,  // 0: user.v1.CreateAddressResponse.address:type_name -> user.v1.Address
+	0,  // 1: user.v1.GetAllAddressesResponse.addresses:type_name -> user.v1.Address
+	0,  // 2: user.v1.UpdateAddressResponse.address:type_name -> user.v1.Address
+	0,  // 3: user.v1.SetPrimaryAddressResponse.address:type_name -> user.v1.Address
+	1,  // 4: user.v1.AddressService.CreateAddress:input_type -> user.v1.CreateAddressRequest
+	3,  // 5: user.v1.AddressService.GetAllAddresses:input_type -> user.v1.GetAllAddressesRequest
+	5,  // 6: user.v1.AddressService.UpdateAddress:input_type -> user.v1.UpdateAddressRequest
+	7,  // 7: user.v1.AddressService.SetPrimaryAddress:input_type -> user.v1.SetPrimaryAddressRequest
+	9,  // 8: user.v1.AddressService.DeleteAddress:input_type -> user.v1.DeleteAddressRequest
+	10, // 9: user.v1.AddressService.GetPrimaryAddressLocation:input_type -> user.v1.GetPrimaryAddressLocationRequest
+	2,  // 10: user.v1.AddressService.CreateAddress:output_type -> user.v1.CreateAddressResponse
+	4,  // 11: user.v1.AddressService.GetAllAddresses:output_type -> user.v1.GetAllAddressesResponse
+	6,  // 12: user.v1.AddressService.UpdateAddress:output_type -> user.v1.UpdateAddressResponse
+	8,  // 13: user.v1.AddressService.SetPrimaryAddress:output_type -> user.v1.SetPrimaryAddressResponse
+	12, // 14: user.v1.AddressService.DeleteAddress:output_type -> google.protobuf.Empty
+	11, // 15: user.v1.AddressService.GetPrimaryAddressLocation:output_type -> user.v1.GetPrimaryAddressLocationResponse
+	10, // [10:16] is the sub-list for method output_type
+	4,  // [4:10] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_v1_user_address_api_proto_init() }
@@ -1097,7 +1064,7 @@ func file_v1_user_address_api_proto_init() {
 	}
 	file_v1_user_address_api_proto_msgTypes[0].OneofWrappers = []any{}
 	file_v1_user_address_api_proto_msgTypes[1].OneofWrappers = []any{}
-	file_v1_user_address_api_proto_msgTypes[7].OneofWrappers = []any{}
+	file_v1_user_address_api_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

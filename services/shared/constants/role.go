@@ -1,7 +1,9 @@
 package constants
 
+type Role string
+
 const (
-	RoleAdmin    string = "ADMIN"
-	RolePharmacy string = "PHARMACY"
-	RoleUser     string = "USER"
+	RoleAdmin    Role = "ADMIN"
+	RolePharmacy Role = "PHARMACY"
+	RoleUser     Role = "USER"
 )

@@ -13,6 +13,7 @@ import (
 )
 
 type PharmacyService struct {
+	config   *configs.Service
 	conn     *grpc.ClientConn
 	pharmacy apis.PharmacyServiceClient
 }
@@ -37,6 +38,7 @@ func NewPharmacyService(cfg *configs.Service, l *zap.Logger) (*PharmacyService, 
 		strings.ToUpper(cfg.Name), cfg.Host, cfg.Port,
 	)
 	return &PharmacyService{
+		config:   cfg,
 		conn:     conn,
 		pharmacy: apis.NewPharmacyServiceClient(conn),
 	}, nil

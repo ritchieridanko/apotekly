@@ -13,6 +13,7 @@ import (
 )
 
 type ProductService struct {
+	config       *configs.Service
 	conn         *grpc.ClientConn
 	product      apis.ProductServiceClient
 	productImage apis.ProductImageServiceClient
@@ -38,6 +39,7 @@ func NewProductService(cfg *configs.Service, l *zap.Logger) (*ProductService, er
 		strings.ToUpper(cfg.Name), cfg.Host, cfg.Port,
 	)
 	return &ProductService{
+		config:       cfg,
 		conn:         conn,
 		product:      apis.NewProductServiceClient(conn),
 		productImage: apis.NewProductImageServiceClient(conn),

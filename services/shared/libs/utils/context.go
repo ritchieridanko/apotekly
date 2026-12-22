@@ -2,17 +2,18 @@ package utils
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/google/uuid"
 	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	"go.opentelemetry.io/otel/trace"
-	"google.golang.org/grpc/metadata"
+	md "google.golang.org/grpc/metadata"
 )
 
 type (
 	AuthContext struct {
 		AuthID          uint64
-		Role            string
+		Role            constants.Role
 		IsEmailVerified bool
 		PharmacyID      *uuid.UUID
 	}
@@ -57,12 +58,35 @@ func CtxTransport(ctx context.Context) *TransportContext {
 
 // Inject Metadata into Context
 func CtxWithMetadata(ctx context.Context, kv ...string) context.Context {
-	return metadata.AppendToOutgoingContext(
+	return md.AppendToOutgoingContext(
 		ctx,
 		append(
 			kv,
-			constants.MDKeyRequestID,
-			CtxRequestID(ctx),
+			constants.MDKeyRequestID, CtxRequestID(ctx),
 		)...,
 	)
+}
+
+// Inject Auth (if exists) and Metadata into Context
+func CtxWithOptionalAuth(ctx context.Context, kv ...string) context.Context {
+	if authCtx := CtxAuth(ctx); authCtx != nil {
+		if authCtx.PharmacyID != nil {
+			kv = append(
+				kv,
+				constants.MDKeyPharmacyID, authCtx.PharmacyID.String(),
+			)
+		}
+
+		return CtxWithMetadata(
+			ctx,
+			append(
+				kv,
+				constants.MDKeyAuthID, strconv.FormatUint(authCtx.AuthID, 10),
+				constants.MDKeyRole, string(authCtx.Role),
+				constants.MDKeyIsVerified, strconv.FormatBool(authCtx.IsEmailVerified),
+			)...,
+		)
+	}
+
+	return CtxWithMetadata(ctx, kv...)
 }

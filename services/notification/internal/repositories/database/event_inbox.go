@@ -7,39 +7,56 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/ritchieridanko/apotekly/services/notification/internal/models"
+	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	db "github.com/ritchieridanko/apotekly/services/shared/infra/database"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type EventInboxDatabase interface {
 	Create(ctx context.Context, data *models.CreateEventInbox) (err *ce.Error)
 	Claim(ctx context.Context) (ei *models.EventInbox, err *ce.Error)
-	Retry(ctx context.Context, eventID uuid.UUID, data *models.RetryEventInbox) (err *ce.Error)
-	Complete(ctx context.Context, eventID uuid.UUID) (err *ce.Error)
+	Retry(ctx context.Context, params *models.RetryEventInboxP, data *models.RetryEventInboxD) (err *ce.Error)
+	Complete(ctx context.Context, params *models.CompleteEventInbox) (err *ce.Error)
 }
 
 type eventInboxDatabase struct {
 	database *db.Database
+	tracer   trace.Tracer
 }
 
-func NewEventInboxDatabase(db *db.Database) EventInboxDatabase {
-	return &eventInboxDatabase{database: db}
+func NewEventInboxDatabase(db *db.Database, t trace.Tracer) EventInboxDatabase {
+	return &eventInboxDatabase{database: db, tracer: t}
 }
 
 func (d *eventInboxDatabase) Create(ctx context.Context, data *models.CreateEventInbox) *ce.Error {
+	ctx, span := d.tracer.Start(ctx, "CreateEventInbox", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
-		INSERT INTO event_inbox (id, topic, payload)
-		VALUES ($1, $2, $3)
-		ON CONFLICT (id) DO NOTHING
+		INSERT INTO event_inbox
+			(id, topic, payload)
+		VALUES
+			($1, $2, $3)
+		ON CONFLICT
+			(topic, id) DO NOTHING
+		RETURNING
+			id
 	`
 
-	err := d.database.Execute(
+	var eventID uuid.UUID
+	err := d.database.QueryOne(
 		ctx, query,
 		data.ID,
 		data.Topic,
 		data.Payload,
+	).Scan(
+		&eventID,
 	)
 	if err != nil {
+		if errors.Is(err, ce.ErrDBQueryNoRows) {
+			return nil
+		}
 		return ce.NewError(
 			ce.CodeDBQueryExec,
 			ce.MsgInternalServer,
@@ -51,10 +68,12 @@ func (d *eventInboxDatabase) Create(ctx context.Context, data *models.CreateEven
 }
 
 func (d *eventInboxDatabase) Claim(ctx context.Context) (*models.EventInbox, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "ClaimEventInbox", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		SELECT
-			id, topic, payload, received_at, completed_at, retry_count,
-			next_retry_at, last_attempted_at, last_error
+			id, topic, payload, retry_count
 		FROM
 			event_inbox
 		WHERE
@@ -69,93 +88,111 @@ func (d *eventInboxDatabase) Claim(ctx context.Context) (*models.EventInbox, *ce
 	`
 
 	var ei models.EventInbox
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 	).Scan(
 		&ei.ID,
 		&ei.Topic,
 		&ei.Payload,
-		&ei.ReceivedAt,
-		&ei.CompletedAt,
 		&ei.RetryCount,
-		&ei.NextRetryAt,
-		&ei.LastAttemptedAt,
-		&ei.LastError,
 	)
 	if err != nil {
+		wrappedErr := fmt.Errorf("failed to claim event inbox: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return nil, ce.NewError(
 				ce.CodeNoPendingEventInbox,
 				ce.MsgNoPendingEventInbox,
-				fmt.Errorf("failed to claim event inbox: %w", err),
+				wrappedErr,
 			)
 		}
 		return nil, ce.NewError(
 			ce.CodeDBQueryExec,
 			ce.MsgInternalServer,
-			fmt.Errorf("failed to claim event inbox: %w", err),
+			wrappedErr,
 		)
 	}
 
 	return &ei, nil
 }
 
-func (d *eventInboxDatabase) Retry(ctx context.Context, eventID uuid.UUID, data *models.RetryEventInbox) *ce.Error {
+func (d *eventInboxDatabase) Retry(ctx context.Context, params *models.RetryEventInboxP, data *models.RetryEventInboxD) *ce.Error {
+	ctx, span := d.tracer.Start(ctx, "RetryEventInbox", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		UPDATE
 			event_inbox
 		SET
 			retry_count = retry_count + 1,
-			next_retry_at = $2,
+			next_retry_at = $3,
 			last_attempted_at = NOW(),
-			last_error = $3
+			last_error = $4
 		WHERE
-			id = $1
+			topic = $1
+			AND id = $2
 	`
 
 	err := d.database.Execute(
 		ctx, query,
-		eventID,
+		params.Topic,
+		params.EventID,
 		data.NextRetryAt,
 		data.Error,
 	)
 	if err != nil {
+		wrappedErr := fmt.Errorf("failed to retry event inbox: %w", err)
+
 		if errors.Is(err, ce.ErrDBAffectNoRows) {
 			return ce.NewError(
 				ce.CodeOrphanedEventInbox,
 				ce.MsgOrphanedEventInbox,
-				fmt.Errorf("failed to retry event inbox: %w", err),
+				wrappedErr,
 			)
 		}
 		return ce.NewError(
 			ce.CodeDBQueryExec,
 			ce.MsgInternalServer,
-			fmt.Errorf("failed to retry event inbox: %w", err),
+			wrappedErr,
 		)
 	}
 
 	return nil
 }
 
-func (d *eventInboxDatabase) Complete(ctx context.Context, eventID uuid.UUID) *ce.Error {
-	query := "UPDATE event_inbox SET completed_at = NOW() WHERE id = $1"
+func (d *eventInboxDatabase) Complete(ctx context.Context, params *models.CompleteEventInbox) *ce.Error {
+	ctx, span := d.tracer.Start(ctx, "CompleteEventInbox", constants.TraceAttrDatabase)
+	defer span.End()
+
+	query := `
+		UPDATE
+			event_inbox
+		SET
+			completed_at = NOW()
+		WHERE
+			topic = $1
+			AND id = $2
+	`
 
 	err := d.database.Execute(
 		ctx, query,
-		eventID,
+		params.Topic,
+		params.EventID,
 	)
 	if err != nil {
+		wrappedErr := fmt.Errorf("failed to complete event inbox: %w", err)
+
 		if errors.Is(err, ce.ErrDBAffectNoRows) {
 			return ce.NewError(
 				ce.CodeOrphanedEventInbox,
 				ce.MsgOrphanedEventInbox,
-				fmt.Errorf("failed to complete event inbox: %w", err),
+				wrappedErr,
 			)
 		}
 		return ce.NewError(
 			ce.CodeDBQueryExec,
 			ce.MsgInternalServer,
-			fmt.Errorf("failed to complete event inbox: %w", err),
+			wrappedErr,
 		)
 	}
 

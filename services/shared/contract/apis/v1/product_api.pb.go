@@ -29,27 +29,27 @@ type Product struct {
 	PharmacyId     string                 `protobuf:"bytes,2,opt,name=pharmacy_id,json=pharmacyId,proto3" json:"pharmacy_id,omitempty"`
 	BrandName      string                 `protobuf:"bytes,3,opt,name=brand_name,json=brandName,proto3" json:"brand_name,omitempty"`
 	GenericName    string                 `protobuf:"bytes,4,opt,name=generic_name,json=genericName,proto3" json:"generic_name,omitempty"`
-	Description    *string                `protobuf:"bytes,5,opt,name=description,proto3,oneof" json:"description,omitempty"`
-	RequiresRx     bool                   `protobuf:"varint,6,opt,name=requires_rx,json=requiresRx,proto3" json:"requires_rx,omitempty"`
-	DosageForm     string                 `protobuf:"bytes,7,opt,name=dosage_form,json=dosageForm,proto3" json:"dosage_form,omitempty"`
-	Strength       *string                `protobuf:"bytes,8,opt,name=strength,proto3,oneof" json:"strength,omitempty"`
-	PackUnit       string                 `protobuf:"bytes,9,opt,name=pack_unit,json=packUnit,proto3" json:"pack_unit,omitempty"`
-	PackSize       int32                  `protobuf:"varint,10,opt,name=pack_size,json=packSize,proto3" json:"pack_size,omitempty"`
-	HeightCm       float64                `protobuf:"fixed64,11,opt,name=height_cm,json=heightCm,proto3" json:"height_cm,omitempty"`
-	LengthCm       float64                `protobuf:"fixed64,12,opt,name=length_cm,json=lengthCm,proto3" json:"length_cm,omitempty"`
-	WidthCm        float64                `protobuf:"fixed64,13,opt,name=width_cm,json=widthCm,proto3" json:"width_cm,omitempty"`
-	WeightG        float64                `protobuf:"fixed64,14,opt,name=weight_g,json=weightG,proto3" json:"weight_g,omitempty"`
-	Price          string                 `protobuf:"bytes,15,opt,name=price,proto3" json:"price,omitempty"`
-	Currency       string                 `protobuf:"bytes,16,opt,name=currency,proto3" json:"currency,omitempty"`
-	Quantity       int32                  `protobuf:"varint,17,opt,name=quantity,proto3" json:"quantity,omitempty"`
-	IsActive       bool                   `protobuf:"varint,18,opt,name=is_active,json=isActive,proto3" json:"is_active,omitempty"`
-	ManufacturedBy string                 `protobuf:"bytes,19,opt,name=manufactured_by,json=manufacturedBy,proto3" json:"manufactured_by,omitempty"`
-	ManufacturedIn string                 `protobuf:"bytes,20,opt,name=manufactured_in,json=manufacturedIn,proto3" json:"manufactured_in,omitempty"`
-	RegAuthority   string                 `protobuf:"bytes,21,opt,name=reg_authority,json=regAuthority,proto3" json:"reg_authority,omitempty"`
-	RegIdentifier  string                 `protobuf:"bytes,22,opt,name=reg_identifier,json=regIdentifier,proto3" json:"reg_identifier,omitempty"`
-	Images         []*ProductImage        `protobuf:"bytes,23,rep,name=images,proto3" json:"images,omitempty"`
-	CreatedAt      *timestamppb.Timestamp `protobuf:"bytes,24,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt      *timestamppb.Timestamp `protobuf:"bytes,25,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Slug           string                 `protobuf:"bytes,5,opt,name=slug,proto3" json:"slug,omitempty"`
+	Description    *string                `protobuf:"bytes,6,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	RequiresRx     bool                   `protobuf:"varint,7,opt,name=requires_rx,json=requiresRx,proto3" json:"requires_rx,omitempty"`
+	DosageForm     string                 `protobuf:"bytes,8,opt,name=dosage_form,json=dosageForm,proto3" json:"dosage_form,omitempty"`
+	Strength       *string                `protobuf:"bytes,9,opt,name=strength,proto3,oneof" json:"strength,omitempty"`
+	PackUnit       string                 `protobuf:"bytes,10,opt,name=pack_unit,json=packUnit,proto3" json:"pack_unit,omitempty"`
+	PackSize       int32                  `protobuf:"varint,11,opt,name=pack_size,json=packSize,proto3" json:"pack_size,omitempty"`
+	HeightCm       float64                `protobuf:"fixed64,12,opt,name=height_cm,json=heightCm,proto3" json:"height_cm,omitempty"`
+	LengthCm       float64                `protobuf:"fixed64,13,opt,name=length_cm,json=lengthCm,proto3" json:"length_cm,omitempty"`
+	WidthCm        float64                `protobuf:"fixed64,14,opt,name=width_cm,json=widthCm,proto3" json:"width_cm,omitempty"`
+	WeightG        float64                `protobuf:"fixed64,15,opt,name=weight_g,json=weightG,proto3" json:"weight_g,omitempty"`
+	Price          string                 `protobuf:"bytes,16,opt,name=price,proto3" json:"price,omitempty"`
+	Currency       string                 `protobuf:"bytes,17,opt,name=currency,proto3" json:"currency,omitempty"`
+	Quantity       int32                  `protobuf:"varint,18,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	IsActive       bool                   `protobuf:"varint,19,opt,name=is_active,json=isActive,proto3" json:"is_active,omitempty"`
+	ManufacturedBy string                 `protobuf:"bytes,20,opt,name=manufactured_by,json=manufacturedBy,proto3" json:"manufactured_by,omitempty"`
+	ManufacturedIn string                 `protobuf:"bytes,21,opt,name=manufactured_in,json=manufacturedIn,proto3" json:"manufactured_in,omitempty"`
+	RegAuthority   string                 `protobuf:"bytes,22,opt,name=reg_authority,json=regAuthority,proto3" json:"reg_authority,omitempty"`
+	RegIdentifier  string                 `protobuf:"bytes,23,opt,name=reg_identifier,json=regIdentifier,proto3" json:"reg_identifier,omitempty"`
+	Images         []*ProductImage        `protobuf:"bytes,24,rep,name=images,proto3" json:"images,omitempty"`
+	CreatedAt      *timestamppb.Timestamp `protobuf:"bytes,25,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -108,6 +108,13 @@ func (x *Product) GetBrandName() string {
 func (x *Product) GetGenericName() string {
 	if x != nil {
 		return x.GenericName
+	}
+	return ""
+}
+
+func (x *Product) GetSlug() string {
+	if x != nil {
+		return x.Slug
 	}
 	return ""
 }
@@ -248,13 +255,6 @@ func (x *Product) GetImages() []*ProductImage {
 func (x *Product) GetCreatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CreatedAt
-	}
-	return nil
-}
-
-func (x *Product) GetUpdatedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.UpdatedAt
 	}
 	return nil
 }
@@ -507,27 +507,28 @@ func (x *CreateProductResponse) GetProduct() *Product {
 	return nil
 }
 
-type GetProductByIDRequest struct {
+type GetProductBySlugRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	ProductSlug   string                 `protobuf:"bytes,1,opt,name=product_slug,json=productSlug,proto3" json:"product_slug,omitempty"`
+	PharmacySlug  string                 `protobuf:"bytes,2,opt,name=pharmacy_slug,json=pharmacySlug,proto3" json:"pharmacy_slug,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetProductByIDRequest) Reset() {
-	*x = GetProductByIDRequest{}
+func (x *GetProductBySlugRequest) Reset() {
+	*x = GetProductBySlugRequest{}
 	mi := &file_v1_product_api_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetProductByIDRequest) String() string {
+func (x *GetProductBySlugRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetProductByIDRequest) ProtoMessage() {}
+func (*GetProductBySlugRequest) ProtoMessage() {}
 
-func (x *GetProductByIDRequest) ProtoReflect() protoreflect.Message {
+func (x *GetProductBySlugRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_v1_product_api_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -539,39 +540,46 @@ func (x *GetProductByIDRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetProductByIDRequest.ProtoReflect.Descriptor instead.
-func (*GetProductByIDRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetProductBySlugRequest.ProtoReflect.Descriptor instead.
+func (*GetProductBySlugRequest) Descriptor() ([]byte, []int) {
 	return file_v1_product_api_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *GetProductByIDRequest) GetProductId() string {
+func (x *GetProductBySlugRequest) GetProductSlug() string {
 	if x != nil {
-		return x.ProductId
+		return x.ProductSlug
 	}
 	return ""
 }
 
-type GetProductByIDResponse struct {
+func (x *GetProductBySlugRequest) GetPharmacySlug() string {
+	if x != nil {
+		return x.PharmacySlug
+	}
+	return ""
+}
+
+type GetProductBySlugResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Product       *Product               `protobuf:"bytes,1,opt,name=product,proto3" json:"product,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetProductByIDResponse) Reset() {
-	*x = GetProductByIDResponse{}
+func (x *GetProductBySlugResponse) Reset() {
+	*x = GetProductBySlugResponse{}
 	mi := &file_v1_product_api_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetProductByIDResponse) String() string {
+func (x *GetProductBySlugResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetProductByIDResponse) ProtoMessage() {}
+func (*GetProductBySlugResponse) ProtoMessage() {}
 
-func (x *GetProductByIDResponse) ProtoReflect() protoreflect.Message {
+func (x *GetProductBySlugResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_v1_product_api_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -583,12 +591,12 @@ func (x *GetProductByIDResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetProductByIDResponse.ProtoReflect.Descriptor instead.
-func (*GetProductByIDResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetProductBySlugResponse.ProtoReflect.Descriptor instead.
+func (*GetProductBySlugResponse) Descriptor() ([]byte, []int) {
 	return file_v1_product_api_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *GetProductByIDResponse) GetProduct() *Product {
+func (x *GetProductBySlugResponse) GetProduct() *Product {
 	if x != nil {
 		return x.Product
 	}
@@ -837,68 +845,6 @@ func (x *UpdateProductResponse) GetProduct() *Product {
 	return nil
 }
 
-type ProductUpdateLocationsRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Params
-	PharmacyId string `protobuf:"bytes,1,opt,name=pharmacy_id,json=pharmacyId,proto3" json:"pharmacy_id,omitempty"`
-	// Data
-	Latitude      float64 `protobuf:"fixed64,2,opt,name=latitude,proto3" json:"latitude,omitempty"`
-	Longitude     float64 `protobuf:"fixed64,3,opt,name=longitude,proto3" json:"longitude,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ProductUpdateLocationsRequest) Reset() {
-	*x = ProductUpdateLocationsRequest{}
-	mi := &file_v1_product_api_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ProductUpdateLocationsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ProductUpdateLocationsRequest) ProtoMessage() {}
-
-func (x *ProductUpdateLocationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_product_api_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ProductUpdateLocationsRequest.ProtoReflect.Descriptor instead.
-func (*ProductUpdateLocationsRequest) Descriptor() ([]byte, []int) {
-	return file_v1_product_api_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *ProductUpdateLocationsRequest) GetPharmacyId() string {
-	if x != nil {
-		return x.PharmacyId
-	}
-	return ""
-}
-
-func (x *ProductUpdateLocationsRequest) GetLatitude() float64 {
-	if x != nil {
-		return x.Latitude
-	}
-	return 0
-}
-
-func (x *ProductUpdateLocationsRequest) GetLongitude() float64 {
-	if x != nil {
-		return x.Longitude
-	}
-	return 0
-}
-
 type DeleteProductRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
@@ -908,7 +854,7 @@ type DeleteProductRequest struct {
 
 func (x *DeleteProductRequest) Reset() {
 	*x = DeleteProductRequest{}
-	mi := &file_v1_product_api_proto_msgTypes[8]
+	mi := &file_v1_product_api_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -920,7 +866,7 @@ func (x *DeleteProductRequest) String() string {
 func (*DeleteProductRequest) ProtoMessage() {}
 
 func (x *DeleteProductRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_v1_product_api_proto_msgTypes[8]
+	mi := &file_v1_product_api_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -933,7 +879,7 @@ func (x *DeleteProductRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteProductRequest.ProtoReflect.Descriptor instead.
 func (*DeleteProductRequest) Descriptor() ([]byte, []int) {
-	return file_v1_product_api_proto_rawDescGZIP(), []int{8}
+	return file_v1_product_api_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *DeleteProductRequest) GetProductId() string {
@@ -943,45 +889,106 @@ func (x *DeleteProductRequest) GetProductId() string {
 	return ""
 }
 
+type UpdateProductLocationsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Params
+	PharmacyId string `protobuf:"bytes,1,opt,name=pharmacy_id,json=pharmacyId,proto3" json:"pharmacy_id,omitempty"`
+	// Data
+	Latitude      float64 `protobuf:"fixed64,2,opt,name=latitude,proto3" json:"latitude,omitempty"`
+	Longitude     float64 `protobuf:"fixed64,3,opt,name=longitude,proto3" json:"longitude,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateProductLocationsRequest) Reset() {
+	*x = UpdateProductLocationsRequest{}
+	mi := &file_v1_product_api_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProductLocationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProductLocationsRequest) ProtoMessage() {}
+
+func (x *UpdateProductLocationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_v1_product_api_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProductLocationsRequest.ProtoReflect.Descriptor instead.
+func (*UpdateProductLocationsRequest) Descriptor() ([]byte, []int) {
+	return file_v1_product_api_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *UpdateProductLocationsRequest) GetPharmacyId() string {
+	if x != nil {
+		return x.PharmacyId
+	}
+	return ""
+}
+
+func (x *UpdateProductLocationsRequest) GetLatitude() float64 {
+	if x != nil {
+		return x.Latitude
+	}
+	return 0
+}
+
+func (x *UpdateProductLocationsRequest) GetLongitude() float64 {
+	if x != nil {
+		return x.Longitude
+	}
+	return 0
+}
+
 var File_v1_product_api_proto protoreflect.FileDescriptor
 
 const file_v1_product_api_proto_rawDesc = "" +
 	"\n" +
 	"\x14v1/product_api.proto\x12\n" +
-	"product.v1\x1a\x1av1/product_image_api.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfe\x06\n" +
+	"product.v1\x1a\x1av1/product_image_api.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd7\x06\n" +
 	"\aProduct\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vpharmacy_id\x18\x02 \x01(\tR\n" +
 	"pharmacyId\x12\x1d\n" +
 	"\n" +
 	"brand_name\x18\x03 \x01(\tR\tbrandName\x12!\n" +
-	"\fgeneric_name\x18\x04 \x01(\tR\vgenericName\x12%\n" +
-	"\vdescription\x18\x05 \x01(\tH\x00R\vdescription\x88\x01\x01\x12\x1f\n" +
-	"\vrequires_rx\x18\x06 \x01(\bR\n" +
+	"\fgeneric_name\x18\x04 \x01(\tR\vgenericName\x12\x12\n" +
+	"\x04slug\x18\x05 \x01(\tR\x04slug\x12%\n" +
+	"\vdescription\x18\x06 \x01(\tH\x00R\vdescription\x88\x01\x01\x12\x1f\n" +
+	"\vrequires_rx\x18\a \x01(\bR\n" +
 	"requiresRx\x12\x1f\n" +
-	"\vdosage_form\x18\a \x01(\tR\n" +
+	"\vdosage_form\x18\b \x01(\tR\n" +
 	"dosageForm\x12\x1f\n" +
-	"\bstrength\x18\b \x01(\tH\x01R\bstrength\x88\x01\x01\x12\x1b\n" +
-	"\tpack_unit\x18\t \x01(\tR\bpackUnit\x12\x1b\n" +
-	"\tpack_size\x18\n" +
-	" \x01(\x05R\bpackSize\x12\x1b\n" +
-	"\theight_cm\x18\v \x01(\x01R\bheightCm\x12\x1b\n" +
-	"\tlength_cm\x18\f \x01(\x01R\blengthCm\x12\x19\n" +
-	"\bwidth_cm\x18\r \x01(\x01R\awidthCm\x12\x19\n" +
-	"\bweight_g\x18\x0e \x01(\x01R\aweightG\x12\x14\n" +
-	"\x05price\x18\x0f \x01(\tR\x05price\x12\x1a\n" +
-	"\bcurrency\x18\x10 \x01(\tR\bcurrency\x12\x1a\n" +
-	"\bquantity\x18\x11 \x01(\x05R\bquantity\x12\x1b\n" +
-	"\tis_active\x18\x12 \x01(\bR\bisActive\x12'\n" +
-	"\x0fmanufactured_by\x18\x13 \x01(\tR\x0emanufacturedBy\x12'\n" +
-	"\x0fmanufactured_in\x18\x14 \x01(\tR\x0emanufacturedIn\x12#\n" +
-	"\rreg_authority\x18\x15 \x01(\tR\fregAuthority\x12%\n" +
-	"\x0ereg_identifier\x18\x16 \x01(\tR\rregIdentifier\x120\n" +
-	"\x06images\x18\x17 \x03(\v2\x18.product.v1.ProductImageR\x06images\x129\n" +
+	"\bstrength\x18\t \x01(\tH\x01R\bstrength\x88\x01\x01\x12\x1b\n" +
+	"\tpack_unit\x18\n" +
+	" \x01(\tR\bpackUnit\x12\x1b\n" +
+	"\tpack_size\x18\v \x01(\x05R\bpackSize\x12\x1b\n" +
+	"\theight_cm\x18\f \x01(\x01R\bheightCm\x12\x1b\n" +
+	"\tlength_cm\x18\r \x01(\x01R\blengthCm\x12\x19\n" +
+	"\bwidth_cm\x18\x0e \x01(\x01R\awidthCm\x12\x19\n" +
+	"\bweight_g\x18\x0f \x01(\x01R\aweightG\x12\x14\n" +
+	"\x05price\x18\x10 \x01(\tR\x05price\x12\x1a\n" +
+	"\bcurrency\x18\x11 \x01(\tR\bcurrency\x12\x1a\n" +
+	"\bquantity\x18\x12 \x01(\x05R\bquantity\x12\x1b\n" +
+	"\tis_active\x18\x13 \x01(\bR\bisActive\x12'\n" +
+	"\x0fmanufactured_by\x18\x14 \x01(\tR\x0emanufacturedBy\x12'\n" +
+	"\x0fmanufactured_in\x18\x15 \x01(\tR\x0emanufacturedIn\x12#\n" +
+	"\rreg_authority\x18\x16 \x01(\tR\fregAuthority\x12%\n" +
+	"\x0ereg_identifier\x18\x17 \x01(\tR\rregIdentifier\x120\n" +
+	"\x06images\x18\x18 \x03(\v2\x18.product.v1.ProductImageR\x06images\x129\n" +
 	"\n" +
-	"created_at\x18\x18 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
-	"\n" +
-	"updated_at\x18\x19 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\x0e\n" +
+	"created_at\x18\x19 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAtB\x0e\n" +
 	"\f_descriptionB\v\n" +
 	"\t_strength\"\xeb\x05\n" +
 	"\x14CreateProductRequest\x12\x1d\n" +
@@ -1013,11 +1020,11 @@ const file_v1_product_api_proto_rawDesc = "" +
 	"\f_descriptionB\v\n" +
 	"\t_strength\"F\n" +
 	"\x15CreateProductResponse\x12-\n" +
-	"\aproduct\x18\x01 \x01(\v2\x13.product.v1.ProductR\aproduct\"6\n" +
-	"\x15GetProductByIDRequest\x12\x1d\n" +
-	"\n" +
-	"product_id\x18\x01 \x01(\tR\tproductId\"G\n" +
-	"\x16GetProductByIDResponse\x12-\n" +
+	"\aproduct\x18\x01 \x01(\v2\x13.product.v1.ProductR\aproduct\"a\n" +
+	"\x17GetProductBySlugRequest\x12!\n" +
+	"\fproduct_slug\x18\x01 \x01(\tR\vproductSlug\x12#\n" +
+	"\rpharmacy_slug\x18\x02 \x01(\tR\fpharmacySlug\"I\n" +
+	"\x18GetProductBySlugResponse\x12-\n" +
 	"\aproduct\x18\x01 \x01(\v2\x13.product.v1.ProductR\aproduct\"\x8c\b\n" +
 	"\x14UpdateProductRequest\x12\x1d\n" +
 	"\n" +
@@ -1070,21 +1077,21 @@ const file_v1_product_api_proto_rawDesc = "" +
 	"\x0e_reg_authorityB\x11\n" +
 	"\x0f_reg_identifier\"F\n" +
 	"\x15UpdateProductResponse\x12-\n" +
-	"\aproduct\x18\x01 \x01(\v2\x13.product.v1.ProductR\aproduct\"z\n" +
-	"\x1dProductUpdateLocationsRequest\x12\x1f\n" +
+	"\aproduct\x18\x01 \x01(\v2\x13.product.v1.ProductR\aproduct\"5\n" +
+	"\x14DeleteProductRequest\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x01 \x01(\tR\tproductId\"z\n" +
+	"\x1dUpdateProductLocationsRequest\x12\x1f\n" +
 	"\vpharmacy_id\x18\x01 \x01(\tR\n" +
 	"pharmacyId\x12\x1a\n" +
 	"\blatitude\x18\x02 \x01(\x01R\blatitude\x12\x1c\n" +
-	"\tlongitude\x18\x03 \x01(\x01R\tlongitude\"5\n" +
-	"\x14DeleteProductRequest\x12\x1d\n" +
-	"\n" +
-	"product_id\x18\x01 \x01(\tR\tproductId2\xb6\x03\n" +
+	"\tlongitude\x18\x03 \x01(\x01R\tlongitude2\xc3\x03\n" +
 	"\x0eProductService\x12T\n" +
-	"\rCreateProduct\x12 .product.v1.CreateProductRequest\x1a!.product.v1.CreateProductResponse\x12W\n" +
-	"\x0eGetProductByID\x12!.product.v1.GetProductByIDRequest\x1a\".product.v1.GetProductByIDResponse\x12T\n" +
-	"\rUpdateProduct\x12 .product.v1.UpdateProductRequest\x1a!.product.v1.UpdateProductResponse\x12T\n" +
-	"\x0fUpdateLocations\x12).product.v1.ProductUpdateLocationsRequest\x1a\x16.google.protobuf.Empty\x12I\n" +
-	"\rDeleteProduct\x12 .product.v1.DeleteProductRequest\x1a\x16.google.protobuf.EmptyBJZHgithub.com/ritchieridanko/apotekly/services/shared/contract/apis/v1;apisb\x06proto3"
+	"\rCreateProduct\x12 .product.v1.CreateProductRequest\x1a!.product.v1.CreateProductResponse\x12]\n" +
+	"\x10GetProductBySlug\x12#.product.v1.GetProductBySlugRequest\x1a$.product.v1.GetProductBySlugResponse\x12T\n" +
+	"\rUpdateProduct\x12 .product.v1.UpdateProductRequest\x1a!.product.v1.UpdateProductResponse\x12I\n" +
+	"\rDeleteProduct\x12 .product.v1.DeleteProductRequest\x1a\x16.google.protobuf.Empty\x12[\n" +
+	"\x16UpdateProductLocations\x12).product.v1.UpdateProductLocationsRequest\x1a\x16.google.protobuf.EmptyBJZHgithub.com/ritchieridanko/apotekly/services/shared/contract/apis/v1;apisb\x06proto3"
 
 var (
 	file_v1_product_api_proto_rawDescOnce sync.Once
@@ -1103,12 +1110,12 @@ var file_v1_product_api_proto_goTypes = []any{
 	(*Product)(nil),                       // 0: product.v1.Product
 	(*CreateProductRequest)(nil),          // 1: product.v1.CreateProductRequest
 	(*CreateProductResponse)(nil),         // 2: product.v1.CreateProductResponse
-	(*GetProductByIDRequest)(nil),         // 3: product.v1.GetProductByIDRequest
-	(*GetProductByIDResponse)(nil),        // 4: product.v1.GetProductByIDResponse
+	(*GetProductBySlugRequest)(nil),       // 3: product.v1.GetProductBySlugRequest
+	(*GetProductBySlugResponse)(nil),      // 4: product.v1.GetProductBySlugResponse
 	(*UpdateProductRequest)(nil),          // 5: product.v1.UpdateProductRequest
 	(*UpdateProductResponse)(nil),         // 6: product.v1.UpdateProductResponse
-	(*ProductUpdateLocationsRequest)(nil), // 7: product.v1.ProductUpdateLocationsRequest
-	(*DeleteProductRequest)(nil),          // 8: product.v1.DeleteProductRequest
+	(*DeleteProductRequest)(nil),          // 7: product.v1.DeleteProductRequest
+	(*UpdateProductLocationsRequest)(nil), // 8: product.v1.UpdateProductLocationsRequest
 	(*ProductImage)(nil),                  // 9: product.v1.ProductImage
 	(*timestamppb.Timestamp)(nil),         // 10: google.protobuf.Timestamp
 	(*ProductImageRequest)(nil),           // 11: product.v1.ProductImageRequest
@@ -1117,26 +1124,25 @@ var file_v1_product_api_proto_goTypes = []any{
 var file_v1_product_api_proto_depIdxs = []int32{
 	9,  // 0: product.v1.Product.images:type_name -> product.v1.ProductImage
 	10, // 1: product.v1.Product.created_at:type_name -> google.protobuf.Timestamp
-	10, // 2: product.v1.Product.updated_at:type_name -> google.protobuf.Timestamp
-	11, // 3: product.v1.CreateProductRequest.images:type_name -> product.v1.ProductImageRequest
-	0,  // 4: product.v1.CreateProductResponse.product:type_name -> product.v1.Product
-	0,  // 5: product.v1.GetProductByIDResponse.product:type_name -> product.v1.Product
-	0,  // 6: product.v1.UpdateProductResponse.product:type_name -> product.v1.Product
-	1,  // 7: product.v1.ProductService.CreateProduct:input_type -> product.v1.CreateProductRequest
-	3,  // 8: product.v1.ProductService.GetProductByID:input_type -> product.v1.GetProductByIDRequest
-	5,  // 9: product.v1.ProductService.UpdateProduct:input_type -> product.v1.UpdateProductRequest
-	7,  // 10: product.v1.ProductService.UpdateLocations:input_type -> product.v1.ProductUpdateLocationsRequest
-	8,  // 11: product.v1.ProductService.DeleteProduct:input_type -> product.v1.DeleteProductRequest
-	2,  // 12: product.v1.ProductService.CreateProduct:output_type -> product.v1.CreateProductResponse
-	4,  // 13: product.v1.ProductService.GetProductByID:output_type -> product.v1.GetProductByIDResponse
-	6,  // 14: product.v1.ProductService.UpdateProduct:output_type -> product.v1.UpdateProductResponse
-	12, // 15: product.v1.ProductService.UpdateLocations:output_type -> google.protobuf.Empty
-	12, // 16: product.v1.ProductService.DeleteProduct:output_type -> google.protobuf.Empty
-	12, // [12:17] is the sub-list for method output_type
-	7,  // [7:12] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	11, // 2: product.v1.CreateProductRequest.images:type_name -> product.v1.ProductImageRequest
+	0,  // 3: product.v1.CreateProductResponse.product:type_name -> product.v1.Product
+	0,  // 4: product.v1.GetProductBySlugResponse.product:type_name -> product.v1.Product
+	0,  // 5: product.v1.UpdateProductResponse.product:type_name -> product.v1.Product
+	1,  // 6: product.v1.ProductService.CreateProduct:input_type -> product.v1.CreateProductRequest
+	3,  // 7: product.v1.ProductService.GetProductBySlug:input_type -> product.v1.GetProductBySlugRequest
+	5,  // 8: product.v1.ProductService.UpdateProduct:input_type -> product.v1.UpdateProductRequest
+	7,  // 9: product.v1.ProductService.DeleteProduct:input_type -> product.v1.DeleteProductRequest
+	8,  // 10: product.v1.ProductService.UpdateProductLocations:input_type -> product.v1.UpdateProductLocationsRequest
+	2,  // 11: product.v1.ProductService.CreateProduct:output_type -> product.v1.CreateProductResponse
+	4,  // 12: product.v1.ProductService.GetProductBySlug:output_type -> product.v1.GetProductBySlugResponse
+	6,  // 13: product.v1.ProductService.UpdateProduct:output_type -> product.v1.UpdateProductResponse
+	12, // 14: product.v1.ProductService.DeleteProduct:output_type -> google.protobuf.Empty
+	12, // 15: product.v1.ProductService.UpdateProductLocations:output_type -> google.protobuf.Empty
+	11, // [11:16] is the sub-list for method output_type
+	6,  // [6:11] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_v1_product_api_proto_init() }

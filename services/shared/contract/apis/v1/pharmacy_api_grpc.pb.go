@@ -20,18 +20,18 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	PharmacyService_CreatePharmacy_FullMethodName       = "/pharmacy.v1.PharmacyService/CreatePharmacy"
-	PharmacyService_GetMe_FullMethodName                = "/pharmacy.v1.PharmacyService/GetMe"
-	PharmacyService_GetID_FullMethodName                = "/pharmacy.v1.PharmacyService/GetID"
-	PharmacyService_GetStatus_FullMethodName            = "/pharmacy.v1.PharmacyService/GetStatus"
-	PharmacyService_GetStatusAndLocation_FullMethodName = "/pharmacy.v1.PharmacyService/GetStatusAndLocation"
-	PharmacyService_GetActiveStatus_FullMethodName      = "/pharmacy.v1.PharmacyService/GetActiveStatus"
-	PharmacyService_GetPharmacyByID_FullMethodName      = "/pharmacy.v1.PharmacyService/GetPharmacyByID"
-	PharmacyService_GetAllPharmacies_FullMethodName     = "/pharmacy.v1.PharmacyService/GetAllPharmacies"
-	PharmacyService_UpdatePharmacy_FullMethodName       = "/pharmacy.v1.PharmacyService/UpdatePharmacy"
-	PharmacyService_UpdateProfilePicture_FullMethodName = "/pharmacy.v1.PharmacyService/UpdateProfilePicture"
-	PharmacyService_UpdateProfileBanner_FullMethodName  = "/pharmacy.v1.PharmacyService/UpdateProfileBanner"
-	PharmacyService_VerifyPharmacy_FullMethodName       = "/pharmacy.v1.PharmacyService/VerifyPharmacy"
+	PharmacyService_CreatePharmacy_FullMethodName               = "/pharmacy.v1.PharmacyService/CreatePharmacy"
+	PharmacyService_GetPharmacyBySlug_FullMethodName            = "/pharmacy.v1.PharmacyService/GetPharmacyBySlug"
+	PharmacyService_GetMe_FullMethodName                        = "/pharmacy.v1.PharmacyService/GetMe"
+	PharmacyService_GetAllPharmacies_FullMethodName             = "/pharmacy.v1.PharmacyService/GetAllPharmacies"
+	PharmacyService_UpdatePharmacy_FullMethodName               = "/pharmacy.v1.PharmacyService/UpdatePharmacy"
+	PharmacyService_UpdatePharmacyAvatar_FullMethodName         = "/pharmacy.v1.PharmacyService/UpdatePharmacyAvatar"
+	PharmacyService_UpdatePharmacyBanner_FullMethodName         = "/pharmacy.v1.PharmacyService/UpdatePharmacyBanner"
+	PharmacyService_VerifyPharmacy_FullMethodName               = "/pharmacy.v1.PharmacyService/VerifyPharmacy"
+	PharmacyService_GetPharmacyID_FullMethodName                = "/pharmacy.v1.PharmacyService/GetPharmacyID"
+	PharmacyService_GetPharmacyIDBySlug_FullMethodName          = "/pharmacy.v1.PharmacyService/GetPharmacyIDBySlug"
+	PharmacyService_GetPharmacyStatus_FullMethodName            = "/pharmacy.v1.PharmacyService/GetPharmacyStatus"
+	PharmacyService_GetPharmacyStatusAndLocation_FullMethodName = "/pharmacy.v1.PharmacyService/GetPharmacyStatusAndLocation"
 )
 
 // PharmacyServiceClient is the client API for PharmacyService service.
@@ -39,17 +39,17 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type PharmacyServiceClient interface {
 	CreatePharmacy(ctx context.Context, in *CreatePharmacyRequest, opts ...grpc.CallOption) (*CreatePharmacyResponse, error)
+	GetPharmacyBySlug(ctx context.Context, in *GetPharmacyBySlugRequest, opts ...grpc.CallOption) (*GetPharmacyBySlugResponse, error)
 	GetMe(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*PharmacyGetMeResponse, error)
-	GetID(ctx context.Context, in *PharmacyGetIDRequest, opts ...grpc.CallOption) (*PharmacyGetIDResponse, error)
-	GetStatus(ctx context.Context, in *PharmacyGetStatusRequest, opts ...grpc.CallOption) (*PharmacyGetStatusResponse, error)
-	GetStatusAndLocation(ctx context.Context, in *PharmacyGetStatusAndLocationRequest, opts ...grpc.CallOption) (*PharmacyGetStatusAndLocationResponse, error)
-	GetActiveStatus(ctx context.Context, in *PharmacyGetActiveStatusRequest, opts ...grpc.CallOption) (*PharmacyGetActiveStatusResponse, error)
-	GetPharmacyByID(ctx context.Context, in *GetPharmacyByIDRequest, opts ...grpc.CallOption) (*GetPharmacyByIDResponse, error)
 	GetAllPharmacies(ctx context.Context, in *GetAllPharmaciesRequest, opts ...grpc.CallOption) (*GetAllPharmaciesResponse, error)
 	UpdatePharmacy(ctx context.Context, in *UpdatePharmacyRequest, opts ...grpc.CallOption) (*UpdatePharmacyResponse, error)
-	UpdateProfilePicture(ctx context.Context, in *PharmacyUpdateProfilePictureRequest, opts ...grpc.CallOption) (*PharmacyUpdateProfilePictureResponse, error)
-	UpdateProfileBanner(ctx context.Context, in *PharmacyUpdateProfileBannerRequest, opts ...grpc.CallOption) (*PharmacyUpdateProfileBannerResponse, error)
+	UpdatePharmacyAvatar(ctx context.Context, in *UpdatePharmacyAvatarRequest, opts ...grpc.CallOption) (*UpdatePharmacyAvatarResponse, error)
+	UpdatePharmacyBanner(ctx context.Context, in *UpdatePharmacyBannerRequest, opts ...grpc.CallOption) (*UpdatePharmacyBannerResponse, error)
 	VerifyPharmacy(ctx context.Context, in *VerifyPharmacyRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	GetPharmacyID(ctx context.Context, in *GetPharmacyIDRequest, opts ...grpc.CallOption) (*GetPharmacyIDResponse, error)
+	GetPharmacyIDBySlug(ctx context.Context, in *GetPharmacyIDBySlugRequest, opts ...grpc.CallOption) (*GetPharmacyIDBySlugResponse, error)
+	GetPharmacyStatus(ctx context.Context, in *GetPharmacyStatusRequest, opts ...grpc.CallOption) (*GetPharmacyStatusResponse, error)
+	GetPharmacyStatusAndLocation(ctx context.Context, in *GetPharmacyStatusAndLocationRequest, opts ...grpc.CallOption) (*GetPharmacyStatusAndLocationResponse, error)
 }
 
 type pharmacyServiceClient struct {
@@ -70,60 +70,20 @@ func (c *pharmacyServiceClient) CreatePharmacy(ctx context.Context, in *CreatePh
 	return out, nil
 }
 
+func (c *pharmacyServiceClient) GetPharmacyBySlug(ctx context.Context, in *GetPharmacyBySlugRequest, opts ...grpc.CallOption) (*GetPharmacyBySlugResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPharmacyBySlugResponse)
+	err := c.cc.Invoke(ctx, PharmacyService_GetPharmacyBySlug_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *pharmacyServiceClient) GetMe(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*PharmacyGetMeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(PharmacyGetMeResponse)
 	err := c.cc.Invoke(ctx, PharmacyService_GetMe_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *pharmacyServiceClient) GetID(ctx context.Context, in *PharmacyGetIDRequest, opts ...grpc.CallOption) (*PharmacyGetIDResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PharmacyGetIDResponse)
-	err := c.cc.Invoke(ctx, PharmacyService_GetID_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *pharmacyServiceClient) GetStatus(ctx context.Context, in *PharmacyGetStatusRequest, opts ...grpc.CallOption) (*PharmacyGetStatusResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PharmacyGetStatusResponse)
-	err := c.cc.Invoke(ctx, PharmacyService_GetStatus_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *pharmacyServiceClient) GetStatusAndLocation(ctx context.Context, in *PharmacyGetStatusAndLocationRequest, opts ...grpc.CallOption) (*PharmacyGetStatusAndLocationResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PharmacyGetStatusAndLocationResponse)
-	err := c.cc.Invoke(ctx, PharmacyService_GetStatusAndLocation_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *pharmacyServiceClient) GetActiveStatus(ctx context.Context, in *PharmacyGetActiveStatusRequest, opts ...grpc.CallOption) (*PharmacyGetActiveStatusResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PharmacyGetActiveStatusResponse)
-	err := c.cc.Invoke(ctx, PharmacyService_GetActiveStatus_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *pharmacyServiceClient) GetPharmacyByID(ctx context.Context, in *GetPharmacyByIDRequest, opts ...grpc.CallOption) (*GetPharmacyByIDResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetPharmacyByIDResponse)
-	err := c.cc.Invoke(ctx, PharmacyService_GetPharmacyByID_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -150,20 +110,20 @@ func (c *pharmacyServiceClient) UpdatePharmacy(ctx context.Context, in *UpdatePh
 	return out, nil
 }
 
-func (c *pharmacyServiceClient) UpdateProfilePicture(ctx context.Context, in *PharmacyUpdateProfilePictureRequest, opts ...grpc.CallOption) (*PharmacyUpdateProfilePictureResponse, error) {
+func (c *pharmacyServiceClient) UpdatePharmacyAvatar(ctx context.Context, in *UpdatePharmacyAvatarRequest, opts ...grpc.CallOption) (*UpdatePharmacyAvatarResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PharmacyUpdateProfilePictureResponse)
-	err := c.cc.Invoke(ctx, PharmacyService_UpdateProfilePicture_FullMethodName, in, out, cOpts...)
+	out := new(UpdatePharmacyAvatarResponse)
+	err := c.cc.Invoke(ctx, PharmacyService_UpdatePharmacyAvatar_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *pharmacyServiceClient) UpdateProfileBanner(ctx context.Context, in *PharmacyUpdateProfileBannerRequest, opts ...grpc.CallOption) (*PharmacyUpdateProfileBannerResponse, error) {
+func (c *pharmacyServiceClient) UpdatePharmacyBanner(ctx context.Context, in *UpdatePharmacyBannerRequest, opts ...grpc.CallOption) (*UpdatePharmacyBannerResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PharmacyUpdateProfileBannerResponse)
-	err := c.cc.Invoke(ctx, PharmacyService_UpdateProfileBanner_FullMethodName, in, out, cOpts...)
+	out := new(UpdatePharmacyBannerResponse)
+	err := c.cc.Invoke(ctx, PharmacyService_UpdatePharmacyBanner_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -180,22 +140,62 @@ func (c *pharmacyServiceClient) VerifyPharmacy(ctx context.Context, in *VerifyPh
 	return out, nil
 }
 
+func (c *pharmacyServiceClient) GetPharmacyID(ctx context.Context, in *GetPharmacyIDRequest, opts ...grpc.CallOption) (*GetPharmacyIDResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPharmacyIDResponse)
+	err := c.cc.Invoke(ctx, PharmacyService_GetPharmacyID_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *pharmacyServiceClient) GetPharmacyIDBySlug(ctx context.Context, in *GetPharmacyIDBySlugRequest, opts ...grpc.CallOption) (*GetPharmacyIDBySlugResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPharmacyIDBySlugResponse)
+	err := c.cc.Invoke(ctx, PharmacyService_GetPharmacyIDBySlug_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *pharmacyServiceClient) GetPharmacyStatus(ctx context.Context, in *GetPharmacyStatusRequest, opts ...grpc.CallOption) (*GetPharmacyStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPharmacyStatusResponse)
+	err := c.cc.Invoke(ctx, PharmacyService_GetPharmacyStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *pharmacyServiceClient) GetPharmacyStatusAndLocation(ctx context.Context, in *GetPharmacyStatusAndLocationRequest, opts ...grpc.CallOption) (*GetPharmacyStatusAndLocationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPharmacyStatusAndLocationResponse)
+	err := c.cc.Invoke(ctx, PharmacyService_GetPharmacyStatusAndLocation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PharmacyServiceServer is the server API for PharmacyService service.
 // All implementations must embed UnimplementedPharmacyServiceServer
 // for forward compatibility.
 type PharmacyServiceServer interface {
 	CreatePharmacy(context.Context, *CreatePharmacyRequest) (*CreatePharmacyResponse, error)
+	GetPharmacyBySlug(context.Context, *GetPharmacyBySlugRequest) (*GetPharmacyBySlugResponse, error)
 	GetMe(context.Context, *emptypb.Empty) (*PharmacyGetMeResponse, error)
-	GetID(context.Context, *PharmacyGetIDRequest) (*PharmacyGetIDResponse, error)
-	GetStatus(context.Context, *PharmacyGetStatusRequest) (*PharmacyGetStatusResponse, error)
-	GetStatusAndLocation(context.Context, *PharmacyGetStatusAndLocationRequest) (*PharmacyGetStatusAndLocationResponse, error)
-	GetActiveStatus(context.Context, *PharmacyGetActiveStatusRequest) (*PharmacyGetActiveStatusResponse, error)
-	GetPharmacyByID(context.Context, *GetPharmacyByIDRequest) (*GetPharmacyByIDResponse, error)
 	GetAllPharmacies(context.Context, *GetAllPharmaciesRequest) (*GetAllPharmaciesResponse, error)
 	UpdatePharmacy(context.Context, *UpdatePharmacyRequest) (*UpdatePharmacyResponse, error)
-	UpdateProfilePicture(context.Context, *PharmacyUpdateProfilePictureRequest) (*PharmacyUpdateProfilePictureResponse, error)
-	UpdateProfileBanner(context.Context, *PharmacyUpdateProfileBannerRequest) (*PharmacyUpdateProfileBannerResponse, error)
+	UpdatePharmacyAvatar(context.Context, *UpdatePharmacyAvatarRequest) (*UpdatePharmacyAvatarResponse, error)
+	UpdatePharmacyBanner(context.Context, *UpdatePharmacyBannerRequest) (*UpdatePharmacyBannerResponse, error)
 	VerifyPharmacy(context.Context, *VerifyPharmacyRequest) (*emptypb.Empty, error)
+	GetPharmacyID(context.Context, *GetPharmacyIDRequest) (*GetPharmacyIDResponse, error)
+	GetPharmacyIDBySlug(context.Context, *GetPharmacyIDBySlugRequest) (*GetPharmacyIDBySlugResponse, error)
+	GetPharmacyStatus(context.Context, *GetPharmacyStatusRequest) (*GetPharmacyStatusResponse, error)
+	GetPharmacyStatusAndLocation(context.Context, *GetPharmacyStatusAndLocationRequest) (*GetPharmacyStatusAndLocationResponse, error)
 	mustEmbedUnimplementedPharmacyServiceServer()
 }
 
@@ -209,23 +209,11 @@ type UnimplementedPharmacyServiceServer struct{}
 func (UnimplementedPharmacyServiceServer) CreatePharmacy(context.Context, *CreatePharmacyRequest) (*CreatePharmacyResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreatePharmacy not implemented")
 }
+func (UnimplementedPharmacyServiceServer) GetPharmacyBySlug(context.Context, *GetPharmacyBySlugRequest) (*GetPharmacyBySlugResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPharmacyBySlug not implemented")
+}
 func (UnimplementedPharmacyServiceServer) GetMe(context.Context, *emptypb.Empty) (*PharmacyGetMeResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetMe not implemented")
-}
-func (UnimplementedPharmacyServiceServer) GetID(context.Context, *PharmacyGetIDRequest) (*PharmacyGetIDResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetID not implemented")
-}
-func (UnimplementedPharmacyServiceServer) GetStatus(context.Context, *PharmacyGetStatusRequest) (*PharmacyGetStatusResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetStatus not implemented")
-}
-func (UnimplementedPharmacyServiceServer) GetStatusAndLocation(context.Context, *PharmacyGetStatusAndLocationRequest) (*PharmacyGetStatusAndLocationResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetStatusAndLocation not implemented")
-}
-func (UnimplementedPharmacyServiceServer) GetActiveStatus(context.Context, *PharmacyGetActiveStatusRequest) (*PharmacyGetActiveStatusResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetActiveStatus not implemented")
-}
-func (UnimplementedPharmacyServiceServer) GetPharmacyByID(context.Context, *GetPharmacyByIDRequest) (*GetPharmacyByIDResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetPharmacyByID not implemented")
 }
 func (UnimplementedPharmacyServiceServer) GetAllPharmacies(context.Context, *GetAllPharmaciesRequest) (*GetAllPharmaciesResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetAllPharmacies not implemented")
@@ -233,14 +221,26 @@ func (UnimplementedPharmacyServiceServer) GetAllPharmacies(context.Context, *Get
 func (UnimplementedPharmacyServiceServer) UpdatePharmacy(context.Context, *UpdatePharmacyRequest) (*UpdatePharmacyResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdatePharmacy not implemented")
 }
-func (UnimplementedPharmacyServiceServer) UpdateProfilePicture(context.Context, *PharmacyUpdateProfilePictureRequest) (*PharmacyUpdateProfilePictureResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method UpdateProfilePicture not implemented")
+func (UnimplementedPharmacyServiceServer) UpdatePharmacyAvatar(context.Context, *UpdatePharmacyAvatarRequest) (*UpdatePharmacyAvatarResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdatePharmacyAvatar not implemented")
 }
-func (UnimplementedPharmacyServiceServer) UpdateProfileBanner(context.Context, *PharmacyUpdateProfileBannerRequest) (*PharmacyUpdateProfileBannerResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method UpdateProfileBanner not implemented")
+func (UnimplementedPharmacyServiceServer) UpdatePharmacyBanner(context.Context, *UpdatePharmacyBannerRequest) (*UpdatePharmacyBannerResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdatePharmacyBanner not implemented")
 }
 func (UnimplementedPharmacyServiceServer) VerifyPharmacy(context.Context, *VerifyPharmacyRequest) (*emptypb.Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method VerifyPharmacy not implemented")
+}
+func (UnimplementedPharmacyServiceServer) GetPharmacyID(context.Context, *GetPharmacyIDRequest) (*GetPharmacyIDResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPharmacyID not implemented")
+}
+func (UnimplementedPharmacyServiceServer) GetPharmacyIDBySlug(context.Context, *GetPharmacyIDBySlugRequest) (*GetPharmacyIDBySlugResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPharmacyIDBySlug not implemented")
+}
+func (UnimplementedPharmacyServiceServer) GetPharmacyStatus(context.Context, *GetPharmacyStatusRequest) (*GetPharmacyStatusResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPharmacyStatus not implemented")
+}
+func (UnimplementedPharmacyServiceServer) GetPharmacyStatusAndLocation(context.Context, *GetPharmacyStatusAndLocationRequest) (*GetPharmacyStatusAndLocationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPharmacyStatusAndLocation not implemented")
 }
 func (UnimplementedPharmacyServiceServer) mustEmbedUnimplementedPharmacyServiceServer() {}
 func (UnimplementedPharmacyServiceServer) testEmbeddedByValue()                         {}
@@ -281,6 +281,24 @@ func _PharmacyService_CreatePharmacy_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PharmacyService_GetPharmacyBySlug_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPharmacyBySlugRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PharmacyServiceServer).GetPharmacyBySlug(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PharmacyService_GetPharmacyBySlug_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PharmacyServiceServer).GetPharmacyBySlug(ctx, req.(*GetPharmacyBySlugRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _PharmacyService_GetMe_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(emptypb.Empty)
 	if err := dec(in); err != nil {
@@ -295,96 +313,6 @@ func _PharmacyService_GetMe_Handler(srv interface{}, ctx context.Context, dec fu
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(PharmacyServiceServer).GetMe(ctx, req.(*emptypb.Empty))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _PharmacyService_GetID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PharmacyGetIDRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(PharmacyServiceServer).GetID(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: PharmacyService_GetID_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PharmacyServiceServer).GetID(ctx, req.(*PharmacyGetIDRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _PharmacyService_GetStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PharmacyGetStatusRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(PharmacyServiceServer).GetStatus(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: PharmacyService_GetStatus_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PharmacyServiceServer).GetStatus(ctx, req.(*PharmacyGetStatusRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _PharmacyService_GetStatusAndLocation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PharmacyGetStatusAndLocationRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(PharmacyServiceServer).GetStatusAndLocation(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: PharmacyService_GetStatusAndLocation_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PharmacyServiceServer).GetStatusAndLocation(ctx, req.(*PharmacyGetStatusAndLocationRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _PharmacyService_GetActiveStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PharmacyGetActiveStatusRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(PharmacyServiceServer).GetActiveStatus(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: PharmacyService_GetActiveStatus_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PharmacyServiceServer).GetActiveStatus(ctx, req.(*PharmacyGetActiveStatusRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _PharmacyService_GetPharmacyByID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetPharmacyByIDRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(PharmacyServiceServer).GetPharmacyByID(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: PharmacyService_GetPharmacyByID_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PharmacyServiceServer).GetPharmacyByID(ctx, req.(*GetPharmacyByIDRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -425,38 +353,38 @@ func _PharmacyService_UpdatePharmacy_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
-func _PharmacyService_UpdateProfilePicture_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PharmacyUpdateProfilePictureRequest)
+func _PharmacyService_UpdatePharmacyAvatar_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdatePharmacyAvatarRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(PharmacyServiceServer).UpdateProfilePicture(ctx, in)
+		return srv.(PharmacyServiceServer).UpdatePharmacyAvatar(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: PharmacyService_UpdateProfilePicture_FullMethodName,
+		FullMethod: PharmacyService_UpdatePharmacyAvatar_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PharmacyServiceServer).UpdateProfilePicture(ctx, req.(*PharmacyUpdateProfilePictureRequest))
+		return srv.(PharmacyServiceServer).UpdatePharmacyAvatar(ctx, req.(*UpdatePharmacyAvatarRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _PharmacyService_UpdateProfileBanner_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PharmacyUpdateProfileBannerRequest)
+func _PharmacyService_UpdatePharmacyBanner_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdatePharmacyBannerRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(PharmacyServiceServer).UpdateProfileBanner(ctx, in)
+		return srv.(PharmacyServiceServer).UpdatePharmacyBanner(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: PharmacyService_UpdateProfileBanner_FullMethodName,
+		FullMethod: PharmacyService_UpdatePharmacyBanner_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PharmacyServiceServer).UpdateProfileBanner(ctx, req.(*PharmacyUpdateProfileBannerRequest))
+		return srv.(PharmacyServiceServer).UpdatePharmacyBanner(ctx, req.(*UpdatePharmacyBannerRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -479,6 +407,78 @@ func _PharmacyService_VerifyPharmacy_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PharmacyService_GetPharmacyID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPharmacyIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PharmacyServiceServer).GetPharmacyID(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PharmacyService_GetPharmacyID_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PharmacyServiceServer).GetPharmacyID(ctx, req.(*GetPharmacyIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PharmacyService_GetPharmacyIDBySlug_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPharmacyIDBySlugRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PharmacyServiceServer).GetPharmacyIDBySlug(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PharmacyService_GetPharmacyIDBySlug_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PharmacyServiceServer).GetPharmacyIDBySlug(ctx, req.(*GetPharmacyIDBySlugRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PharmacyService_GetPharmacyStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPharmacyStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PharmacyServiceServer).GetPharmacyStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PharmacyService_GetPharmacyStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PharmacyServiceServer).GetPharmacyStatus(ctx, req.(*GetPharmacyStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PharmacyService_GetPharmacyStatusAndLocation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPharmacyStatusAndLocationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PharmacyServiceServer).GetPharmacyStatusAndLocation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PharmacyService_GetPharmacyStatusAndLocation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PharmacyServiceServer).GetPharmacyStatusAndLocation(ctx, req.(*GetPharmacyStatusAndLocationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PharmacyService_ServiceDesc is the grpc.ServiceDesc for PharmacyService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -491,28 +491,12 @@ var PharmacyService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _PharmacyService_CreatePharmacy_Handler,
 		},
 		{
+			MethodName: "GetPharmacyBySlug",
+			Handler:    _PharmacyService_GetPharmacyBySlug_Handler,
+		},
+		{
 			MethodName: "GetMe",
 			Handler:    _PharmacyService_GetMe_Handler,
-		},
-		{
-			MethodName: "GetID",
-			Handler:    _PharmacyService_GetID_Handler,
-		},
-		{
-			MethodName: "GetStatus",
-			Handler:    _PharmacyService_GetStatus_Handler,
-		},
-		{
-			MethodName: "GetStatusAndLocation",
-			Handler:    _PharmacyService_GetStatusAndLocation_Handler,
-		},
-		{
-			MethodName: "GetActiveStatus",
-			Handler:    _PharmacyService_GetActiveStatus_Handler,
-		},
-		{
-			MethodName: "GetPharmacyByID",
-			Handler:    _PharmacyService_GetPharmacyByID_Handler,
 		},
 		{
 			MethodName: "GetAllPharmacies",
@@ -523,16 +507,32 @@ var PharmacyService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _PharmacyService_UpdatePharmacy_Handler,
 		},
 		{
-			MethodName: "UpdateProfilePicture",
-			Handler:    _PharmacyService_UpdateProfilePicture_Handler,
+			MethodName: "UpdatePharmacyAvatar",
+			Handler:    _PharmacyService_UpdatePharmacyAvatar_Handler,
 		},
 		{
-			MethodName: "UpdateProfileBanner",
-			Handler:    _PharmacyService_UpdateProfileBanner_Handler,
+			MethodName: "UpdatePharmacyBanner",
+			Handler:    _PharmacyService_UpdatePharmacyBanner_Handler,
 		},
 		{
 			MethodName: "VerifyPharmacy",
 			Handler:    _PharmacyService_VerifyPharmacy_Handler,
+		},
+		{
+			MethodName: "GetPharmacyID",
+			Handler:    _PharmacyService_GetPharmacyID_Handler,
+		},
+		{
+			MethodName: "GetPharmacyIDBySlug",
+			Handler:    _PharmacyService_GetPharmacyIDBySlug_Handler,
+		},
+		{
+			MethodName: "GetPharmacyStatus",
+			Handler:    _PharmacyService_GetPharmacyStatus_Handler,
+		},
+		{
+			MethodName: "GetPharmacyStatusAndLocation",
+			Handler:    _PharmacyService_GetPharmacyStatusAndLocation_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
