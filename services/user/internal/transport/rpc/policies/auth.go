@@ -1,40 +1,18 @@
 package policies
 
-type AuthPolicy struct {
-	authenticated bool
-	verified      bool
-	roles         map[string]struct{}
-}
+import "github.com/ritchieridanko/apotekly/services/shared/libs/authorizer"
 
-func (p *AuthPolicy) MustBeAuthenticated() bool {
-	return p.authenticated
-}
-
-func (p *AuthPolicy) MustBeVerified() bool {
-	return p.verified
-}
-
-func (p *AuthPolicy) RequireRole() bool {
-	return len(p.roles) > 0
-}
-
-func (p *AuthPolicy) IsRoleAuthorized(role string) bool {
-	_, exists := p.roles[role]
-	return exists
-}
-
-var AuthPolicies map[string]AuthPolicy = map[string]AuthPolicy{
+var Auth map[string]*authorizer.Authorizer = map[string]*authorizer.Authorizer{
 	// User
-	"/user.v1.UserService/CreateUser":           {authenticated: true},
-	"/user.v1.UserService/GetMe":                {authenticated: true},
-	"/user.v1.UserService/UpdateUser":           {authenticated: true},
-	"/user.v1.UserService/UpdateProfilePicture": {authenticated: true},
-	"/user.v1.UserService/UpdateProfileBanner":  {authenticated: true},
+	"/user.v1.UserService/CreateUser":       authorizer.NewAuthorizer(authorizer.AuthRequired, false),
+	"/user.v1.UserService/GetMe":            authorizer.NewAuthorizer(authorizer.AuthRequired, false),
+	"/user.v1.UserService/UpdateUser":       authorizer.NewAuthorizer(authorizer.AuthRequired, false),
+	"/user.v1.UserService/UpdateUserAvatar": authorizer.NewAuthorizer(authorizer.AuthRequired, false),
 
 	// Address
-	"/user.v1.AddressService/CreateAddress":     {authenticated: true},
-	"/user.v1.AddressService/GetAllAddresses":   {authenticated: true},
-	"/user.v1.AddressService/UpdateAddress":     {authenticated: true},
-	"/user.v1.AddressService/DeleteAddress":     {authenticated: true},
-	"/user.v1.AddressService/SetPrimaryAddress": {authenticated: true},
+	"/user.v1.AddressService/CreateAddress":     authorizer.NewAuthorizer(authorizer.AuthRequired, false),
+	"/user.v1.AddressService/GetAllAddresses":   authorizer.NewAuthorizer(authorizer.AuthRequired, false),
+	"/user.v1.AddressService/UpdateAddress":     authorizer.NewAuthorizer(authorizer.AuthRequired, false),
+	"/user.v1.AddressService/SetPrimaryAddress": authorizer.NewAuthorizer(authorizer.AuthRequired, false),
+	"/user.v1.AddressService/DeleteAddress":     authorizer.NewAuthorizer(authorizer.AuthRequired, false),
 }

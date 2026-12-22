@@ -9,49 +9,48 @@ import (
 	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/storage"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/validator"
 	"github.com/ritchieridanko/apotekly/services/user/internal/models"
 	"github.com/ritchieridanko/apotekly/services/user/internal/repositories"
-	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type UserUsecase interface {
 	CreateUser(ctx context.Context, req *models.CreateUserReq) (u *models.User, err *ce.Error)
+	GetUserID(ctx context.Context, authID uint64) (userID uuid.UUID, err *ce.Error)
 	GetMe(ctx context.Context) (u *models.User, err *ce.Error)
-	GetID(ctx context.Context, authID uint64) (userID uuid.UUID, err *ce.Error)
 	UpdateUser(ctx context.Context, req *models.UpdateUserReq) (u *models.User, err *ce.Error)
-	UpdateProfilePicture(ctx context.Context, profilePictureURL string) (u *models.User, err *ce.Error)
-	UpdateProfileBanner(ctx context.Context, profileBannerURL string) (u *models.User, err *ce.Error)
+	UpdateUserAvatar(ctx context.Context, avatarURL string) (u *models.User, err *ce.Error)
 }
 
 type userUsecase struct {
-	appName   string
 	ur        repositories.UserRepository
 	storage   *storage.Storage
 	validator *validator.Validator
 	logger    *logger.Logger
+	tracer    trace.Tracer
 }
 
 func NewUserUsecase(
-	appName string,
 	ur repositories.UserRepository,
 	s *storage.Storage,
 	v *validator.Validator,
 	l *logger.Logger,
+	t trace.Tracer,
 ) UserUsecase {
 	return &userUsecase{
-		appName:   appName,
 		ur:        ur,
 		storage:   s,
 		validator: v,
 		logger:    l,
+		tracer:    t,
 	}
 }
 
 func (u *userUsecase) CreateUser(ctx context.Context, req *models.CreateUserReq) (*models.User, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "user.usecase.CreateUser")
+	ctx, span := u.tracer.Start(ctx, "CreateUser", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -94,7 +93,6 @@ func (u *userUsecase) CreateUser(ctx context.Context, req *models.CreateUserReq)
 	user, err := u.ur.Create(
 		ctx,
 		&models.CreateUser{
-			ID:        utils.MustGenerateUUIDv7(),
 			AuthID:    authCtx.AuthID,
 			Name:      name,
 			Sex:       sex,
@@ -109,8 +107,15 @@ func (u *userUsecase) CreateUser(ctx context.Context, req *models.CreateUserReq)
 	return user, nil
 }
 
+func (u *userUsecase) GetUserID(ctx context.Context, authID uint64) (uuid.UUID, *ce.Error) {
+	ctx, span := u.tracer.Start(ctx, "GetUserID", constants.TraceAttrUsecase)
+	defer span.End()
+
+	return u.ur.GetID(ctx, authID)
+}
+
 func (u *userUsecase) GetMe(ctx context.Context) (*models.User, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "user.usecase.GetMe")
+	ctx, span := u.tracer.Start(ctx, "UserGetMe", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -129,15 +134,21 @@ func (u *userUsecase) GetMe(ctx context.Context) (*models.User, *ce.Error) {
 	if err != nil {
 		return nil, err.Append(authIDField)
 	}
+	if user.AvatarKey != nil {
+		// Avatar URL Building
+		url, err := u.storage.BuildImageURL(*user.AvatarKey)
+		if err != nil {
+			return nil, ce.NewError(ce.CodeStorageURLBuildingFailed, ce.MsgInternalServer, err)
+		}
+
+		user.AvatarURL = &url
+	}
+
 	return user, nil
 }
 
-func (u *userUsecase) GetID(ctx context.Context, authID uint64) (uuid.UUID, *ce.Error) {
-	return u.ur.GetID(ctx, authID)
-}
-
 func (u *userUsecase) UpdateUser(ctx context.Context, req *models.UpdateUserReq) (*models.User, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "user.usecase.UpdateUser")
+	ctx, span := u.tracer.Start(ctx, "UpdateUser", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -192,12 +203,21 @@ func (u *userUsecase) UpdateUser(ctx context.Context, req *models.UpdateUserReq)
 	if err != nil {
 		return nil, err.Append(authIDField)
 	}
+	if user.AvatarKey != nil {
+		// Avatar URL Building
+		url, err := u.storage.BuildImageURL(*user.AvatarKey)
+		if err != nil {
+			return nil, ce.NewError(ce.CodeStorageURLBuildingFailed, ce.MsgInternalServer, err)
+		}
+
+		user.AvatarURL = &url
+	}
 
 	return user, nil
 }
 
-func (u *userUsecase) UpdateProfilePicture(ctx context.Context, profilePictureURL string) (*models.User, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "user.usecase.UpdateProfilePicture")
+func (u *userUsecase) UpdateUserAvatar(ctx context.Context, avatarURL string) (*models.User, *ce.Error) {
+	ctx, span := u.tracer.Start(ctx, "UpdateUserAvatar", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -212,7 +232,7 @@ func (u *userUsecase) UpdateProfilePicture(ctx context.Context, profilePictureUR
 	authIDField := logger.NewField("auth_id", authCtx.AuthID)
 
 	// Data Normalization
-	url := strings.TrimSpace(profilePictureURL)
+	url := strings.TrimSpace(avatarURL)
 
 	// Data Validation
 	if ok, why := u.validator.StorageURL(url); !ok {
@@ -240,7 +260,7 @@ func (u *userUsecase) UpdateProfilePicture(ctx context.Context, profilePictureUR
 	res, renameErr := u.storage.Rename(
 		ctx,
 		publicID,
-		"users/profile_pictures/"+userID.String(),
+		"users/avatars/"+userID.String(),
 		true,
 		true,
 	)
@@ -253,88 +273,19 @@ func (u *userUsecase) UpdateProfilePicture(ctx context.Context, profilePictureUR
 		)
 	}
 
-	// User Update
-	user, err := u.ur.Update(
-		ctx,
-		authCtx.AuthID,
-		&models.UpdateUser{
-			ProfilePicture: &res.SecureURL,
-		},
-	)
+	// User Avatar Update
+	user, err := u.ur.UpdateAvatarKey(ctx, authCtx.AuthID, res.PublicID)
 	if err != nil {
 		return nil, err.Append(authIDField)
 	}
+	if user.AvatarKey != nil {
+		// Avatar URL Building
+		url, err := u.storage.BuildImageURL(*user.AvatarKey)
+		if err != nil {
+			return nil, ce.NewError(ce.CodeStorageURLBuildingFailed, ce.MsgInternalServer, err)
+		}
 
-	return user, nil
-}
-
-func (u *userUsecase) UpdateProfileBanner(ctx context.Context, profileBannerURL string) (*models.User, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "user.usecase.UpdateProfileBanner")
-	defer span.End()
-
-	authCtx := utils.CtxAuth(ctx)
-	if authCtx == nil {
-		return nil, ce.NewError(
-			ce.CodeMissingContextValue,
-			ce.MsgInternalServer,
-			errors.New("auth missing from context"),
-		)
-	}
-
-	authIDField := logger.NewField("auth_id", authCtx.AuthID)
-
-	// Data Normalization
-	url := strings.TrimSpace(profileBannerURL)
-
-	// Data Validation
-	if ok, why := u.validator.StorageURL(url); !ok {
-		return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
-	}
-
-	// User ID Fetching
-	userID, err := u.ur.GetID(ctx, authCtx.AuthID)
-	if err != nil {
-		return nil, err.Append(authIDField)
-	}
-
-	// URL Public ID Extraction
-	publicID, extErr := u.storage.ExtractPublicID(url, constants.StorageFilePathTempImages)
-	if extErr != nil {
-		return nil, ce.NewError(
-			ce.CodeInvalidPayload,
-			ce.MsgInvalidPayload,
-			extErr,
-			authIDField,
-		)
-	}
-
-	// Image File Renaming
-	res, renameErr := u.storage.Rename(
-		ctx,
-		publicID,
-		"users/profile_banners/"+userID.String(),
-		true,
-		true,
-	)
-	if renameErr != nil {
-		return nil, ce.NewError(
-			ce.CodeStorageFileRenamingFailed,
-			ce.MsgInternalServer,
-			renameErr,
-			authIDField,
-		)
-	}
-
-	// User Update
-	user, err := u.ur.Update(
-		ctx,
-		authCtx.AuthID,
-		&models.UpdateUser{
-			ProfileBanner: &res.SecureURL,
-		},
-	)
-	if err != nil {
-		return nil, err.Append(authIDField)
+		user.AvatarURL = &url
 	}
 
 	return user, nil

@@ -8,20 +8,17 @@ import (
 
 type (
 	User struct {
-		ID             uuid.UUID
-		AuthID         uint64
-		Name           string
-		Sex            *string
-		Birthdate      *time.Time
-		Phone          *string
-		ProfilePicture *string
-		ProfileBanner  *string
-		CreatedAt      time.Time
-		UpdatedAt      time.Time
+		ID        uuid.UUID
+		Name      string
+		Sex       *string
+		Birthdate *time.Time
+		Phone     *string
+		AvatarKey *string
+		AvatarURL *string
+		CreatedAt time.Time
 	}
 
 	CreateUser struct {
-		ID        uuid.UUID
 		AuthID    uint64
 		Name      string
 		Sex       *string
@@ -30,11 +27,9 @@ type (
 	}
 
 	UpdateUser struct {
-		Name           *string
-		Sex            *string
-		Birthdate      *time.Time
-		Phone          *string
-		ProfilePicture *string
-		ProfileBanner  *string
+		Name      *string
+		Sex       *string
+		Birthdate *time.Time
+		Phone     *string
 	}
 )

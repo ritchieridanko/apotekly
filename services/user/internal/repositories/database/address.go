@@ -7,30 +7,36 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	db "github.com/ritchieridanko/apotekly/services/shared/infra/database"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
 	"github.com/ritchieridanko/apotekly/services/user/internal/models"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type AddressDatabase interface {
 	Create(ctx context.Context, data *models.CreateAddress) (a *models.Address, err *ce.Error)
-	GetPrimaryLocation(ctx context.Context, authID uint64) (lat, lon float64, err *ce.Error)
+	GetPrimaryLocation(ctx context.Context, authID uint64) (location string, err *ce.Error)
 	GetAll(ctx context.Context, params *models.GetAllAddresses) (as []models.Address, total int64, err *ce.Error)
 	Update(ctx context.Context, params *models.UpdateAddressP, data *models.UpdateAddressD) (a *models.Address, err *ce.Error)
-	Delete(ctx context.Context, params *models.DeleteAddress) (err *ce.Error)
 	SetPrimary(ctx context.Context, params *models.SetPrimaryAddress) (a *models.Address, err *ce.Error)
 	UnsetPrimary(ctx context.Context, authID uint64) (a *models.Address, err *ce.Error)
+	Delete(ctx context.Context, params *models.DeleteAddress) (err *ce.Error)
 }
 
 type addressDatabase struct {
 	database *db.Database
+	tracer   trace.Tracer
 }
 
-func NewAddressDatabase(db *db.Database) AddressDatabase {
-	return &addressDatabase{database: db}
+func NewAddressDatabase(db *db.Database, t trace.Tracer) AddressDatabase {
+	return &addressDatabase{database: db, tracer: t}
 }
 
 func (d *addressDatabase) Create(ctx context.Context, data *models.CreateAddress) (*models.Address, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "CreateAddress", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		INSERT INTO addresses (
 			auth_id, label, recipient, phone, notes, is_primary, country,
@@ -44,11 +50,11 @@ func (d *addressDatabase) Create(ctx context.Context, data *models.CreateAddress
 		RETURNING
 			id, label, recipient, phone, notes, is_primary, country,
 			subdivision_1, subdivision_2, subdivision_3, subdivision_4,
-			street, postal_code, latitude, longitude, created_at, updated_at
+			street, postal_code, latitude, longitude
 	`
 
 	var a models.Address
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		data.AuthID,
 		data.Label,
@@ -81,8 +87,6 @@ func (d *addressDatabase) Create(ctx context.Context, data *models.CreateAddress
 		&a.PostalCode,
 		&a.Latitude,
 		&a.Longitude,
-		&a.CreatedAt,
-		&a.UpdatedAt,
 	)
 	if err != nil {
 		return nil, ce.NewError(
@@ -95,45 +99,51 @@ func (d *addressDatabase) Create(ctx context.Context, data *models.CreateAddress
 	return &a, nil
 }
 
-func (d *addressDatabase) GetPrimaryLocation(ctx context.Context, authID uint64) (float64, float64, *ce.Error) {
-	query := "SELECT latitude, longitude FROM addresses WHERE auth_id = $1 AND is_primary = TRUE"
+func (d *addressDatabase) GetPrimaryLocation(ctx context.Context, authID uint64) (string, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetPrimaryAddressLocation", constants.TraceAttrDatabase)
+	defer span.End()
+
+	query := "SELECT ST_AsText(location) FROM addresses WHERE auth_id = $1 AND is_primary = TRUE"
 	if d.database.WithinTx(ctx) {
 		query += " FOR UPDATE"
 	}
 
-	var lat, lon float64
-	err := d.database.Query(
+	var location string
+	err := d.database.QueryOne(
 		ctx, query,
 		authID,
 	).Scan(
-		&lat,
-		&lon,
+		&location,
 	)
 	if err != nil {
-		wrappedErr := fmt.Errorf("failed to get primary location: %w", err)
+		wrappedErr := fmt.Errorf("failed to get primary address location: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
-			return 0, 0, ce.NewError(
+			return "", ce.NewError(
 				ce.CodeAddressNotFound,
 				ce.MsgAddressNotFound,
 				wrappedErr,
 			)
 		}
-		return 0, 0, ce.NewError(
+		return "", ce.NewError(
 			ce.CodeDBQueryExec,
 			ce.MsgInternalServer,
 			wrappedErr,
 		)
 	}
 
-	return lat, lon, nil
+	return location, nil
 }
 
 func (d *addressDatabase) GetAll(ctx context.Context, params *models.GetAllAddresses) ([]models.Address, int64, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "GetAllAddresses", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		SELECT
 			id, label, recipient, phone, notes, is_primary, country,
 			subdivision_1, subdivision_2, subdivision_3, subdivision_4,
-			street, postal_code, latitude, longitude, created_at, updated_at,
+			street, postal_code, latitude, longitude,
 
 			COUNT(*) OVER() AS total
 		FROM
@@ -153,7 +163,7 @@ func (d *addressDatabase) GetAll(ctx context.Context, params *models.GetAllAddre
 	rows, err := d.database.QueryAll(
 		ctx, query,
 		params.AuthID,
-		params.PageSize,
+		params.Size,
 		params.Offset(),
 	)
 	if err != nil {
@@ -166,7 +176,7 @@ func (d *addressDatabase) GetAll(ctx context.Context, params *models.GetAllAddre
 	defer rows.Close()
 
 	var total int64
-	as := make([]models.Address, 0, params.PageSize)
+	as := make([]models.Address, 0, params.Size)
 
 	for rows.Next() {
 		var a models.Address
@@ -186,8 +196,6 @@ func (d *addressDatabase) GetAll(ctx context.Context, params *models.GetAllAddre
 			&a.PostalCode,
 			&a.Latitude,
 			&a.Longitude,
-			&a.CreatedAt,
-			&a.UpdatedAt,
 			&total,
 		)
 		if err != nil {
@@ -208,7 +216,7 @@ func (d *addressDatabase) GetAll(ctx context.Context, params *models.GetAllAddre
 		)
 	}
 	if len(as) == 0 {
-		err := d.database.Query(
+		err := d.database.QueryOne(
 			ctx,
 			"SELECT COUNT(*) FROM addresses WHERE auth_id = $1",
 			params.AuthID,
@@ -228,6 +236,9 @@ func (d *addressDatabase) GetAll(ctx context.Context, params *models.GetAllAddre
 }
 
 func (d *addressDatabase) Update(ctx context.Context, params *models.UpdateAddressP, data *models.UpdateAddressD) (*models.Address, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "UpdateAddress", constants.TraceAttrDatabase)
+	defer span.End()
+
 	setClauses := []string{}
 	args := []any{}
 	argPos := 1
@@ -294,15 +305,17 @@ func (d *addressDatabase) Update(ctx context.Context, params *models.UpdateAddre
 			"longitude = $"+strconv.Itoa(argPos+1),
 			"location = ST_SetSRID(ST_MakePoint($"+strconv.Itoa(argPos+1)+", $"+strconv.Itoa(argPos)+"), 4326)",
 		)
+
 		args = append(args, *data.Latitude, *data.Longitude)
 		argPos += 2
 	}
 	if len(setClauses) == 0 {
-		return nil, ce.NewError(ce.CodeInvalidPayload, ce.MsgInvalidPayload, nil)
+		return nil, ce.NewError(ce.CodeNoUpdatedFieldsProvided, ce.MsgNoUpdatedFieldsProvided, nil)
 	}
 
 	setClauses = append(setClauses, "updated_at = NOW()")
 	args = append(args, params.AddressID, params.AuthID)
+
 	query := fmt.Sprintf(
 		`
 			UPDATE
@@ -315,13 +328,13 @@ func (d *addressDatabase) Update(ctx context.Context, params *models.UpdateAddre
 			RETURNING
 				id, label, recipient, phone, notes, is_primary, country,
 				subdivision_1, subdivision_2, subdivision_3, subdivision_4,
-				street, postal_code, latitude, longitude, created_at, updated_at
+				street, postal_code, latitude, longitude
 		`,
 		strings.Join(setClauses, ", "), argPos, argPos+1,
 	)
 
 	var a models.Address
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		args...,
 	).Scan(
@@ -340,11 +353,10 @@ func (d *addressDatabase) Update(ctx context.Context, params *models.UpdateAddre
 		&a.PostalCode,
 		&a.Latitude,
 		&a.Longitude,
-		&a.CreatedAt,
-		&a.UpdatedAt,
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to update address: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return nil, ce.NewError(
 				ce.CodeAddressNotFound,
@@ -362,34 +374,10 @@ func (d *addressDatabase) Update(ctx context.Context, params *models.UpdateAddre
 	return &a, nil
 }
 
-func (d *addressDatabase) Delete(ctx context.Context, params *models.DeleteAddress) *ce.Error {
-	query := "DELETE FROM addresses WHERE id = $1 AND auth_id = $2"
-
-	err := d.database.Execute(
-		ctx, query,
-		params.AddressID,
-		params.AuthID,
-	)
-	if err != nil {
-		wrappedErr := fmt.Errorf("failed to delete address: %w", err)
-		if errors.Is(err, ce.ErrDBAffectNoRows) {
-			return ce.NewError(
-				ce.CodeAddressNotFound,
-				ce.MsgAddressNotFound,
-				wrappedErr,
-			)
-		}
-		return ce.NewError(
-			ce.CodeDBQueryExec,
-			ce.MsgInternalServer,
-			wrappedErr,
-		)
-	}
-
-	return nil
-}
-
 func (d *addressDatabase) SetPrimary(ctx context.Context, params *models.SetPrimaryAddress) (*models.Address, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "SetPrimaryAddress", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		UPDATE
 			addresses
@@ -402,11 +390,11 @@ func (d *addressDatabase) SetPrimary(ctx context.Context, params *models.SetPrim
 		RETURNING
 			id, label, recipient, phone, notes, is_primary, country,
 			subdivision_1, subdivision_2, subdivision_3, subdivision_4,
-			street, postal_code, latitude, longitude, created_at, updated_at
+			street, postal_code, latitude, longitude
 	`
 
 	var a models.Address
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		params.AddressID,
 		params.AuthID,
@@ -426,11 +414,10 @@ func (d *addressDatabase) SetPrimary(ctx context.Context, params *models.SetPrim
 		&a.PostalCode,
 		&a.Latitude,
 		&a.Longitude,
-		&a.CreatedAt,
-		&a.UpdatedAt,
 	)
 	if err != nil {
 		wrappedErr := fmt.Errorf("failed to set primary address: %w", err)
+
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
 			return nil, ce.NewError(
 				ce.CodeAddressNotFound,
@@ -449,6 +436,9 @@ func (d *addressDatabase) SetPrimary(ctx context.Context, params *models.SetPrim
 }
 
 func (d *addressDatabase) UnsetPrimary(ctx context.Context, authID uint64) (*models.Address, *ce.Error) {
+	ctx, span := d.tracer.Start(ctx, "UnsetPrimaryAddress", constants.TraceAttrDatabase)
+	defer span.End()
+
 	query := `
 		UPDATE
 			addresses
@@ -461,11 +451,11 @@ func (d *addressDatabase) UnsetPrimary(ctx context.Context, authID uint64) (*mod
 		RETURNING
 			id, label, recipient, phone, notes, is_primary, country,
 			subdivision_1, subdivision_2, subdivision_3, subdivision_4,
-			street, postal_code, latitude, longitude, created_at, updated_at
+			street, postal_code, latitude, longitude
 	`
 
 	var a models.Address
-	err := d.database.Query(
+	err := d.database.QueryOne(
 		ctx, query,
 		authID,
 	).Scan(
@@ -484,8 +474,6 @@ func (d *addressDatabase) UnsetPrimary(ctx context.Context, authID uint64) (*mod
 		&a.PostalCode,
 		&a.Latitude,
 		&a.Longitude,
-		&a.CreatedAt,
-		&a.UpdatedAt,
 	)
 	if err != nil {
 		if errors.Is(err, ce.ErrDBQueryNoRows) {
@@ -499,4 +487,35 @@ func (d *addressDatabase) UnsetPrimary(ctx context.Context, authID uint64) (*mod
 	}
 
 	return &a, nil
+}
+
+func (d *addressDatabase) Delete(ctx context.Context, params *models.DeleteAddress) *ce.Error {
+	ctx, span := d.tracer.Start(ctx, "DeleteAddress", constants.TraceAttrDatabase)
+	defer span.End()
+
+	query := "DELETE FROM addresses WHERE id = $1 AND auth_id = $2"
+
+	err := d.database.Execute(
+		ctx, query,
+		params.AddressID,
+		params.AuthID,
+	)
+	if err != nil {
+		wrappedErr := fmt.Errorf("failed to delete address: %w", err)
+
+		if errors.Is(err, ce.ErrDBAffectNoRows) {
+			return ce.NewError(
+				ce.CodeAddressNotFound,
+				ce.MsgAddressNotFound,
+				wrappedErr,
+			)
+		}
+		return ce.NewError(
+			ce.CodeDBQueryExec,
+			ce.MsgInternalServer,
+			wrappedErr,
+		)
+	}
+
+	return nil
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/ritchieridanko/apotekly/services/shared/contract/apis/v1"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 	"github.com/ritchieridanko/apotekly/services/user/internal/models"
 	"github.com/ritchieridanko/apotekly/services/user/internal/usecases"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -42,17 +42,8 @@ func (h *AddressHandler) CreateAddress(ctx context.Context, req *apis.CreateAddr
 	if err != nil {
 		return nil, err
 	}
-	return &apis.CreateAddressResponse{Address: h.toAddress(a)}, nil
-}
-
-func (h *AddressHandler) GetPrimaryLocation(ctx context.Context, req *apis.AddressGetPrimaryLocationRequest) (*apis.AddressGetPrimaryLocationResponse, error) {
-	lat, lon, err := h.au.GetPrimaryLocation(ctx, req.GetAuthId())
-	if err != nil {
-		return nil, err
-	}
-	return &apis.AddressGetPrimaryLocationResponse{
-		Latitude:  lat,
-		Longitude: lon,
+	return &apis.CreateAddressResponse{
+		Address: h.toAddress(a),
 	}, nil
 }
 
@@ -61,8 +52,8 @@ func (h *AddressHandler) GetAllAddresses(ctx context.Context, req *apis.GetAllAd
 		ctx,
 		&models.GetAllAddressesReq{
 			OffsetPagination: utils.OffsetPagination{
-				Page:     int(req.GetPage()),
-				PageSize: int(req.GetPageSize()),
+				Page: int(req.GetPage()),
+				Size: int(req.GetSize()),
 			},
 		},
 	)
@@ -104,7 +95,19 @@ func (h *AddressHandler) UpdateAddress(ctx context.Context, req *apis.UpdateAddr
 	if err != nil {
 		return nil, err
 	}
-	return &apis.UpdateAddressResponse{Address: h.toAddress(a)}, nil
+	return &apis.UpdateAddressResponse{
+		Address: h.toAddress(a),
+	}, nil
+}
+
+func (h *AddressHandler) SetPrimaryAddress(ctx context.Context, req *apis.SetPrimaryAddressRequest) (*apis.SetPrimaryAddressResponse, error) {
+	a, err := h.au.SetPrimaryAddress(ctx, req.GetAddressId())
+	if err != nil {
+		return nil, err
+	}
+	return &apis.SetPrimaryAddressResponse{
+		Address: h.toAddress(a),
+	}, nil
 }
 
 func (h *AddressHandler) DeleteAddress(ctx context.Context, req *apis.DeleteAddressRequest) (*emptypb.Empty, error) {
@@ -114,12 +117,14 @@ func (h *AddressHandler) DeleteAddress(ctx context.Context, req *apis.DeleteAddr
 	return &emptypb.Empty{}, nil
 }
 
-func (h *AddressHandler) SetPrimaryAddress(ctx context.Context, req *apis.SetPrimaryAddressRequest) (*apis.SetPrimaryAddressResponse, error) {
-	a, err := h.au.SetPrimaryAddress(ctx, req.GetAddressId())
+func (h *AddressHandler) GetPrimaryAddressLocation(ctx context.Context, req *apis.GetPrimaryAddressLocationRequest) (*apis.GetPrimaryAddressLocationResponse, error) {
+	location, err := h.au.GetPrimaryAddressLocation(ctx, req.GetAuthId())
 	if err != nil {
 		return nil, err
 	}
-	return &apis.SetPrimaryAddressResponse{Address: h.toAddress(a)}, nil
+	return &apis.GetPrimaryAddressLocationResponse{
+		Location: location,
+	}, nil
 }
 
 func (h *AddressHandler) toAddress(a *models.Address) *apis.Address {
@@ -142,7 +147,5 @@ func (h *AddressHandler) toAddress(a *models.Address) *apis.Address {
 		PostalCode:    a.PostalCode,
 		Latitude:      a.Latitude,
 		Longitude:     a.Longitude,
-		CreatedAt:     utils.ToTimestamp(&a.CreatedAt),
-		UpdatedAt:     utils.ToTimestamp(&a.UpdatedAt),
 	}
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/ritchieridanko/apotekly/services/shared/contract/apis/v1"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 	"github.com/ritchieridanko/apotekly/services/user/internal/models"
 	"github.com/ritchieridanko/apotekly/services/user/internal/usecases"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -32,7 +32,9 @@ func (h *UserHandler) CreateUser(ctx context.Context, req *apis.CreateUserReques
 	if err != nil {
 		return nil, err
 	}
-	return &apis.CreateUserResponse{User: h.toUser(u)}, nil
+	return &apis.CreateUserResponse{
+		User: h.toUser(u),
+	}, nil
 }
 
 func (h *UserHandler) GetMe(ctx context.Context, req *emptypb.Empty) (*apis.UserGetMeResponse, error) {
@@ -40,15 +42,9 @@ func (h *UserHandler) GetMe(ctx context.Context, req *emptypb.Empty) (*apis.User
 	if err != nil {
 		return nil, err
 	}
-	return &apis.UserGetMeResponse{User: h.toUser(u)}, nil
-}
-
-func (h *UserHandler) GetID(ctx context.Context, req *apis.UserGetIDRequest) (*apis.UserGetIDResponse, error) {
-	userID, err := h.uu.GetID(ctx, req.GetAuthId())
-	if err != nil {
-		return nil, err
-	}
-	return &apis.UserGetIDResponse{UserId: userID.String()}, nil
+	return &apis.UserGetMeResponse{
+		User: h.toUser(u),
+	}, nil
 }
 
 func (h *UserHandler) UpdateUser(ctx context.Context, req *apis.UpdateUserRequest) (*apis.UpdateUserResponse, error) {
@@ -64,23 +60,29 @@ func (h *UserHandler) UpdateUser(ctx context.Context, req *apis.UpdateUserReques
 	if err != nil {
 		return nil, err
 	}
-	return &apis.UpdateUserResponse{User: h.toUser(u)}, nil
+	return &apis.UpdateUserResponse{
+		User: h.toUser(u),
+	}, nil
 }
 
-func (h *UserHandler) UpdateProfilePicture(ctx context.Context, req *apis.UserUpdateProfilePictureRequest) (*apis.UserUpdateProfilePictureResponse, error) {
-	u, err := h.uu.UpdateProfilePicture(ctx, req.GetProfilePictureUrl())
+func (h *UserHandler) UpdateUserAvatar(ctx context.Context, req *apis.UpdateUserAvatarRequest) (*apis.UpdateUserAvatarResponse, error) {
+	u, err := h.uu.UpdateUserAvatar(ctx, req.GetAvatarUrl())
 	if err != nil {
 		return nil, err
 	}
-	return &apis.UserUpdateProfilePictureResponse{User: h.toUser(u)}, nil
+	return &apis.UpdateUserAvatarResponse{
+		User: h.toUser(u),
+	}, nil
 }
 
-func (h *UserHandler) UpdateProfileBanner(ctx context.Context, req *apis.UserUpdateProfileBannerRequest) (*apis.UserUpdateProfileBannerResponse, error) {
-	u, err := h.uu.UpdateProfileBanner(ctx, req.GetProfileBannerUrl())
+func (h *UserHandler) GetUserID(ctx context.Context, req *apis.GetUserIDRequest) (*apis.GetUserIDResponse, error) {
+	userID, err := h.uu.GetUserID(ctx, req.GetAuthId())
 	if err != nil {
 		return nil, err
 	}
-	return &apis.UserUpdateProfileBannerResponse{User: h.toUser(u)}, nil
+	return &apis.GetUserIDResponse{
+		UserId: userID.String(),
+	}, nil
 }
 
 func (h *UserHandler) toUser(u *models.User) *apis.User {
@@ -88,12 +90,12 @@ func (h *UserHandler) toUser(u *models.User) *apis.User {
 		return nil
 	}
 	return &apis.User{
-		Id:             u.ID.String(),
-		Name:           u.Name,
-		Sex:            u.Sex,
-		Birthdate:      utils.ToTimestamp(u.Birthdate),
-		Phone:          u.Phone,
-		ProfilePicture: u.ProfilePicture,
-		ProfileBanner:  u.ProfileBanner,
+		Id:        u.ID.String(),
+		Name:      u.Name,
+		Sex:       u.Sex,
+		Birthdate: utils.ToTimestamp(u.Birthdate),
+		Phone:     u.Phone,
+		AvatarUrl: u.AvatarURL,
+		CreatedAt: utils.ToTimestamp(&u.CreatedAt),
 	}
 }

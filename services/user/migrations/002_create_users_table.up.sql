@@ -1,13 +1,12 @@
 CREATE TABLE users (
-  id UUID PRIMARY KEY,
+  id UUID PRIMARY KEY DEFAULT UUIDV7(),
   auth_id BIGINT NOT NULL,
-  
+
   name VARCHAR NOT NULL,
   sex VARCHAR,
   birthdate DATE,
   phone VARCHAR,
-  profile_picture VARCHAR,
-  profile_banner VARCHAR,
+  avatar_key VARCHAR,
 
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

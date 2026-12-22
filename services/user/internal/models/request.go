@@ -3,7 +3,7 @@ package models
 import (
 	"time"
 
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 )
 
 // User

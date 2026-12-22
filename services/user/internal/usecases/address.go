@@ -8,49 +8,46 @@ import (
 	"github.com/ritchieridanko/apotekly/services/shared/constants"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/database"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/ce"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/ce"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/utils"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/validator"
 	"github.com/ritchieridanko/apotekly/services/user/internal/models"
 	"github.com/ritchieridanko/apotekly/services/user/internal/repositories"
-	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type AddressUsecase interface {
 	CreateAddress(ctx context.Context, req *models.CreateAddressReq) (a *models.Address, err *ce.Error)
-	GetPrimaryLocation(ctx context.Context, authID uint64) (lat, lon float64, err *ce.Error)
+	GetPrimaryAddressLocation(ctx context.Context, authID uint64) (location string, err *ce.Error)
 	GetAllAddresses(ctx context.Context, req *models.GetAllAddressesReq) (as []models.Address, total int64, err *ce.Error)
 	UpdateAddress(ctx context.Context, req *models.UpdateAddressReq) (a *models.Address, err *ce.Error)
-	DeleteAddress(ctx context.Context, addressID uint64) (err *ce.Error)
 	SetPrimaryAddress(ctx context.Context, addressID uint64) (a *models.Address, err *ce.Error)
+	DeleteAddress(ctx context.Context, addressID uint64) (err *ce.Error)
 }
 
 type addressUsecase struct {
-	appName    string
 	ar         repositories.AddressRepository
 	transactor *database.Transactor
 	validator  *validator.Validator
-	logger     *logger.Logger
+	tracer     trace.Tracer
 }
 
 func NewAddressUsecase(
-	appName string,
 	ar repositories.AddressRepository,
 	tx *database.Transactor,
 	v *validator.Validator,
-	l *logger.Logger,
+	t trace.Tracer,
 ) AddressUsecase {
 	return &addressUsecase{
-		appName:    appName,
 		ar:         ar,
 		transactor: tx,
 		validator:  v,
-		logger:     l,
+		tracer:     t,
 	}
 }
 
 func (u *addressUsecase) CreateAddress(ctx context.Context, req *models.CreateAddressReq) (*models.Address, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "address.usecase.CreateAddress")
+	ctx, span := u.tracer.Start(ctx, "CreateAddress", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -76,12 +73,14 @@ func (u *addressUsecase) CreateAddress(ctx context.Context, req *models.CreateAd
 	subdivision4 := utils.ToLowerPtr(utils.TrimSpacePtr(req.Subdivision4))
 	street := strings.TrimSpace(req.Street)
 	postalCode := strings.ToLower(strings.TrimSpace(req.PostalCode))
+	latitude := utils.Round(req.Latitude, constants.CoordinatePrecisionValue)
+	longitude := utils.Round(req.Longitude, constants.CoordinatePrecisionValue)
 
 	// Data Validation
 	if ok, why := u.validator.AddrLabel(label); !ok {
 		return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 	}
-	if ok, why := u.validator.Name(recipient, "Recipient name"); !ok {
+	if ok, why := u.validator.Name(recipient, "Recipient"); !ok {
 		return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 	}
 	if ok, why := u.validator.Phone(phone); !ok {
@@ -115,23 +114,23 @@ func (u *addressUsecase) CreateAddress(ctx context.Context, req *models.CreateAd
 			return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 		}
 	}
-	if ok, why := u.validator.Name(street, "Street name"); !ok {
+	if ok, why := u.validator.Name(street, "Street"); !ok {
 		return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 	}
 	if ok, why := u.validator.PostalCode(postalCode); !ok {
 		return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 	}
-	if ok, why := u.validator.Latitude(req.Latitude); !ok {
+	if ok, why := u.validator.Latitude(latitude); !ok {
 		return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 	}
-	if ok, why := u.validator.Longitude(req.Longitude); !ok {
+	if ok, why := u.validator.Longitude(longitude); !ok {
 		return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 	}
 
 	var a *models.Address
 	err := u.transactor.WithTx(ctx, func(ctx context.Context) (err *ce.Error) {
-		// Primary Address Unsetting (if any)
 		if req.IsPrimary {
+			// Primary Address Unsetting (if any)
 			_, err = u.ar.UnsetPrimary(ctx, authCtx.AuthID)
 			if err != nil {
 				return err
@@ -155,8 +154,8 @@ func (u *addressUsecase) CreateAddress(ctx context.Context, req *models.CreateAd
 				Subdivision4: subdivision4,
 				Street:       street,
 				PostalCode:   postalCode,
-				Latitude:     req.Latitude,
-				Longitude:    req.Longitude,
+				Latitude:     latitude,
+				Longitude:    longitude,
 			},
 		)
 		return err
@@ -168,12 +167,15 @@ func (u *addressUsecase) CreateAddress(ctx context.Context, req *models.CreateAd
 	return a, nil
 }
 
-func (u *addressUsecase) GetPrimaryLocation(ctx context.Context, authID uint64) (float64, float64, *ce.Error) {
+func (u *addressUsecase) GetPrimaryAddressLocation(ctx context.Context, authID uint64) (string, *ce.Error) {
+	ctx, span := u.tracer.Start(ctx, "GetPrimaryAddressLocation", constants.TraceAttrUsecase)
+	defer span.End()
+
 	return u.ar.GetPrimaryLocation(ctx, authID)
 }
 
 func (u *addressUsecase) GetAllAddresses(ctx context.Context, req *models.GetAllAddressesReq) ([]models.Address, int64, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "address.usecase.GetAllAddresses")
+	ctx, span := u.tracer.Start(ctx, "GetAllAddresses", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -189,15 +191,14 @@ func (u *addressUsecase) GetAllAddresses(ctx context.Context, req *models.GetAll
 
 	// Data Validation
 	page := req.Page
-	pageSize := req.PageSize
+	size := req.Size
 	if page < 1 {
 		page = 1
 	}
-	if pageSize <= 0 {
-		pageSize = constants.PageDefaultSizeAddress
-	}
-	if pageSize > constants.PageMaxSizeAddress {
-		pageSize = constants.PageMaxSizeAddress
+	if size < 1 {
+		size = constants.PageDefaultSizeAddress
+	} else if size > constants.PageMaxSizeAddress {
+		size = constants.PageMaxSizeAddress
 	}
 
 	// All Addresses Fetching
@@ -206,8 +207,8 @@ func (u *addressUsecase) GetAllAddresses(ctx context.Context, req *models.GetAll
 		&models.GetAllAddresses{
 			AuthID: authCtx.AuthID,
 			OffsetPagination: utils.OffsetPagination{
-				Page:     page,
-				PageSize: pageSize,
+				Page: page,
+				Size: size,
 			},
 		},
 	)
@@ -219,7 +220,7 @@ func (u *addressUsecase) GetAllAddresses(ctx context.Context, req *models.GetAll
 }
 
 func (u *addressUsecase) UpdateAddress(ctx context.Context, req *models.UpdateAddressReq) (*models.Address, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "address.usecase.UpdateAddress")
+	ctx, span := u.tracer.Start(ctx, "UpdateAddress", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -245,6 +246,8 @@ func (u *addressUsecase) UpdateAddress(ctx context.Context, req *models.UpdateAd
 	subdivision4 := utils.ToLowerPtr(utils.TrimSpacePtr(req.Subdivision4))
 	street := utils.TrimSpacePtr(req.Street)
 	postalCode := utils.ToLowerPtr(utils.TrimSpacePtr(req.PostalCode))
+	latitude := utils.RoundPtr(req.Latitude, constants.CoordinatePrecisionValue)
+	longitude := utils.RoundPtr(req.Longitude, constants.CoordinatePrecisionValue)
 
 	// Data Validation
 	if label != nil {
@@ -253,7 +256,7 @@ func (u *addressUsecase) UpdateAddress(ctx context.Context, req *models.UpdateAd
 		}
 	}
 	if recipient != nil {
-		if ok, why := u.validator.Name(*recipient, "Recipient name"); !ok {
+		if ok, why := u.validator.Name(*recipient, "Recipient"); !ok {
 			return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 		}
 	}
@@ -293,7 +296,7 @@ func (u *addressUsecase) UpdateAddress(ctx context.Context, req *models.UpdateAd
 		}
 	}
 	if street != nil {
-		if ok, why := u.validator.Name(*street, "Street name"); !ok {
+		if ok, why := u.validator.Name(*street, "Street"); !ok {
 			return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 		}
 	}
@@ -302,21 +305,16 @@ func (u *addressUsecase) UpdateAddress(ctx context.Context, req *models.UpdateAd
 			return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 		}
 	}
-	if (req.Latitude != nil && req.Longitude == nil) || (req.Latitude == nil && req.Longitude != nil) {
-		return nil, ce.NewError(
-			ce.CodeInvalidPayload,
-			"Both latitude and longitude are required",
-			nil,
-			authIDField,
-		)
+	if (latitude != nil && longitude == nil) || (latitude == nil && longitude != nil) {
+		return nil, ce.NewError(ce.CodeInvalidPayload, ce.MsgLatAndLonRequired, nil, authIDField)
 	}
-	if req.Latitude != nil {
-		if ok, why := u.validator.Latitude(*req.Latitude); !ok {
+	if latitude != nil {
+		if ok, why := u.validator.Latitude(*latitude); !ok {
 			return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 		}
 	}
-	if req.Longitude != nil {
-		if ok, why := u.validator.Longitude(*req.Longitude); !ok {
+	if longitude != nil {
+		if ok, why := u.validator.Longitude(*longitude); !ok {
 			return nil, ce.NewError(ce.CodeInvalidPayload, why, nil, authIDField)
 		}
 	}
@@ -325,8 +323,8 @@ func (u *addressUsecase) UpdateAddress(ctx context.Context, req *models.UpdateAd
 	a, err := u.ar.Update(
 		ctx,
 		&models.UpdateAddressP{
-			AuthID:    authCtx.AuthID,
 			AddressID: req.AddressID,
+			AuthID:    authCtx.AuthID,
 		},
 		&models.UpdateAddressD{
 			Label:        label,
@@ -340,8 +338,8 @@ func (u *addressUsecase) UpdateAddress(ctx context.Context, req *models.UpdateAd
 			Subdivision4: subdivision4,
 			Street:       street,
 			PostalCode:   postalCode,
-			Latitude:     req.Latitude,
-			Longitude:    req.Longitude,
+			Latitude:     latitude,
+			Longitude:    longitude,
 		},
 	)
 	if err != nil {
@@ -351,38 +349,8 @@ func (u *addressUsecase) UpdateAddress(ctx context.Context, req *models.UpdateAd
 	return a, nil
 }
 
-func (u *addressUsecase) DeleteAddress(ctx context.Context, addressID uint64) *ce.Error {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "address.usecase.DeleteAddress")
-	defer span.End()
-
-	authCtx := utils.CtxAuth(ctx)
-	if authCtx == nil {
-		return ce.NewError(
-			ce.CodeMissingContextValue,
-			ce.MsgInternalServer,
-			errors.New("auth missing from context"),
-		)
-	}
-
-	authIDField := logger.NewField("auth_id", authCtx.AuthID)
-
-	// Address Deletion
-	err := u.ar.Delete(
-		ctx,
-		&models.DeleteAddress{
-			AuthID:    authCtx.AuthID,
-			AddressID: addressID,
-		},
-	)
-	if err != nil {
-		return err.Append(authIDField)
-	}
-
-	return nil
-}
-
 func (u *addressUsecase) SetPrimaryAddress(ctx context.Context, addressID uint64) (*models.Address, *ce.Error) {
-	ctx, span := otel.Tracer(u.appName).Start(ctx, "address.usecase.SetPrimaryAddress")
+	ctx, span := u.tracer.Start(ctx, "SetPrimaryAddress", constants.TraceAttrUsecase)
 	defer span.End()
 
 	authCtx := utils.CtxAuth(ctx)
@@ -414,8 +382,8 @@ func (u *addressUsecase) SetPrimaryAddress(ctx context.Context, addressID uint64
 		a, err = u.ar.SetPrimary(
 			ctx,
 			&models.SetPrimaryAddress{
-				AuthID:    authCtx.AuthID,
 				AddressID: addressID,
+				AuthID:    authCtx.AuthID,
 			},
 		)
 		return err
@@ -425,4 +393,34 @@ func (u *addressUsecase) SetPrimaryAddress(ctx context.Context, addressID uint64
 	}
 
 	return a, nil
+}
+
+func (u *addressUsecase) DeleteAddress(ctx context.Context, addressID uint64) *ce.Error {
+	ctx, span := u.tracer.Start(ctx, "DeleteAddress", constants.TraceAttrUsecase)
+	defer span.End()
+
+	authCtx := utils.CtxAuth(ctx)
+	if authCtx == nil {
+		return ce.NewError(
+			ce.CodeMissingContextValue,
+			ce.MsgInternalServer,
+			errors.New("auth missing from context"),
+		)
+	}
+
+	authIDField := logger.NewField("auth_id", authCtx.AuthID)
+
+	// Address Deletion
+	err := u.ar.Delete(
+		ctx,
+		&models.DeleteAddress{
+			AddressID: addressID,
+			AuthID:    authCtx.AuthID,
+		},
+	)
+	if err != nil {
+		return err.Append(authIDField)
+	}
+
+	return nil
 }

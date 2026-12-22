@@ -1,15 +1,10 @@
 package models
 
-import (
-	"time"
-
-	"github.com/ritchieridanko/apotekly/services/shared/utils"
-)
+import "github.com/ritchieridanko/apotekly/services/shared/libs/utils"
 
 type (
 	Address struct {
 		ID           uint64
-		AuthID       uint64
 		Label        string
 		Recipient    string
 		Phone        string
@@ -24,8 +19,6 @@ type (
 		PostalCode   string
 		Latitude     float64
 		Longitude    float64
-		CreatedAt    time.Time
-		UpdatedAt    time.Time
 	}
 
 	CreateAddress struct {
@@ -52,8 +45,8 @@ type (
 	}
 
 	UpdateAddressP struct {
-		AuthID    uint64
 		AddressID uint64
+		AuthID    uint64
 	}
 
 	UpdateAddressD struct {
@@ -73,12 +66,12 @@ type (
 	}
 
 	DeleteAddress struct {
-		AuthID    uint64
 		AddressID uint64
+		AuthID    uint64
 	}
 
 	SetPrimaryAddress struct {
-		AuthID    uint64
 		AddressID uint64
+		AuthID    uint64
 	}
 )

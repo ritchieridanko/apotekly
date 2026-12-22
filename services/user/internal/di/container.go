@@ -4,7 +4,7 @@ import (
 	infdb "github.com/ritchieridanko/apotekly/services/shared/infra/database"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/logger"
 	"github.com/ritchieridanko/apotekly/services/shared/infra/storage"
-	"github.com/ritchieridanko/apotekly/services/shared/utils/validator"
+	"github.com/ritchieridanko/apotekly/services/shared/libs/validator"
 	"github.com/ritchieridanko/apotekly/services/user/configs"
 	"github.com/ritchieridanko/apotekly/services/user/internal/infra"
 	"github.com/ritchieridanko/apotekly/services/user/internal/repositories"
@@ -12,6 +12,8 @@ import (
 	"github.com/ritchieridanko/apotekly/services/user/internal/transport/rpc/handlers"
 	"github.com/ritchieridanko/apotekly/services/user/internal/transport/rpc/server"
 	"github.com/ritchieridanko/apotekly/services/user/internal/usecases"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type Container struct {
@@ -20,6 +22,7 @@ type Container struct {
 	transactor *infdb.Transactor
 	logger     *logger.Logger
 	storage    *storage.Storage
+	tracer     trace.Tracer
 
 	udb database.UserDatabase
 	adb database.AddressDatabase
@@ -44,21 +47,22 @@ func Init(cfg *configs.Config, inf *infra.Infra) *Container {
 	tx := infdb.NewTransactor(inf.Database())
 	l := logger.NewLogger(inf.Logger())
 	s := storage.NewStorage(inf.Storage(), l)
+	t := otel.Tracer(cfg.App.Name)
 
 	// Databases
-	udb := database.NewUserDatabase(db)
-	adb := database.NewAddressDatabase(db)
+	udb := database.NewUserDatabase(db, t)
+	adb := database.NewAddressDatabase(db, t)
 
 	// Repositories
 	ur := repositories.NewUserRepository(udb)
 	ar := repositories.NewAddressRepository(adb)
 
-	// Utils
+	// Libs
 	v := validator.Init()
 
 	// Usecases
-	uu := usecases.NewUserUsecase(cfg.App.Name, ur, s, v, l)
-	au := usecases.NewAddressUsecase(cfg.App.Name, ar, tx, v, l)
+	uu := usecases.NewUserUsecase(ur, s, v, l, t)
+	au := usecases.NewAddressUsecase(ar, tx, v, t)
 
 	// Handlers
 	uh := handlers.NewUserHandler(uu)
@@ -73,6 +77,7 @@ func Init(cfg *configs.Config, inf *infra.Infra) *Container {
 		transactor: tx,
 		logger:     l,
 		storage:    s,
+		tracer:     t,
 		udb:        udb,
 		adb:        adb,
 		ur:         ur,
